@@ -16,7 +16,7 @@ Succès V1 : parcours simple, ressources pertinentes, préservation de l'existan
 |---|---|
 | D01 | Core indépendant des agents ; OpenCode premier agent de recette, Pi candidat second, MiMo Code et Kilo ensuite selon les besoins. |
 | D02 | `AGENTS.md` routeur court avec invariants et références explicites vers les ressources effectivement installées. |
-| D03 | Un seul profil `developer`, implicite ; pas de profil frontend. |
+| D03 | Un seul profil `developer`, implicite ; pas de profil frontend ou backend pour le moment |
 | D04 | Core neutre : aucune méthode ni skill méthodologique actif par défaut ; un seul pack principal à la fois, ou aucun. |
 | D05 | Skills techniques choisis indépendamment du pack et des profils. |
 | D06 | Si `AGENTS.md` existe, ajout minimal identifiable avec diff exact et accord spécifique ; aucun remplacement ni fusion automatique. Refus possible. |

@@ -4,7 +4,7 @@ Les numéros ci-dessous repartent de zéro pour le nouveau dépôt. L'ancien dé
 
 ## V1 — Socle mono-agent et utilisable en entreprise
 
-**État au 26 novembre 2026.** Lot 01 validé. Lot 02 implémenté, en attente de recette et de validation humaines.
+**État au 26 novembre 2026.** Lots 01 et 02 validés fonctionnellement et committés. Audit du lot 03A restitué, en attente de validation humaine. Le démarrage de 03B requiert la validation humaine de 03A.
 
 La finalisation éditoriale du README V1 est prévue en fin de V1 : guide rapide, schémas, arborescence, aperçus du terminal et dépannage.
 
