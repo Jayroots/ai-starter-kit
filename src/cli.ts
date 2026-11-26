@@ -48,6 +48,10 @@ async function main(args: string[]) {
   console.log(preview.text);
   if (preview.blocked) return 1;
   if (!preview.action || options.dry) return 0;
+  if (preview.resource.mode === 'block') {
+    const change = preview.action === 'install' ? 'l’ajout' : 'le retrait';
+    process.stdout.write(`Confirmer ${change} du bloc dans AGENTS.md ? `);
+  }
   process.stdout.write('Saisir oui pour confirmer [non] > ');
   if (!await confirmed()) {
     console.log('Opération annulée.');

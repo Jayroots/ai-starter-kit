@@ -1,15 +1,17 @@
 # AI Starter Kit
 
-Le lot 01 installe des instructions minimales dans un projet local. Il utilise Node **22.x à partir de 22.18.0**, depuis le clone du kit, sans build ni dépendance d’exécution. La recette a été exécutée sous Linux x86_64 avec Node 22.20.0. Windows et macOS restent à tester.
+Depuis un clone local, le CLI installe six instructions de projet. Si `AGENTS.md` existe, le développeur examine le diff puis décide d’y ajouter un bloc. Il conserve la propriété du fichier et le choix de sa méthode. L’[AGENTS.md du kit](AGENTS.md) concerne les contributeurs du kit. Le [template](templates/AGENTS.md) fournit les instructions destinées au projet.
 
-## Essayer sur une cible temporaire
+## Utiliser le CLI depuis le clone
 
-Exécuter ces commandes depuis la racine du kit, dans un shell Unix. La cible doit être un répertoire existant, distinct du clone. Aux deux invites, lire le plan puis saisir `oui` suivi d’Entrée pour l’appliquer. Une réponse vide, toute autre réponse ou une fin de flux avant la fin de la ligne annule l’opération.
+Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sans build ni `npm install`. Il travaille hors ligne, sans modèle et sans inspection du code applicatif. La plateforme de recette est Linux x86_64 avec Node 22.20.0. Exécuter les recettes depuis la racine du clone, dans un shell Unix, sur des cibles temporaires. À chaque invite, lire le plan puis saisir **oui** et Entrée pour appliquer. Toute autre réponse ou une fin de flux avant la fin de ligne annule.
+
+### 1. Projet sans AGENTS.md
 
 ```sh
 node --version
-cible=$(mktemp -d)
 node src/cli.ts --help
+cible=$(mktemp -d)
 node src/cli.ts init --target "$cible" --dry-run
 node src/cli.ts init --target "$cible"
 node src/cli.ts doctor --target "$cible"
@@ -18,34 +20,92 @@ node src/cli.ts uninstall --target "$cible"
 rmdir "$cible"
 ```
 
-L’aperçu affiche les chemins concernés et le contenu exact du nouvel `AGENTS.md`. Après confirmation, la cible contient `AGENTS.md` et `.ai-starter-kit/manifest.json`. Le diagnostic affiche `intact`. Une nouvelle installation sur cet état conserve tous les octets. Après le retrait, le dernier `rmdir` vérifie que la cible de démonstration est vide.
+L’aperçu affiche le contenu du nouveau fichier. L’accord crée `AGENTS.md` et `.ai-starter-kit/manifest.json`. Le diagnostic donne `intact (fichier)`. Le retrait supprime les deux fichiers et le répertoire géré vide. Le dernier `rmdir` vérifie que la cible est à nouveau vide.
 
-Le fichier [AGENTS.md du kit](AGENTS.md) guide les contributions au dépôt. Le [modèle installé](templates/AGENTS.md) porte les instructions du projet cible. Le Core laisse au développeur le choix de sa méthode et de son agent. Il fonctionne hors ligne, sans modèle, sans lancement d’agent et sans inspection du code applicatif.
+### 2. Projet avec AGENTS.md personnel
 
-## Diagnostic et retrait
+```sh
+atelier=$(mktemp -d)
+cible="$atelier/projet"
+mkdir "$cible"
+printf 'Notes' > "$cible/AGENTS.md"
+cp -p "$cible/AGENTS.md" "$atelier/initial"
+node src/cli.ts init --target "$cible" --dry-run
+cmp "$atelier/initial" "$cible/AGENTS.md"
+node src/cli.ts init --target "$cible"
+node src/cli.ts doctor --target "$cible"
+node src/cli.ts init --target "$cible"
+node src/cli.ts uninstall --target "$cible" --dry-run
+node src/cli.ts uninstall --target "$cible"
+cmp "$atelier/initial" "$cible/AGENTS.md"
+test ! -e "$cible/.ai-starter-kit"
+```
 
-| État observé par `doctor` | Effet |
+Pour `Notes`, le diff commence ainsi (extrait). Chaque ligne signée contient une chaîne JSON. Leur concaténation donne exactement les octets UTF-8 ajoutés ou retirés à l’offset indiqué. Le contenu personnel reste hors de l’affichage.
+
+```text
+AGENTS.md, octet 5 (base 0), ajout de 672 octets. Fichier avant opération : sans fin de ligne finale.
++ "\n"
++ "<!-- BEGIN AI STARTER KIT -->\n"
++ "## AI Starter Kit\n"
+```
+
+Le diagnostic indique `intact (bloc)`. Le second `init` laisse le fichier et le manifeste en place. L’aperçu du retrait affiche la plage avec le signe `-`. Le dernier `cmp` vérifie également l’absence de saut de ligne après `Notes`. En usage courant, les éditions avant et après le bloc restent possibles. Le retrait conserve ces octets et laisse toujours le fichier personnel en place, même vide.
+
+## Propriété et diagnostic
+
+| État de la cible | Comportement |
 | --- | --- |
-| Non installé | `init` propose la création. |
-| AGENTS.md personnel non raccordé | Le projet conserve ses instructions et ses skills, y compris si les instructions sont identiques au modèle. Le raccordement relève du lot 02. |
-| Intact | `uninstall` propose le retrait des deux fichiers et du répertoire vide. |
-| AGENTS.md manquant ou divergent | L’état reste en place pour examen. |
-| Manifeste invalide, dossier réservé personnel, verrou ou fichier inconnu | Les mutations sont bloquées. Le plan signale les éléments à conserver. |
+| Non installé | `init` propose le mode fichier. |
+| AGENTS.md personnel raccordable | `init` propose le mode bloc, même pour un fichier identique à un template connu. `uninstall` refuse. |
+| Intact (fichier ou bloc) | `init` est idempotent. `uninstall` propose le retrait correspondant au mode. |
+| Ressource ou bloc manquant, contenu divergent, marqueurs malformés, dupliqués ou présents sans manifeste | Examiner le fichier et l’aperçu sauvegardé, si disponible. Les mutations sont bloquées. |
+| Manifeste invalide, état incomplet, dossier réservé personnel, entrée inconnue | Conserver les fichiers pour examen. La reprise est manuelle. |
 
-Codes de sortie du CLI : **0** pour un succès, un état ordinaire, une opération inutile ou une annulation volontaire ; **1** pour un conflit, un diagnostic dégradé, un plan périmé ou une erreur d’accès ; **2** pour une syntaxe invalide. `doctor` reconnaît les instructions personnelles avec le code 0 ; une demande d’installation ou de retrait dans ce cas renvoie 1. `doctor` et les aperçus sont en lecture seule.
+`doctor` et `--dry-run` sont en lecture seule. Codes de sortie : **0** pour un état ordinaire, un succès ou une annulation, **1** pour un conflit, un plan périmé, une entrée non prise en charge ou une erreur d’accès, **2** pour une syntaxe invalide.
 
-### Propriété et interruptions
+Le manifeste de **format 2** enregistre le mode, la version du paquet, le chemin fixe, la provenance et le SHA-256. En mode bloc, l’empreinte porte sur la plage exacte, avec ses séparateurs. Le manifeste conserve la convention de fin de ligne et la présence du séparateur initial, sans copie des instructions personnelles. Le CLI compare le manifeste aux représentations canoniques connues du kit, puis vérifie la ressource. Un manifeste reformaté ou inconnu est bloqué. Les chemins utilisés par le CLI sont fixés dans le code.
 
-Le manifeste décrit la version du format, celle du kit, l’état installé, le chemin, la provenance et l’empreinte SHA-256 de la ressource. Ce lot reconnaît uniquement la représentation exacte produite par cette version et compare les octets du fichier au modèle local. Un manifeste ancien ou réécrit, même simplement reformaté, demande un examen manuel. Toutes les destinations sont fixées dans le Core.
+**Compatibilité lot 01.** Seul le format 1 canonique du kit 0.1.0 avec le template historique exact est reconnu. `doctor`, `init` idempotent et le retrait fonctionnent dans ce cas. Le nouvel invariant de concision est livré lors d’une nouvelle installation. Une installation historique intacte conserve son template et son manifeste. La vérification porte sur le texte livré. Le comportement d’un assistant reste à évaluer.
 
-**Un remplacement à contenu identique peut être indétectable.** L’accord au retrait autorise aussi la suppression de ce remplacement. Le manifeste est local et non signé. Une copie intégrale de l’état et de la ressource peut être reconnue comme installée.
+**Limites de propriété.** Le manifeste local est non signé. Une copie complète ou une reconstruction cohérente de l’état peut être reconnue. Un remplacement à contenu identique peut être indétectable, y compris pour un séparateur. L’accord au retrait couvre cette limite.
 
-L’installation réserve le répertoire par création exclusive, crée les instructions puis écrit le manifeste en dernier. Le retrait prend un verrou exclusif temporaire et se termine par la suppression du répertoire vide. Chaque mutation est précédée d’une nouvelle inspection de la cible, des entrées, des identités locales et du contenu attendu. Le CLI refuse notamment les liens symboliques sur les chemins contrôlés, le clone, ses ancêtres et descendants, le répertoire personnel lui-même et les racines sensibles.
+### Octets et permissions
 
-Après une interruption, lancer `doctor`, vérifier qu’aucune opération n’est encore active, puis examiner les fichiers restants avec la personne responsable du projet. Un répertoire réservé sans manifeste peut aussi être personnel. Le Core préserve les traces et exige une résolution manuelle avant une nouvelle installation. Il n’effectue ni réparation automatique ni suppression récursive. Le périmètre testé est un checkout local privé au repos. Plusieurs écritures successives ne forment pas une transaction atomique et un processus concurrent ayant les mêmes droits peut intervenir entre une vérification et une mutation.
+Le plafond est de **1 Mio** pour `AGENTS.md`, bloc compris, et de **4 Kio** pour le manifeste. La taille est contrôlée avant la lecture. Le raccordement accepte le texte UTF-8 valide avec ou sans BOM, y compris un fichier vide. Il refuse les octets de contrôle ASCII autres que tabulation, CR et LF, ainsi que les fichiers spéciaux et les liens multiples ou symboliques. Les contrôles du lot 01 sur les parents, le clone et les chemins sensibles s’appliquent toujours.
 
-## Vérifier le lot
+Tous les octets personnels restent en place autour de la plage gérée. L’ajout utilise CRLF si toutes les fins de ligne existantes sont CRLF, et LF dans les autres cas, notamment les fichiers mixtes. Si la dernière ligne est inachevée, la plage commence par un séparateur. Un fichier vide ou réduit au BOM reçoit directement le marqueur. La fin de ligne du marqueur final appartient au bloc. Un CR personnel terminal est distingué dans le manifeste pour détecter un LF devenu ambigu. Le retrait exige une paire unique de marqueurs, sur des lignes dédiées, avec les octets attendus. Des marqueurs dans un exemple Markdown constituent aussi une collision.
 
-`npm test` exécute les tests d’intégration avec `node:test` sur des dossiers temporaires. Ils couvrent A01 à A16 du [brief](docs/BRIEF-LOT-01.md), dont les pilotes fictifs React/TypeScript et Java/Spring Boot. Le cas A15 utilise `strace` s’il est disponible et autorisé, sinon il est signalé comme ignoré. Ces tests portent sur le CLI ; la lecture et l’application des instructions par un agent restent à évaluer.
+Sous Linux, le remplacement conserve les bits de permissions ordinaires et exige un nouveau fichier de même propriétaire et groupe. Les bits spéciaux sont refusés. L’inode et les horodatages changent au remplacement. La conservation des ACL, attributs étendus et autres métadonnées n’est pas garantie. Windows et macOS restent à tester.
 
-`npm run typecheck` contrôle le TypeScript strict. `npm run check` enchaîne ce contrôle et les tests. Le contrôle de types requiert les versions de développement déclarées dans [package.json](package.json). La recette a utilisé les copies déjà présentes localement. Aucun paquet n’a été installé et aucun lockfile n’a été généré pour ce lot.
+### Interruption et reprise manuelle
+
+L’installation réserve `.ai-starter-kit/` par création exclusive. Le retrait crée `retrait.lock` dans le dossier géré. Le CLI revalide la cible et l’état prévu entre les mutations. Pour un bloc, il prépare `nouveau.tmp` sur le même système de fichiers, déplace l’original sous un nom temporaire unique, puis publie le nouveau fichier par lien physique exclusif. Si un tiers a occupé le nom `AGENTS.md`, la publication échoue et préserve ce fichier. Les temporaires sont retirés après vérification. Le manifeste final vient après la ressource. Pendant le retrait, le verrou puis le dossier réservé vide signalent l’opération jusqu’à sa fin.
+
+Après interruption, arrêter les opérations sur la cible et lancer `doctor`. Confirmer qu’aucun CLI n’est encore actif. Examiner localement les noms, permissions et octets avec le responsable du projet, à partir de l’aperçu ou d’une référence de confiance. Les temporaires peuvent contenir du texte personnel.
+
+| Point d’arrêt | Vérification et reprise |
+| --- | --- |
+| Avant déplacement | Vérifier que le fichier racine est l’original. Un éventuel `nouveau.tmp` peut être incomplet. |
+| Après déplacement, avant publication | Si `AGENTS.md` manque, retrouver l’original sous `original-<identifiant>.tmp`. Vérifier son contenu et ses permissions, puis le remettre en place par création exclusive sur un nom libre. Si le nom est occupé, conserver les deux fichiers et décider avec le projet. |
+| Après publication, avant ou pendant l’écriture du manifeste | Comparer le fichier racine au résultat approuvé. Un manifeste absent ou partiel bloque les mutations. Décider manuellement de conserver la version publiée ou de restituer les octets initiaux à partir d’une référence vérifiée. |
+| Après écriture du manifeste | Un diagnostic intact indique une installation achevée. Toute divergence demande un examen. |
+| Pendant le retrait | Examiner le verrou, le fichier racine, les éventuels temporaires et le manifeste. Vérifier les octets personnels attendus avant de terminer le nettoyage. Après suppression du verrou seul, le répertoire réservé vide bloque encore `init`. |
+
+Une fois le contenu personnel vérifié, retirer individuellement les seuls éléments attribués à l’opération avec certitude, puis le dossier géré s’il est vide. Relancer `doctor` avant toute nouvelle demande. Un dossier réservé vide peut aussi appartenir au projet.
+
+Le périmètre testé est un checkout Linux privé au repos. Le nom `AGENTS.md` peut être brièvement absent entre déplacement et publication. Les opérations successives laissent une fenêtre entre contrôle et mutation face à un autre processus de mêmes droits. Les tests d’interruption portent sur le processus. L’atomicité multi-fichiers et la durabilité après coupure électrique ne sont pas garanties.
+
+## Contribuer au kit
+
+Depuis le **clone du kit**, utiliser `npm ci` avec le `package-lock.json` fourni et cohérent pour installer les dépendances de développement. Cette commande peut télécharger des paquets et remplacer `node_modules` dans le clone. Le projet cible n’en a pas besoin.
+
+```sh
+npm run typecheck
+npm test
+npm run check
+```
+
+`npm run check` enchaîne les deux contrôles. En cas de `tsc: not found`, vérifier la version de Node, le répertoire courant et la présence des dépendances de développement. Si elles manquent, exécuter `npm ci` dans le clone avec l’accès nécessaire.
+
+Les [tests du CLI](tests/cli.test.mjs) utilisent des dossiers temporaires pour les critères [A01–A16](docs/BRIEF-LOT-01.md) et [B01–B20](docs/BRIEF-LOT-02.md). Ils incluent une fixture indépendante du format 1 et des pannes injectées uniquement dans les processus de test. Le traçage des deux cycles utilise `strace` lorsqu’il est disponible et autorisé.

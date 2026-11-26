@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "kitVersion": "0.1.0",
+  "state": "installed",
+  "resources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "44d775f1ff4d21188a9f8cf7015a1b5351b5dda2dd2bbd99d86bc1c41b0b73df",
+      "source": "templates/AGENTS.md"
+    }
+  ]
+}

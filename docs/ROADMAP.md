@@ -4,6 +4,10 @@ Les numéros ci-dessous repartent de zéro pour le nouveau dépôt. L'ancien dé
 
 ## V1 — Socle mono-agent et utilisable en entreprise
 
+**État au 26 novembre 2026.** Lot 01 validé. Lot 02 implémenté, en attente de recette et de validation humaines.
+
+La finalisation éditoriale du README V1 est prévue en fin de V1 : guide rapide, schémas, arborescence, aperçus du terminal et dépannage.
+
 | Lot | Objectif et livrable | Critère de passage | Hors lot |
 |---|---|---|---|
 | 01 — Core minimal | CLI local `init`, `doctor`, `uninstall`, AGENTS.md minimal sur cible sans fichier, aperçu, manifeste et retrait contrôlé. | Cycle complet sur cibles fictives ; refus sûr des collisions ; AGENTS.md existant intact. | Packs, modèle, bootstrap, modification de fichiers personnels. |

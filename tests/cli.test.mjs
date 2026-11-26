@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync, spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, lstatSync, rmSync,
-  unlinkSync, symlinkSync, readlinkSync, renameSync } from 'node:fs';
+  unlinkSync, symlinkSync, readlinkSync, renameSync, chmodSync, linkSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -85,10 +85,15 @@ test('A05/A06 — instructions et skill personnels, même à contenu identique',
       '.agents/skills/java/SKILL.md': '---\nname: java\n---\n'
     });
     const before = snapshot(dir);
-    for (const op of ['init', 'uninstall', 'doctor']) {
-      assert.match(run(command(op, dir), op === 'doctor' ? 0 : 1, 'oui\n'), /personnel non raccordé.*lot 02/i);
-      assert.deepEqual(snapshot(dir), before);
-    }
+    assert.match(run(command('doctor', dir)), /personnel raccordable/);
+    assert.match(run(command('uninstall', dir), 1), /personnel/);
+    assert.match(run(command('init', dir, '--dry-run')), /bloc/);
+    assert.match(run(command('init', dir), 0, 'non\n'), /annulée/);
+    assert.deepEqual(snapshot(dir), before);
+    install(dir);
+    assert.equal(JSON.parse(readFileSync(join(dir, manifest))).mode, 'block');
+    run(command('uninstall', dir), 0, 'oui\n');
+    assert.deepEqual(snapshot(dir), before);
   }
 });
 
@@ -104,6 +109,7 @@ test('A03/A04 — création exclusive et réinstallation sans réécriture', t =
   assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), template());
   const info = JSON.parse(readFileSync(join(dir, manifest)));
   assert.equal(info.state, 'installed');
+  assert.equal(info.mode, 'file');
   assert.deepEqual(info.resources, [{path: 'AGENTS.md', source: 'templates/AGENTS.md',
     sha256: createHash('sha256').update(template()).digest('hex')}]);
   const before = snapshot(dir);
@@ -278,9 +284,9 @@ test('A14 — interruption avant le manifeste ou pendant le retrait', t => {
   }
 });
 
-test('A15 — appels système réseau sur le cycle complet', t => {
+function traceCycle(t, files) {
   const trace = join(fixture(t), 'network.log');
-  const dir = fixture(t);
+  const dir = fixture(t, files);
   const probe = spawnSync('strace', ['-o', trace, '-e', 'trace=network', process.execPath, '--version']);
   if (probe.error?.code === 'ENOENT' || probe.stderr?.toString().includes('Operation not permitted')) {
     return t.skip('strace indisponible ou traçage interdit');
@@ -293,4 +299,353 @@ test('A15 — appels système réseau sur le cycle complet', t => {
     assert.equal(result.status, 0, result.stderr);
     assert.doesNotMatch(readFileSync(trace, 'utf8'), /AF_INET|connect\(|sendto\(|sendmsg\(/);
   }
+}
+test('A15/B16 — cycle fichier et appels système réseau', t => traceCycle(t, {}));
+test('B17 — cycle bloc et appels système réseau', t => traceCycle(t, {'AGENTS.md': 'projet'}));
+
+const historical = name => readFileSync(join(kit, 'tests/fixtures/lot01', name));
+const concise = '- Pour une question simple et fermée, répondre brièvement par oui ou non lorsque cela est possible. Ajouter uniquement les nuances indispensables et proposer des précisions si nécessaire. Adapter la longueur de la réponse à la complexité de la demande.';
+const begin = '<!-- BEGIN AI STARTER KIT -->';
+const end = '<!-- END AI STARTER KIT -->';
+const zone = (eol, separator) => (separator + begin + '\n## AI Starter Kit\n' +
+  template().slice(template().indexOf('\n') + 1) + end + '\n').replaceAll('\n', eol);
+const stamps = dir => ['AGENTS.md', manifest].map(p => {
+  const s = lstatSync(join(dir, p), {bigint: true});
+  return [s.ino, s.ctimeNs];
+});
+
+test('B01/B02/B03/B04 — diff exact du pilote Spring, accord et cycle réversible', t => {
+  const dir = fixture(t, {'AGENTS.md': 'règleClient#17', 'pom.xml': '<project/>', '.agents/skills/java/SKILL.md': 'personnel'});
+  const initial = snapshot(dir);
+  const bytes = zone('\n', '\n');
+  for (const op of ['init', 'uninstall']) {
+    const before = snapshot(dir);
+    const preview = run(command(op, dir, '--dry-run'));
+    const sign = op === 'init' ? '+' : '-';
+    const changed = preview.split('\n').filter(line => line.startsWith(sign + ' '));
+    assert.equal(changed.map(line => JSON.parse(line.slice(2))).join(''), bytes);
+    assert.ok(preview.includes('octet ' + Buffer.byteLength('règleClient#17')));
+    assert.doesNotMatch(preview, /règleClient#17/);
+    assert.ok(preview.includes(manifest));
+    for (const input of ['non\n', '', 'oui']) {
+      const cancelled = run(command(op, dir), 0, input);
+      assert.match(cancelled, /annulée/);
+      assert.ok(cancelled.includes(op === 'init' ? 'Confirmer l’ajout du bloc' : 'Confirmer le retrait du bloc'));
+      assert.deepEqual(snapshot(dir), before);
+    }
+    run(command(op, dir), 0, 'oui\n');
+    if (op === 'init') {
+      assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), 'règleClient#17' + bytes);
+      assert.deepEqual(snapshot(dir).filter(([p]) => p !== 'AGENTS.md' && !p.startsWith(meta)),
+        initial.filter(([p]) => p !== 'AGENTS.md'));
+      assert.deepEqual(readdirSync(join(dir, meta)), ['manifest.json']);
+      const record = readFileSync(join(dir, manifest), 'utf8');
+      assert.doesNotMatch(record, /règleClient#17/);
+      assert.equal(JSON.parse(record).resources[0].sha256, createHash('sha256').update(bytes).digest('hex'));
+      const times = stamps(dir);
+      assert.match(install(dir), /intact.*bloc/);
+      assert.deepEqual(stamps(dir), times);
+    }
+  }
+  assert.deepEqual(snapshot(dir), initial);
+});
+
+test('B08/B09/B18/B20 — variantes UTF-8, fins de ligne, permissions et concision', t => {
+  assert.ok(readFileSync(join(kit, 'AGENTS.md'), 'utf8').includes(concise));
+  assert.ok(template().includes(concise));
+  assert.ok(!historical('AGENTS.md').includes(concise));
+  for (const [initial, eol, separator] of [
+    ['', '\n', ''], ['\uFEFF', '\n', ''], ['\uFEFFété', '\n', '\n'], ['été\n', '\n', ''], ['abc\r', '\n', '\n'],
+    ['un\r\ndeux', '\r\n', '\n'], ['a\r\nb\n', '\n', ''], ['a\r\n', '\r\n', ''],
+    [historical('AGENTS.md').toString(), '\n', '']
+  ]) {
+    const dir = fixture(t, {'AGENTS.md': initial});
+    const file = join(dir, 'AGENTS.md');
+    chmodSync(file, 0o640);
+    install(dir);
+    const block = zone(eol, separator);
+    assert.ok(block.includes(concise));
+    assert.deepEqual(readFileSync(file), Buffer.from(initial + block));
+    assert.equal(lstatSync(file).mode & 0o777, 0o640);
+    assert.equal(JSON.parse(readFileSync(join(dir, manifest))).mode, 'block');
+    assert.match(run(command('doctor', dir)), /intact.*bloc/);
+    run(command('uninstall', dir), 0, 'oui\n');
+    assert.deepEqual(readFileSync(file), Buffer.from(initial));
+    assert.equal(lstatSync(file).mode & 0o777, 0o640);
+  }
+});
+
+test('B15 — installation historique exacte, idempotence et retrait ou blocage', t => {
+  for (const changed of ['', 'AGENTS.md', manifest]) {
+    const dir = fixture(t, {'AGENTS.md': historical('AGENTS.md'), [manifest]: historical('manifest.json')});
+    if (changed) writeFileSync(join(dir, changed), 'altéré');
+    const before = snapshot(dir);
+    const times = stamps(dir);
+    for (const op of ['doctor', 'init']) {
+      run(command(op, dir), changed ? 1 : 0, 'oui\n');
+      assert.deepEqual(snapshot(dir), before);
+      assert.deepEqual(stamps(dir), times);
+    }
+    run(command('uninstall', dir), changed ? 1 : 0, 'oui\n');
+    assert.deepEqual(snapshot(dir), changed ? before : []);
+  }
+});
+
+function blocked(dir, message) {
+  const before = snapshot(dir);
+  for (const op of ['doctor', 'init', 'uninstall']) {
+    assert.match(run(command(op, dir), 1, 'oui\n'), message);
+    assert.deepEqual(snapshot(dir), before);
+  }
+}
+
+test('B05/B19 — éditions adjacentes, séparateurs personnels et gérés', t => {
+  for (const [initial, prefix, tail] of [
+    ['source', 'autre texte', ' \n\nfin'], ['source\n', 'entête\r\n\n', '\nfin'],
+    ['', 'entête\n', 'fin'], ['a\r\nb', 'x\r\ny', 'fin\r\n']
+  ]) {
+    const dir = fixture(t, {'AGENTS.md': initial});
+    const path = join(dir, 'AGENTS.md');
+    install(dir);
+    const installed = readFileSync(path);
+    const managed = installed.subarray(Buffer.byteLength(initial));
+    writeFileSync(path, Buffer.concat([Buffer.from(prefix), managed, Buffer.from(tail)]));
+    const before = snapshot(dir);
+    const times = stamps(dir);
+    assert.match(run(command('doctor', dir)), /intact.*bloc/);
+    assert.match(install(dir), /intact.*bloc/);
+    assert.deepEqual(snapshot(dir), before);
+    assert.deepEqual(stamps(dir), times);
+    run(command('uninstall', dir), 0, 'oui\n');
+    assert.deepEqual(readFileSync(path), Buffer.from(prefix + tail));
+  }
+  for (const change of [text => text.replace('notes\n', 'notes\r\n'), text => text.replace(end + '\n', end + '\r\n'),
+    text => text.replace('notes\n', 'notes')]) {
+    const dir = fixture(t, {'AGENTS.md': 'notes'});
+    install(dir);
+    const path = join(dir, 'AGENTS.md');
+    writeFileSync(path, change(readFileSync(path, 'utf8')));
+    blocked(dir, /divergent|malformé/);
+  }
+});
+
+test('B06/B07 — blocs manquants, divergents et marqueurs ambigus ou sans manifeste', t => {
+  const dir = fixture(t, {'AGENTS.md': 'local\n'});
+  install(dir);
+  const path = join(dir, 'AGENTS.md');
+  const good = readFileSync(path, 'utf8');
+  for (const [text, issue] of [
+    ['local\n', /bloc manquant/], [good.replace('secrets', 'notes'), /bloc divergent/],
+    [good.replace(begin, 'TEMP').replace(end, begin).replace('TEMP', end), /malformés/],
+    [good.replace(end, ''), /malformés/], [good.replace(end, end.slice(0, -3)), /malformés/],
+    [good + begin, /dupliqués/], [good.replace('local\n', 'local'), /malformé/]
+  ]) {
+    writeFileSync(path, text);
+    blocked(dir, issue);
+  }
+  for (const text of [good, begin, end, '```markdown\n' + begin + '\n```']) {
+    blocked(fixture(t, {'AGENTS.md': text}), /marqueurs.*sans manifeste/);
+  }
+});
+
+test('B10 — entrées hors limites, lien physique, FIFO et liens symboliques', t => {
+  const outside = fixture(t, {'AGENTS.md': 'externe'});
+  const untouched = snapshot(outside);
+  for (const [bytes, issue] of [[Buffer.from([0xc3, 0x28]), /UTF-8/],
+    [Buffer.from([65, 0, 66]), /binaire/], [Buffer.alloc(2 ** 20 + 1, 65), /taille/], [Buffer.alloc(2 ** 20, 65), /taille/]]) {
+    blocked(fixture(t, {'AGENTS.md': bytes}), issue);
+  }
+  for (const kind of ['hard', 'fifo', 'sym']) {
+    const dir = fixture(t);
+    const path = join(dir, 'AGENTS.md');
+    if (kind === 'hard') linkSync(join(outside, 'AGENTS.md'), path);
+    if (kind === 'sym') symlinkSync(join(outside, 'AGENTS.md'), path);
+    if (kind === 'fifo') {
+      const result = spawnSync('mkfifo', [path]);
+      assert.equal(result.status, 0, result.stderr?.toString());
+    }
+    blocked(dir, /liens physiques|liée ou non régulière/);
+    assert.deepEqual(snapshot(outside), untouched);
+  }
+  const parent = fixture(t);
+  symlinkSync(outside, join(parent, 'alias'));
+  run(command('init', join(parent, 'alias')), 1, 'oui\n');
+  assert.deepEqual(snapshot(outside), untouched);
+});
+
+test('B11 — mode, empreinte, chemin, convention, schéma et ressources inconnues', t => {
+  const dir = fixture(t, {'AGENTS.md': 'local'});
+  install(dir);
+  const outside = fixture(t, {sentinel: 'extérieur'});
+  const path = join(dir, manifest);
+  const good = JSON.parse(readFileSync(path));
+  for (const change of [
+    r => {r.mode = 'file';}, r => {r.resources[0].sha256 = 'f'.repeat(64);},
+    r => {r.resources[0].path = join(outside, 'sentinel');}, r => {r.resources[0].eol = 'CRLF';},
+    r => {r.resources[0].separator = false;}, r => {r.extra = true;}
+  ]) {
+    const bad = structuredClone(good);
+    change(bad);
+    writeFileSync(path, JSON.stringify(bad, null, 2) + '\n');
+    blocked(dir, /invalide/);
+    assert.equal(readFileSync(join(outside, 'sentinel'), 'utf8'), 'extérieur');
+  }
+  writeFileSync(path, JSON.stringify(good, null, 2) + '\n');
+  writeFileSync(join(dir, meta, 'personnel'), 'conserver');
+  blocked(dir, /contenu inconnu/);
+});
+
+test('B12 — fichier édité hors bloc ou cible remplacée après aperçu', async t => {
+  for (const op of ['init', 'uninstall']) {
+    for (const change of ['target', 'file', 'edit']) {
+      const parent = fixture(t, {'projet/AGENTS.md': 'projet\n'});
+      const dir = join(parent, 'projet');
+      if (op === 'uninstall') install(dir);
+      const confirm = await atPrompt(t, op, dir);
+      if (change === 'target') {
+        renameSync(dir, join(parent, 'original'));
+        mkdirSync(dir);
+        writeFileSync(join(dir, 'AGENTS.md'), 'autre');
+      } else if (change === 'file') {
+        const file = join(dir, 'AGENTS.md');
+        renameSync(file, join(parent, 'ancien'));
+        writeFileSync(file, readFileSync(join(parent, 'ancien')));
+      } else {
+        const file = join(dir, 'AGENTS.md');
+        writeFileSync(file, 'nouveau texte\n' + readFileSync(file, 'utf8'));
+      }
+      const before = snapshot(parent);
+      assert.equal((await confirm()).code, 1);
+      assert.deepEqual(snapshot(parent), before);
+    }
+  }
+});
+
+test('B13 — concurrence sur un bloc et état final exact', async t => {
+  const dir = fixture(t, {'AGENTS.md': 'notes'});
+  const initial = snapshot(dir);
+  for (const op of ['init', 'uninstall']) {
+    const first = await atPrompt(t, op, dir);
+    const second = await atPrompt(t, op, dir);
+    const results = await Promise.all([first(), second()]);
+    assert.deepEqual(results.map(r => r.code).sort(), [0, 1], JSON.stringify(results));
+    if (op === 'init') {
+      assert.match(run(command('doctor', dir)), /intact.*bloc/);
+      assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), 'notes' + zone('\n', '\n'));
+    }
+  }
+  assert.deepEqual(snapshot(dir), initial);
+});
+
+function inject(script) {
+  const code = `import fs from 'node:fs';
+    import {syncBuiltinESMExports} from 'node:module';
+    ${script}
+    syncBuiltinESMExports();`;
+  return ['--import', 'data:text/javascript,' + encodeURIComponent(code)];
+}
+
+test('B14/B18 — interruptions aux frontières de publication, manifeste, verrou et dossier', t => {
+  for (const op of ['init', 'uninstall']) {
+    const steps = [
+      ['openSync', "p.endsWith('/nouveau.tmp') && args[0] === 'wx'", 'after', 'old'],
+      ['renameSync', "p.endsWith('/AGENTS.md')", 'before', 'old'],
+      ['renameSync', "p.endsWith('/AGENTS.md')", 'after', 'absent'],
+      ['linkSync', "p.endsWith('/nouveau.tmp')", 'after', 'new'],
+      ['unlinkSync', "p.endsWith('/nouveau.tmp')", 'after', 'new'],
+      ['unlinkSync', "p.includes('/original-')", 'after', 'new'],
+    ];
+    if (op === 'init') steps.push(
+      ['openSync', "p.endsWith('/manifest.json') && args[0] === 'wx'", 'before', 'new'],
+      ['openSync', "p.endsWith('/manifest.json') && args[0] === 'wx'", 'after', 'new'],
+      ['writeFileSync', "typeof p === 'number' && fs.readlinkSync('/proc/self/fd/' + p).endsWith('/manifest.json')", 'after', 'complete']);
+    else steps.push(
+      ['unlinkSync', "p.endsWith('/manifest.json')", 'after', 'new'],
+      ['unlinkSync', "p.endsWith('/retrait.lock')", 'after', 'new'],
+      ['rmdirSync', "p.endsWith('/.ai-starter-kit')", 'after', 'complete']);
+    for (const [method, match, when, state] of steps) {
+      const dir = fixture(t, {'AGENTS.md': 'notes'});
+      if (op === 'uninstall') install(dir);
+      const original = readFileSync(join(dir, 'AGENTS.md'));
+      const after = Buffer.from(op === 'init' ? 'notes' + zone('\n', '\n') : 'notes');
+      const script = `
+        const method = ${JSON.stringify(method)};
+        const fn = fs[method];
+        fs[method] = function(p, ...args) {
+          const hit = (typeof p === 'string' || typeof p === 'number') && (${match});
+          if (hit && '${when}' === 'before') process.exit(70);
+          const result = fn(p, ...args);
+          if (hit && '${when}' === 'after') process.exit(70);
+          return result;
+        };`;
+      run(command(op, dir), 70, 'oui\n', inject(script));
+      const rootFile = join(dir, 'AGENTS.md');
+      if (state === 'absent') {
+        assert.throws(() => lstatSync(rootFile), {code: 'ENOENT'});
+        const originals = readdirSync(join(dir, meta)).filter(name => name.startsWith('original-'));
+        assert.equal(originals.length, 1);
+        assert.deepEqual(readFileSync(join(dir, meta, originals[0])), original);
+      } else {
+        assert.deepEqual(readFileSync(rootFile), state === 'old' ? original : after);
+      }
+      if (state === 'complete') {
+        assert.match(run(command('doctor', dir)), op === 'init' ? /intact.*bloc/ : /raccordable/);
+      } else blocked(dir, /incomplet|invalide/);
+    }
+  }
+});
+
+test('B14/B18 — écriture courte en échec, échec du déplacement et occupation concurrente du nom', t => {
+  for (const op of ['init', 'uninstall']) {
+    for (const step of ['write', 'rename', 'occupied']) {
+      const dir = fixture(t, {'AGENTS.md': 'notes'});
+      if (op === 'uninstall') install(dir);
+      const path = join(dir, 'AGENTS.md');
+      const original = readFileSync(path);
+      const inode = lstatSync(path).ino;
+      const scripts = {
+        write: `const write = fs.writeFileSync; fs.writeFileSync = function(fd, bytes) {
+          if (fs.readlinkSync('/proc/self/fd/' + fd).endsWith('/nouveau.tmp')) {
+            write(fd, bytes.subarray(0, 2)); throw Error('écriture interrompue');
+          }
+          return write(fd, bytes);
+        };`,
+        rename: "fs.renameSync = () => { throw Error('remplacement refusé'); };",
+        occupied: `const link = fs.linkSync; fs.linkSync = function(src, dst) {
+          fs.writeFileSync(dst, 'concurrent', {flag: 'wx'});
+          return link(src, dst);
+        };`
+      };
+      run(command(op, dir), 1, 'oui\n', inject(scripts[step]));
+      if (step === 'occupied') {
+        assert.equal(readFileSync(path, 'utf8'), 'concurrent');
+        const name = readdirSync(join(dir, meta)).find(n => n.startsWith('original-'));
+        assert.deepEqual(readFileSync(join(dir, meta, name)), original);
+      } else {
+        assert.deepEqual(readFileSync(path), original);
+        assert.equal(lstatSync(path).ino, inode);
+      }
+      blocked(dir, /incomplet/);
+    }
+  }
+});
+
+test('B13 — init et retrait concurrents pendant la réservation', t => {
+  const dir = fixture(t, {'AGENTS.md': 'notes'});
+  const before = snapshot(dir);
+  for (const op of ['init', 'uninstall']) {
+    const other = op === 'init' ? 'uninstall' : 'init';
+    const script = `import {spawnSync} from 'node:child_process';
+      import assert from 'node:assert/strict';
+      const rename = fs.renameSync;
+      fs.renameSync = function(...args) {
+        const result = spawnSync(process.execPath, ${JSON.stringify([cli, ...command(other, dir)])},
+          {input: 'oui\\n', encoding: 'utf8', timeout: 5000});
+        assert.equal(result.status, 1);
+        assert.match(result.stdout, /incomplet/);
+        return rename(...args);
+      };`;
+    run(command(op, dir), 0, 'oui\n', inject(script));
+  }
+  assert.deepEqual(snapshot(dir), before);
 });
