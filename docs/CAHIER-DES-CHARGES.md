@@ -1,0 +1,100 @@
+# AI Starter Kit — Cahier des charges
+
+Version de cadrage : 26 novembre 2026. Référence produit ; aucun développement hors du brief autorisé.
+
+## 1. Vision et utilisateurs
+
+Permettre à un développeur, débutant ou expérimenté dans l'usage de l'IA, de préparer rapidement un projet logiciel neuf ou existant pour travailler avec un assistant de développement. Le kit est un dispositif de guidage et d'installation, pas un nouveau modèle ni un agent de codage maison. Il doit être distribué depuis Git par un canal approuvé et rester réversible.
+
+Usages : projet neuf, dépôt client existant avec ses règles, équipe souhaitant une méthode commune et des compétences techniques ciblées. Le niveau de maîtrise peut adapter les explications de l'onboarding, pas multiplier les profils. Ne pas demander d'information sans utilité pour une décision réelle.
+
+Succès V1 : parcours simple, ressources pertinentes, préservation de l'existant, installation hors ligne à partir de ressources locales approuvées, découverte vérifiée par les agents ciblés, diagnostic compréhensible, sécurité et coût en contexte évalués. Aucun gain de productivité supposé sans mesure.
+
+## 2. Décisions validées
+
+| ID | Décision |
+|---|---|
+| D01 | Core indépendant des agents ; OpenCode premier agent de recette, Pi candidat second, MiMo Code et Kilo ensuite selon les besoins. |
+| D02 | `AGENTS.md` routeur court avec invariants et références explicites vers les ressources effectivement installées. |
+| D03 | Un seul profil `developer`, implicite ; pas de profil frontend. |
+| D04 | Core neutre : aucune méthode ni skill méthodologique actif par défaut ; un seul pack principal à la fois, ou aucun. |
+| D05 | Skills techniques choisis indépendamment du pack et des profils. |
+| D06 | Si `AGENTS.md` existe, ajout minimal identifiable avec diff exact et accord spécifique ; aucun remplacement ni fusion automatique. Refus possible. |
+| D07 | Installation locale déterministe et sûre ; personnalisation par modèle optionnelle, jamais un prérequis. |
+| D08 | Mono-agent V1 ; multi-agents V2 seulement sur cas d'usage et résultats démontrés. |
+| D09 | Nouveau dépôt séparé ; ancien dépôt conservé en référence, non modifié. Incréments courts validés un à un. |
+
+Une obligation générique de vérifier les résultats est un invariant ; elle n'impose pas le skill Superpowers `verification-before-completion`, ni TDD, ni une procédure de brainstorming.
+
+## 3. Responsabilités
+
+- Core : préparer une cible, planifier, confirmer, appliquer, inventorier, diagnostiquer, retirer. Ne connaît pas les règles internes des méthodes.
+- Contexte projet : faits vérifiés, conventions locales et architecture, produit par le bootstrap ultérieur et propriété du projet à clarifier.
+- Instructions : invariants courts, routage explicite, pas de contenu dupliqué.
+- Méthodes : ressources cohérentes d'une seule méthodologie, déclenchées selon son fonctionnement propre.
+- Skills techniques : compétences ciblées, chargées selon pertinence ; aucune dépendance au niveau de maîtrise.
+- Catalogue : provenance, licences, révisions, intégrité, dépendances, statut et compatibilité de chaque ressource.
+- Adaptations agents : uniquement les différences réellement nécessaires, hors du Core. Le Core ne lance pas l'agent et ne choisit pas son modèle à sa place.
+- Outils/MCP : configuration et accès contrôlés, traités dans des lots distincts.
+
+Architecture cible indicative, non à créer en totalité :
+
+```text
+kit/
+  AGENTS.md                 # instructions de contribution au kit
+  src/                     # CLI et logique d'installation
+  templates/               # ressources de base
+  catalog/                 # ressources approuvées quand elles existent
+  docs/
+  tests/
+```
+
+```text
+projet-cible/
+  AGENTS.md                 # instructions pour l'agent du projet
+  .agents/skills/<nom>/SKILL.md
+  .ai-starter-kit/
+    manifest.json          # état et propriété, pour le CLI
+    instructions/project.md # contexte réel, lorsqu'il existe
+    workflows/develop.md   # entrée de la méthode choisie, si applicable
+```
+
+Pas de dossiers vides, de fichier de configuration redondant ou de référence cassée. Le manifeste JSON suffit au début ; un fichier de configuration distinct n'est pas obligatoire. L'arborescence est une convention interne sauf AGENTS.md et le format Agent Skills ; les packs peuvent nécessiter d'autres ressources approuvées. Les fichiers spécifiques à un agent ne sont jamais obligatoires dans le Core.
+
+## 4. Méthodes envisagées
+
+Superpowers, Ponytail, pratiques/skills de Matt Pocock, GitHub Spec Kit. L'utilisateur choisit une seule méthode ; le catalogue peut contenir les quatre, mais seuls les fichiers approuvés du pack choisi sont déployés. Aucun mélange automatique des méthodes. Les skills de brainstorming, planification, vérification et autres ne sont pas mutualisés arbitrairement : ils appartiennent au pack quand ils en font partie.
+
+Ne pas présumer que les quatre sont des workflows complets : établir le périmètre réel, les ressources, licences, dépendances, éventuels scripts/commandes/hooks, compatibilité et limites. Confirmer notamment la source exacte de Ponytail et la sélection de skills Matt Pocock (`grill-me` ou autre) avant intégration. Une adaptation doit être signalée comme telle, avec sa provenance ; pas de promesse d'équivalence sans preuve.
+
+## 5. Sécurité et portabilité
+
+Par défaut : local, hors ligne, cible explicite, pas de secret, pas de code client envoyé, pas de téléchargement ou exécution tierce, pas de modification des fichiers globaux, pas de privilèges supplémentaires. Aperçu exact, accord humain, revalidation des fichiers avant écriture, refus conservateur des collisions et chemins dangereux. Préserver les fichiers modifiés, ne jamais supprimer récursivement un dossier personnel. Documenter les limites de propriété, de concurrence et de reprise. Le mode local ne garantit pas la politique réseau ni les permissions de l'agent externe.
+
+Les ressources tierces doivent être revues à une révision immuable, accompagnées de leurs licences et empreintes ; ne pas contourner un blocage de licence ou de dépendance. Pas d'exécution de scripts/hooks non approuvés. Le texte d'un skill peut contenir des injections : l'intégrité ne prouve pas l'innocuité. Les règles textuelles sont probabilistes ; les garanties nécessaires relèvent des tests, permissions et contrôles déterministes.
+
+Le format `SKILL.md` suit Agent Skills : métadonnées YAML et corps Markdown, `name` cohérent avec le dossier, description de déclenchement. `.agents/skills/` est notre emplacement partagé, pas une exigence universelle de tous les agents. Tester séparément découverte, lecture, activation pertinente, non-activation, collisions et comportement. Si un agent ne reconnaît pas AGENTS.md ou les skills, documenter l'adaptation minimale ; ne pas prétendre à une compatibilité universelle.
+
+## 6. Expérience cible
+
+Après installation locale du kit : ouvrir le CLI sur une cible explicite ; détecter quelques faits locaux ; confirmer ce qui importe ; choisir la méthode ou aucune ; sélectionner des skills techniques suggérés ; visualiser le plan et le diff éventuel ; confirmer ; diagnostiquer ; ouvrir l'agent choisi à la racine du projet. Un seul profil est implicite. Le modèle de la session se configure séparément. Le flux simple ne nécessite pas de modèle pour configurer le kit.
+
+## 7. Choix techniques proposés pour le nouveau dépôt
+
+TypeScript strict, Node 22.18+ (version minimale déjà utilisée historiquement ; retenir une version LTS supportée et vérifier l'environnement), ESM, primitives Node pour CLI/fichiers/tests, zéro dépendance d'exécution au lot 01. TypeScript en dépendance de développement seulement, lockfile, vérification des types distincte de l'exécution native. JSON pour l'état initial, Markdown pour les instructions. Pas de serveur, base de données, framework CLI ni moteur de plugins. Ces choix sont des propositions pour simplifier ; si Codex identifie une contrainte importante, il doit l'exposer avant de les modifier.
+
+Le mécanisme de liens physiques de l'ancien kit protégeait fortement la propriété ; ne pas le recopier automatiquement. Pour le lot 01, proposer un manifeste et des empreintes avec retrait explicitement approuvé et conservateur. Un fichier remplacé par un autre de contenu identique est indiscernable par empreinte seule : documenter cette limite, ne pas revendiquer une preuve d'identité ; si une garantie plus forte est obligatoire, soumettre un choix d'architecture. Les cibles sont des checkouts locaux privés au repos, pas des volumes partagés hostiles.
+
+## 8. Mesure et critères de livraison
+
+Pilotes : React/TypeScript neuf ; Java/Spring Boot existant avec AGENTS.md et skills personnels. Tests d'installation et de retrait d'abord, recette agent et tâches réelles ensuite. Comparer état initial/final, temps et étapes d'installation, erreurs, qualité via assertions et revue, chargement observé, faux positifs, tokens/latence si disponibles. Sur tâches comparables : référence sans kit, même agent/modèle et conditions, résultats réels documentés. Ne pas confondre test d'installateur et test d'application ou de modèle.
+
+## 9. Sources officielles vérifiées le 26 novembre 2026
+
+- https://agents.md/ — format d'instructions de dépôt.
+- https://agentskills.io/specification — structure, métadonnées, découverte progressive et références.
+- https://opencode.ai/docs/instructions/ — comportement documenté de lecture des instructions par OpenCode.
+- https://opencode.ai/docs/skills/ — chemins de découverte, dont `.agents/skills/`, et priorités ; vérifier la version testée.
+- https://nodejs.org/download/release/v22.18.0/docs/api/typescript.html — exécution native avec syntaxe TypeScript effaçable, sans contrôle de types à l'exécution.
+
+Les sources des méthodes et autres agents seront vérifiées à leur lot. Les docs ne constituent pas une preuve de compatibilité expérimentale.
