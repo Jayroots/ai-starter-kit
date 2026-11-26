@@ -1,16 +1,13 @@
 # AI Starter Kit — Brief Lot 03
 ## Catalogue de méthodologies et intégration de Superpowers
 
-**Statut : conception validée par le responsable du projet.**
+**Révision du 26 novembre 2026.** L’avenant prévaut sur les dispositions contradictoires de ce brief initial. Les sections ci-dessous conservent la justification historique de 03A, y compris la proposition des cinq skills réécrits. La stratégie retenue pour étude est le plugin officiel complet à révision épinglée. [Avenant](AVENANT-LOT-3.md) · [Design soumis à validation](DESIGN-LOT-03A-BIS.md) · [Critères C01–C23 révisés](RECETTE-LOT-03.md)
 
 Les lots 01 et 02 sont validés fonctionnellement et committés.
 
-Le lot 03 est divisé en deux sous-lots :
-
-- 03A : audit, préparation et validation du premier pack.
-- 03B : implémentation du catalogue, intégration et recette.
-
-L'implémentation du sous-lot 03B nécessite une validation humaine explicite des résultats du sous-lot 03A.
+- **03A** a livré l’audit initial au commit `3cffc81`.
+- **03A bis** complète l’audit du code exécutable et révise l’intégration native.
+- **03B** requiert une validation humaine explicite de 03A bis. Le plan applicable est celui du design révisé.
 
 ---
 

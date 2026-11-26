@@ -17,12 +17,13 @@ Succès V1 : parcours simple, ressources pertinentes, préservation de l'existan
 | D01 | Core indépendant des agents ; OpenCode premier agent de recette, Pi candidat second, MiMo Code et Kilo ensuite selon les besoins. |
 | D02 | `AGENTS.md` routeur court avec invariants et références explicites vers les ressources effectivement installées. |
 | D03 | Un seul profil `developer`, implicite ; pas de profil frontend ou backend pour le moment |
-| D04 | Core neutre : aucune méthode ni skill méthodologique actif par défaut ; un seul pack principal à la fois, ou aucun. |
+| D04 | Le Core configure au plus une méthode choisie explicitement. Par défaut, il n’en configure aucune. Les installations externes restent sous le contrôle du développeur. |
 | D05 | Skills techniques choisis indépendamment du pack et des profils. |
 | D06 | Si `AGENTS.md` existe, ajout minimal identifiable avec diff exact et accord spécifique ; aucun remplacement ni fusion automatique. Refus possible. |
 | D07 | Installation locale déterministe et sûre ; personnalisation par modèle optionnelle, jamais un prérequis. |
-| D08 | Mono-agent V1 ; multi-agents V2 seulement sur cas d'usage et résultats démontrés. |
+| D08 | La V1 n’orchestre pas d’agents. Une méthode peut employer les sous-agents natifs de l’assistant selon les permissions du client. Une orchestration propre au kit relève de la V2. |
 | D09 | Nouveau dépôt séparé ; ancien dépôt conservé en référence, non modifié. Incréments courts validés un à un. |
+| D10 | Privilégier les solutions officielles intégrales. Une adaptation demande un problème de compatibilité, sécurité ou efficacité démontré, une comparaison et une validation humaine. |
 
 Une obligation générique de vérifier les résultats est un invariant ; elle n'impose pas le skill Superpowers `verification-before-completion`, ni TDD, ni une procédure de brainstorming.
 
@@ -63,7 +64,7 @@ Pas de dossiers vides, de fichier de configuration redondant ou de référence c
 
 ## 4. Méthodes envisagées
 
-Superpowers, Ponytail, pratiques/skills de Matt Pocock, GitHub Spec Kit. L'utilisateur choisit une seule méthode ; le catalogue peut contenir les quatre, mais seuls les fichiers approuvés du pack choisi sont déployés. Aucun mélange automatique des méthodes. Les skills de brainstorming, planification, vérification et autres ne sont pas mutualisés arbitrairement : ils appartiennent au pack quand ils en font partie.
+Superpowers, Ponytail, pratiques/skills de Matt Pocock et GitHub Spec Kit sont candidats à des intégrations distinctes. Le développeur peut ajouter des skills techniques ou métier indépendamment de sa méthode. Pour Superpowers, étudier la référence de projet au plugin officiel complet. Le CLI reste local et déterministe. Le premier lancement de l’assistant peut résoudre la référence sur le réseau et exécuter du code tiers après autorisation. Le diagnostic distingue sélection, configuration et activation observée. [Avenant du lot 03](AVENANT-LOT-3.md)
 
 Ne pas présumer que les quatre sont des workflows complets : établir le périmètre réel, les ressources, licences, dépendances, éventuels scripts/commandes/hooks, compatibilité et limites. Confirmer notamment la source exacte de Ponytail et la sélection de skills Matt Pocock (`grill-me` ou autre) avant intégration. Une adaptation doit être signalée comme telle, avec sa provenance ; pas de promesse d'équivalence sans preuve.
 
