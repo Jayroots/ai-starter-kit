@@ -9,6 +9,8 @@ Créer un kit portable, local, peu intrusif, maintenable et réversible pour gui
 - Lire uniquement le brief du lot explicitement autorisé (initialement `docs/BRIEF-LOT-01.md`). En cas de contradiction ou décision structurante non validée, demander un arbitrage.
 
 ## Invariants de développement
+
+- Privilégier les usages courants, préserver l'existant et signaler les exceptions plutôt que chercher à toutes les automatiser. Éviter les abstractions et mécanismes défensifs disproportionnés par rapport aux besoins réels.
 -Pour les questions simples, les corrections mineures et les tâches triviales, privilégier une réponse ou une intervention directe, sans déclencher de workflow méthodologique.
 
 Réserver Superpowers aux tâches complexes, aux décisions architecturales, aux nouvelles fonctionnalités et aux investigations approfondies.

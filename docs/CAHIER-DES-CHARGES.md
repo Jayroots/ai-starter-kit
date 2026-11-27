@@ -81,6 +81,8 @@ Le format `SKILL.md` suit Agent Skills : métadonnées YAML et corps Markdown, `
 
 ## 6. Expérience cible
 
+Le cas d’usage courant est un projet neuf ou existant sans configuration IA préalable (AGENTS.md, skills, plugins). Ce parcours doit être rapide, intuitif et demander un minimum d’interactions. Lorsqu’une configuration existe déjà, le kit la préserve sans ajouter d’étapes inutiles au parcours standard. Les prochaines simplifications du parcours devront être motivées par les résultats des tests réels.
+
 Après installation locale du kit : ouvrir le CLI sur une cible explicite ; détecter quelques faits locaux ; confirmer ce qui importe ; choisir la méthode ou aucune ; sélectionner des skills techniques suggérés ; visualiser le plan et le diff éventuel ; confirmer ; diagnostiquer ; ouvrir l'agent choisi à la racine du projet. Un seul profil est implicite. Le modèle de la session se configure séparément. Le flux simple ne nécessite pas de modèle pour configurer le kit.
 
 ## 7. Choix techniques proposés pour le nouveau dépôt
