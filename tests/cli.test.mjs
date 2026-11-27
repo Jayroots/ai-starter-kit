@@ -108,6 +108,8 @@ test('A03/A04 — création exclusive et réinstallation sans réécriture', t =
   assert.deepEqual(readdirSync(join(dir, meta)), ['manifest.json']);
   assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), template());
   const info = JSON.parse(readFileSync(join(dir, manifest)));
+  assert.equal(info.format, 3);
+  assert.deepEqual(info.method, {id: 'none'});
   assert.equal(info.state, 'installed');
   assert.equal(info.mode, 'file');
   assert.deepEqual(info.resources, [{path: 'AGENTS.md', source: 'templates/AGENTS.md',

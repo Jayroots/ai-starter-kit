@@ -3,41 +3,63 @@ import { readFileSync } from 'node:fs';
 import { isUtf8 } from 'node:buffer';
 
 export const template = readFileSync(new URL('../templates/AGENTS.md', import.meta.url));
-const kitVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const source = 'templates/AGENTS.md';
 const path = 'AGENTS.md';
 const begin = '<!-- BEGIN AI STARTER KIT -->';
 const end = '<!-- END AI STARTER KIT -->';
 const bom = Buffer.from([0xef, 0xbb, 0xbf]);
-const historicalHash = '44d775f1ff4d21188a9f8cf7015a1b5351b5dda2dd2bbd99d86bc1c41b0b73df';
 export const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
-const encode = (value: object) => Buffer.from(JSON.stringify(value, null, 2) + '\n');
-
-const historical = {
-  mode: 'file' as const, hash: historicalHash,
-  record: encode({ format: 1, kitVersion: '0.1.0', state: 'installed',
-    resources: [{ path, sha256: historicalHash, source }] })
-};
-export const file = {
-  mode: 'file' as const, hash: digest(template),
-  record: encode({ format: 2, kitVersion, state: 'installed', mode: 'file',
-    resources: [{ path, sha256: digest(template), source }] })
-};
+export const encode = (value: object) => Buffer.from(JSON.stringify(value, null, 2) + '\n');
 
 type Separator = boolean | 'after-CR';
-function block(eol: 'LF' | 'CRLF', separator: Separator) {
-  const newline = eol === 'LF' ? '\n' : '\r\n';
-  const body = template.subarray(template.indexOf(10) + 1).toString();
-  const text = (separator ? '\n' : '') + begin + '\n## AI Starter Kit\n' + body + end + '\n';
-  const bytes = Buffer.from(text.replaceAll('\n', newline));
-  const record = encode({ format: 2, kitVersion, state: 'installed', mode: 'block',
-    resources: [{ path, sha256: digest(bytes), source, eol, separator }] });
-  return { mode: 'block' as const, eol, separator, bytes, record };
+
+function fileResource(bytes: Buffer) {
+  return { mode: 'file' as const, bytes, hash: digest(bytes) };
 }
 
-const blocks = (['LF', 'CRLF'] as const).flatMap(eol => [block(eol, false), block(eol, true)]);
-const known = [historical, file, ...blocks, block('LF', 'after-CR')];
-export const recognize = (record: Buffer) => known.find(item => item.record.equals(record));
+function block(contents: Buffer, eol: 'LF' | 'CRLF', separator: Separator) {
+  const newline = eol === 'LF' ? '\n' : '\r\n';
+  const body = contents.subarray(contents.indexOf(10) + 1).toString();
+  const text = (separator ? '\n' : '') + begin + '\n## AI Starter Kit\n' + body + end + '\n';
+  const bytes = Buffer.from(text.replaceAll('\n', newline));
+  return { mode: 'block' as const, eol, separator, bytes, hash: digest(bytes) };
+}
+
+export type Resource = ReturnType<typeof fileResource> | ReturnType<typeof block>;
+
+export function resourceVariants(contents: Buffer): Resource[] {
+  const blocks = (['LF', 'CRLF'] as const).flatMap(eol => [block(contents, eol, false), block(contents, eol, true)]);
+  return [fileResource(contents), ...blocks, block(contents, 'LF', 'after-CR')];
+}
+
+export function resourceEntry(resource: Resource) {
+  const entry = { path, sha256: resource.hash, source };
+  return resource.mode === 'file' ? entry : { ...entry, eol: resource.eol, separator: resource.separator };
+}
+
+// Octets publiés en 0.1.0, indépendants du template courant et des fixtures de recette.
+const lot01 = Buffer.from(`# Instructions du projet
+
+- Respecter les conventions locales et le périmètre demandé.
+- Protéger les secrets et les données du projet.
+- Obtenir un accord explicite avant une opération sensible ou irréversible.
+- Vérifier les résultats avant d’annoncer la fin du travail.
+- Signaler les limites rencontrées et les vérifications non effectuées.
+`);
+const lot02 = Buffer.from(lot01.toString() +
+  '- Pour une question simple et fermée, répondre brièvement par oui ou non lorsque cela est possible. Ajouter uniquement les nuances indispensables et proposer des précisions si nécessaire. Adapter la longueur de la réponse à la complexité de la demande.\n');
+
+function historicalRecord<R extends Resource>(resource: R, format: 1 | 2) {
+  const record = encode({ format, kitVersion: '0.1.0', state: 'installed',
+    ...(format === 2 ? { mode: resource.mode } : {}), resources: [resourceEntry(resource)] });
+  return { ...resource, record };
+}
+
+export const file = historicalRecord(fileResource(lot02), 2);
+const known = [historicalRecord(fileResource(lot01), 1),
+  ...resourceVariants(lot02).map(resource => historicalRecord(resource, 2))];
+export const recognize = (record: Buffer) =>
+  record.length <= 4096 ? known.find(item => item.record.equals(record)) : undefined;
 
 export function textIssue(bytes: Buffer) {
   if (!isUtf8(bytes)) return 'encodage UTF-8 invalide';
@@ -50,12 +72,18 @@ function markers(bytes: Buffer) {
 }
 export const hasMarker = (bytes: Buffer) => markers(bytes).length > 0;
 
-export function addition(bytes: Buffer) {
+function addedBlock(bytes: Buffer, contents: Buffer) {
   const text = bytes.toString();
   const onlyCRLF = text.includes('\r\n') && !/[\r\n]/.test(text.replaceAll('\r\n', ''));
   const separator = bytes.length > 0 && !bytes.equals(bom) && bytes.at(-1) !== 10;
-  return block(onlyCRLF ? 'CRLF' : 'LF', bytes.at(-1) === 13 ? 'after-CR' : separator);
+  return block(contents, onlyCRLF ? 'CRLF' : 'LF', bytes.at(-1) === 13 ? 'after-CR' : separator);
 }
+
+export function renderResource(personal: Buffer | null, contents: Buffer): Resource {
+  return personal === null ? fileResource(contents) : addedBlock(personal, contents);
+}
+
+export const addition = (bytes: Buffer) => historicalRecord(addedBlock(bytes, lot02), 2);
 
 export function locate(bytes: Buffer, resource: ReturnType<typeof block>) {
   const found = markers(bytes);

@@ -4,7 +4,7 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpat
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-type Approval = Readonly<{id: string, repository: string, sha256: string}>;
+type Approval = Readonly<{id: string, repository: string, sha256: string, qualifiedHost?: string}>;
 // Seule une décision humaine peut ajouter une entrée à cette liste distribuée.
 const productionApprovals: readonly Approval[] = [];
 const maxDescriptorBytes = 4096;
@@ -59,15 +59,28 @@ function validate(bytes: Buffer, approval: Approval) {
 }
 
 export type ApprovedMethod = ReturnType<typeof validate>;
+// Métadonnées du fichier effectivement vérifié, distinctes du descripteur déclaratif.
+const evidence = new WeakMap<ApprovedMethod, {digest: string, identity: string, qualifiedHost?: string}>();
+export function descriptorDigest(method: ApprovedMethod) {
+  return evidence.get(method)!.digest;
+}
+export function descriptorIdentity(method: ApprovedMethod) {
+  return evidence.get(method)!.identity;
+}
+export function qualifiedHost(method: ApprovedMethod) {
+  return evidence.get(method)?.qualifiedHost;
+}
 
 function descriptorBytes(root: string, id: string) {
   try {
     requireValid(realpathSync(root) === resolve(root), 'Distribution indirecte.');
     let parent = root;
+    const parents: string[] = [];
     for (const component of ['', 'catalog', 'methods', id]) {
       parent = join(parent, component);
-      const dir = lstatSync(parent);
-      requireValid(dir.isDirectory() && !(dir.mode & 0o7022), 'Répertoire du catalogue dangereux.');
+      const dir = lstatSync(parent, {bigint: true});
+      requireValid(dir.isDirectory() && !(dir.mode & 0o7022n), 'Répertoire du catalogue dangereux.');
+      parents.push(`${dir.dev}/${dir.ino}/${dir.mode}`);
     }
     const path = join(parent, 'descriptor.json');
     const before = lstatSync(path, {bigint: true});
@@ -89,7 +102,7 @@ function descriptorBytes(root: string, id: string) {
         offset += count;
       }
       checkIdentity();
-      return bytes;
+      return {bytes, identity: [...parents, before.dev, before.ino, before.ctimeNs].join(':')};
     } finally {
       closeSync(fd);
     }
@@ -107,20 +120,29 @@ export function readApprovedCatalog(root: string, approvals: readonly Approval[]
       matches(approval.sha256, /^[0-9a-f]{64}$/) && matches(approval.repository, repositoryUrl),
       'Ancrage de confiance invalide ou dupliqué.');
     ids.add(approval.id);
-    return validate(descriptorBytes(root, approval.id), approval);
+    const {bytes, identity} = descriptorBytes(root, approval.id);
+    const method = validate(bytes, approval);
+    requireValid(approval.qualifiedHost === undefined || matches(approval.qualifiedHost, /^2\.\d+\.\d+$/),
+      'Version OpenCode V2 qualifiée invalide.');
+    evidence.set(method, {digest: approval.sha256, identity, qualifiedHost: approval.qualifiedHost});
+    return method;
   });
 }
 
-export function productionCatalog() {
+export function distributedMethods() {
   return readApprovedCatalog(fileURLToPath(new URL('../', import.meta.url)), productionApprovals);
 }
 
+export function productionCatalog() {
+  return distributedMethods().filter(qualifiedHost);
+}
+
+export function describeMethod({id, upstream, integration, audit}: ApprovedMethod) {
+  return [`${id} — ${upstream.repository} ${upstream.release} @ ${upstream.commit} (${upstream.license})`,
+    `  ${integration.mechanism} · paquet ${integration.package} · projet ${integration.agent} · dialecte candidat ${integration.configDialect}`,
+    `  Audit ${audit} · exécute du code dans l’hôte · première résolution potentiellement en réseau.`].join('\n');
+}
+
 export function formatCatalog(methods: readonly ApprovedMethod[]) {
-  const lines = ['none — Core seul (par défaut)'];
-  for (const {id, upstream, integration, audit} of methods) {
-    lines.push(`${id} — ${upstream.repository} ${upstream.release} @ ${upstream.commit} (${upstream.license})`,
-      `  ${integration.mechanism} · paquet ${integration.package} · projet ${integration.agent} · dialecte candidat ${integration.configDialect}`,
-      `  Audit ${audit} · exécute du code dans l’hôte · première résolution potentiellement en réseau.`);
-  }
-  return lines.join('\n');
+  return ['none — Core seul (par défaut)', ...methods.map(describeMethod)].join('\n');
 }

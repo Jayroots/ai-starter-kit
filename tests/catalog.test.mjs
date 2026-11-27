@@ -157,7 +157,7 @@ test('C01/C20 — vrai CLI sans projet et sans permission d’écriture, options
     assert.doesNotMatch(listed.stdout, /atelier|superpowers/i);
     assert.match(run('--help').stdout, /node src\/cli.ts catalog\n/);
     for (const args of [['catalog','--target','PRIVATE'], ['catalog','--agent','PRIVATE'], ['catalog','PRIVATE'],
-      ['init','--target','PRIVATE','--method','superpowers']]) {
+      ['init','--target','PRIVATE','--method'], ['doctor','--target','PRIVATE','--method','superpowers']]) {
       const invalid = run(...args);
       assert.equal(invalid.status, 2);
       assert.match(invalid.stderr, /Usage/);

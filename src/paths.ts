@@ -10,7 +10,7 @@ function contains(parent: string, child: string) {
   return rest === '' || (rest !== '..' && !rest.startsWith('..' + sep) && !isAbsolute(rest));
 }
 
-export function targetPath(input: string) {
+export function targetPath(input: string, identities?: string[]) {
   // Vérifier aussi les composants avant "..", que resolve() éliminerait.
   const raw = isAbsolute(input) ? input : process.cwd() + sep + input;
   const root = parse(raw).root;
@@ -32,8 +32,9 @@ export function targetPath(input: string) {
       throw new Error('Chemin réservé dans la cible.');
     }
     current = join(current, part);
-    const st = lstatSync(current);
+    const st = lstatSync(current, {bigint: true});
     if (!st.isDirectory() || st.isSymbolicLink()) throw new Error('Cible ou parent lié ou non répertoire.');
+    identities?.push(`${st.dev}/${st.ino}/${st.mode}/${st.uid}/${st.gid}`);
   }
   const protectedDirs = process.platform === 'win32'
     ? [process.env.SystemRoot, process.env.ProgramFiles].filter((p): p is string => Boolean(p))

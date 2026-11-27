@@ -4,7 +4,7 @@ Depuis un clone local, le CLI installe six instructions de projet. Si `AGENTS.md
 
 ## Utiliser le CLI depuis le clone
 
-Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sans build ni `npm install`. Il travaille hors ligne, sans modèle et sans inspection du code applicatif. La plateforme de recette est Linux x86_64 avec Node 22.20.0. Exécuter les recettes depuis la racine du clone, dans un shell Unix, sur des cibles temporaires. À chaque invite, lire le plan puis saisir **oui** et Entrée pour appliquer. Toute autre réponse ou une fin de flux avant la fin de ligne annule.
+Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sans build ni `npm install`. Il travaille hors ligne, sans modèle et sans inspection du code applicatif. La plateforme de recette est Linux x86_64 avec Node 22.20.0. Exécuter les recettes depuis la racine du clone, dans un shell Unix, sur des cibles temporaires. Lire le plan avant de confirmer. La dernière invite attend **oui** puis Entrée. En parcours manuel, une première invite attend **manuel** puis Entrée. Une réponse différente ou incomplète annule toute l’opération.
 
 ### Consulter le catalogue
 
@@ -18,6 +18,21 @@ none — Core seul (par défaut)
 Le CLI lit les sélections approuvées par la distribution. La liste de production est actuellement vide. `none` signifie que le kit installe uniquement le Core. Les méthodes personnelles ou globales restent sous le contrôle du développeur.
 
 Le candidat est le plugin Superpowers officiel intégral **v7.0.2**, licence MIT, commit `22f0b463e7a5e579904dd6211a520321035526f7`. Le jalon 03B.1 vérifie le texte de sa référence pour le dialecte candidat OpenCode V2. L’inscription en production exige une décision humaine sur le code exécuté dans l’hôte et les contraintes de résolution. La première résolution peut utiliser le réseau. La version exacte d’OpenCode, le chargement et l’activation restent à qualifier. La copie locale est reportée. [Audit statique](catalog/methods/superpowers/AUDIT-03A-BIS.md) · [Preuves et limites du 03B.1](docs/REVUE-LOT-03B.1.md)
+
+### Choisir ou conserver une méthode
+
+`init --target CHEMIN [--method ID] [--dry-run]` accepte les sélections affichées par `catalog`. Sur une cible neuve, omettre l’option ou choisir `--method none` installe le Core seul. Sur une installation existante, omettre l’option conserve la méthode et sa révision. Un second `init` intact laisse les fichiers en place. Pour changer de méthode, examiner et confirmer le retrait, puis réinstaller avec le choix voulu. Le code de sortie est 0 pour un aperçu valide, une annulation volontaire ou un succès, 1 pour un refus technique et 2 pour une erreur de syntaxe.
+
+Le parcours avec méthode est exercé dans une **distribution de recette isolée**. Pour une nouvelle sélection, la distribution doit approuver la source exacte, l’empreinte et une version précise de l’hôte. Le CLI affiche la version attendue. Il appartient au développeur de vérifier sa version, les sources parentes ou globales, les surcharges et l’arrêt de tout service susceptible de charger le plugin pendant l’écriture. La version 2.0.7 utilisée comme donnée de test n’a fait l’objet d’aucune session OpenCode. [Revue du jalon 03B.2](docs/REVUE-LOT-03B.2.md)
+
+| Dans le projet | Aperçu, accord et résultat |
+| --- | --- |
+| Aucun raccordement local connu | L’aperçu montre la référence Git au commit exact, la licence, les octets du JSON et le changement de `AGENTS.md`. Après accord, le CLI réserve son dossier, écrit les instructions, crée exclusivement `opencode.json`, puis écrit le manifeste. |
+| Configuration personnelle lisible | Le propriétaire examine le raccordement proposé, saisit `manuel`, puis confirme le plan par `oui`. Le fichier personnel conserve ses octets et son mode. `doctor` indique « en attente » jusqu’à une référence observable. Une référence exacte déjà présente est externe. |
+| Autre révision, doublon, homonyme, source ambiguë ou dangereuse | Le raccordement est suspendu. Le propriétaire examine les sources, puis peut demander un nouvel aperçu. Les variantes JSONC contenant des commentaires et les substitutions demandent une vérification manuelle. |
+| Retrait d’une méthode | Arrêter l’hôte. Une référence créée par le kit doit être intacte pour autoriser son retrait. Une référence personnelle peut continuer à charger le plugin après le retrait du Core. L’aperçu donne au propriétaire la référence à retirer. |
+
+L’adaptateur examine les quatre noms `opencode.json` / `opencode.jsonc`, à la racine et sous `.opencode/`, ainsi que les entrées locales de plugins et de skills. Il limite chaque configuration à 1 Mio et chaque répertoire de découverte à 1 024 entrées immédiates. Il préserve les fichiers personnels, le cache, les copies et les artefacts de travail. Le diagnostic porte sur les observations locales. Chargement et activation restent à vérifier en session autorisée.
 
 ### 1. Projet sans AGENTS.md
 
@@ -77,15 +92,15 @@ Le diagnostic indique `intact (bloc)`. Le second `init` laisse le fichier et le 
 
 `doctor` et `--dry-run` sont en lecture seule. Codes de sortie : **0** pour un état ordinaire, un succès ou une annulation, **1** pour un conflit, un plan périmé, une entrée non prise en charge ou une erreur d’accès, **2** pour une syntaxe invalide.
 
-Le manifeste de **format 2** enregistre le mode, la version du paquet, le chemin fixe, la provenance et le SHA-256. En mode bloc, l’empreinte porte sur la plage exacte, avec ses séparateurs. Le manifeste conserve la convention de fin de ligne et la présence du séparateur initial, sans copie des instructions personnelles. Le CLI compare le manifeste aux représentations canoniques connues du kit, puis vérifie la ressource. Un manifeste reformaté ou inconnu est bloqué. Les chemins utilisés par le CLI sont fixés dans le code.
+Le manifeste de **format 3** enregistre la méthode sélectionnée (ou `none`), la provenance et la révision approuvées, le choix natif, les répertoires créés et les ressources gérées. Une entrée de ressource peut appartenir au Core indépendamment de toute méthode. Pour un bloc, l’empreinte couvre la plage exacte, y compris la fin de ligne et le séparateur. Le CLI reconstruit un inventaire canonique à partir des ressources de la distribution, compare les octets du manifeste, puis vérifie les fichiers. Une entrée ajoutée ou un chemin substitué bloque la mutation. Le choix natif est enregistré à l’installation. Chaque diagnostic observe de nouveau les fichiers.
 
-**Compatibilité lot 01.** Seul le format 1 canonique du kit 0.1.0 avec le template historique exact est reconnu. `doctor`, `init` idempotent et le retrait fonctionnent dans ce cas. Le nouvel invariant de concision est livré lors d’une nouvelle installation. Une installation historique intacte conserve son template et son manifeste. La vérification porte sur le texte livré. Le comportement d’un assistant reste à évaluer.
+**Compatibilité historique.** Le CLI reconnaît le format 1 canonique du kit 0.1.0 et les états fichier/bloc du format 2 du lot 02. Le diagnostic, l’initialisation idempotente et le retrait utilisent les octets historiques, indépendamment du template courant. L’installation conserve son format jusqu’au retrait confirmé.
 
 **Limites de propriété.** Le manifeste local est non signé. Une copie complète ou une reconstruction cohérente de l’état peut être reconnue. Un remplacement à contenu identique peut être indétectable, y compris pour un séparateur. L’accord au retrait couvre cette limite.
 
 ### Octets et permissions
 
-Le plafond est de **1 Mio** pour `AGENTS.md`, bloc compris, et de **4 Kio** pour le manifeste. La taille est contrôlée avant la lecture. Le raccordement accepte le texte UTF-8 valide avec ou sans BOM, y compris un fichier vide. Il refuse les octets de contrôle ASCII autres que tabulation, CR et LF, ainsi que les fichiers spéciaux et les liens multiples ou symboliques. Les contrôles du lot 01 sur les parents, le clone et les chemins sensibles s’appliquent toujours.
+Le plafond est de **1 Mio** pour `AGENTS.md`, bloc compris, et de **64 Kio** pour le manifeste v3. Les formats 1 et 2 gardent leur limite de **4 Kio**. La taille est contrôlée avant la lecture. Le raccordement accepte le texte UTF-8 valide avec ou sans BOM, y compris un fichier vide. Il refuse les octets de contrôle ASCII autres que tabulation, CR et LF, ainsi que les fichiers spéciaux et les liens multiples ou symboliques. Les contrôles du lot 01 sur les parents, le clone et les chemins sensibles s’appliquent toujours.
 
 Tous les octets personnels restent en place autour de la plage gérée. L’ajout utilise CRLF si toutes les fins de ligne existantes sont CRLF, et LF dans les autres cas, notamment les fichiers mixtes. Si la dernière ligne est inachevée, la plage commence par un séparateur. Un fichier vide ou réduit au BOM reçoit directement le marqueur. La fin de ligne du marqueur final appartient au bloc. Un CR personnel terminal est distingué dans le manifeste pour détecter un LF devenu ambigu. Le retrait exige une paire unique de marqueurs, sur des lignes dédiées, avec les octets attendus. Des marqueurs dans un exemple Markdown constituent aussi une collision.
 
@@ -93,15 +108,16 @@ Sous Linux, le remplacement conserve les bits de permissions ordinaires et exige
 
 ### Interruption et reprise manuelle
 
-L’installation réserve `.ai-starter-kit/` par création exclusive. Le retrait crée `retrait.lock` dans le dossier géré. Le CLI revalide la cible et l’état prévu entre les mutations. Pour un bloc, il prépare `nouveau.tmp` sur le même système de fichiers, déplace l’original sous un nom temporaire unique, puis publie le nouveau fichier par lien physique exclusif. Si un tiers a occupé le nom `AGENTS.md`, la publication échoue et préserve ce fichier. Les temporaires sont retirés après vérification. Le manifeste final vient après la ressource. Pendant le retrait, le verrou puis le dossier réservé vide signalent l’opération jusqu’à sa fin.
+L’installation réserve `.ai-starter-kit/` par création exclusive. Le retrait crée `retrait.lock` dans le dossier géré. Le CLI revalide la cible et l’état prévu entre les mutations. Pour un bloc, il prépare `nouveau.tmp` sur le même système de fichiers, déplace l’original sous un nom temporaire unique, puis publie le nouveau fichier par lien physique exclusif. Si un tiers a occupé le nom `AGENTS.md`, la publication échoue et préserve ce fichier. Les temporaires sont retirés après vérification. En présence d’une méthode, la configuration native gérée est la dernière ressource créée et la première retirée après prise du verrou. Le manifeste complet vient en dernier à l’installation. Pendant le retrait, le verrou puis le dossier réservé vide signalent l’opération jusqu’à sa fin.
 
-Après interruption, arrêter les opérations sur la cible et lancer `doctor`. Confirmer qu’aucun CLI n’est encore actif. Examiner localement les noms, permissions et octets avec le responsable du projet, à partir de l’aperçu ou d’une référence de confiance. Les temporaires peuvent contenir du texte personnel.
+Après interruption, garder l’hôte arrêté, arrêter les opérations sur la cible et lancer `doctor`. Confirmer qu’aucun CLI n’est encore actif. Examiner localement les noms, permissions et octets avec le responsable du projet, à partir de l’aperçu ou d’une référence de confiance. Les temporaires peuvent contenir du texte personnel.
 
 | Point d’arrêt | Vérification et reprise |
 | --- | --- |
 | Avant déplacement | Vérifier que le fichier racine est l’original. Un éventuel `nouveau.tmp` peut être incomplet. |
 | Après déplacement, avant publication | Si `AGENTS.md` manque, retrouver l’original sous `original-<identifiant>.tmp`. Vérifier son contenu et ses permissions, puis le remettre en place par création exclusive sur un nom libre. Si le nom est occupé, conserver les deux fichiers et décider avec le projet. |
 | Après publication, avant ou pendant l’écriture du manifeste | Comparer le fichier racine au résultat approuvé. Un manifeste absent ou partiel bloque les mutations. Décider manuellement de conserver la version publiée ou de restituer les octets initiaux à partir d’une référence vérifiée. |
+| Entre les instructions et le manifeste v3 | Le fichier natif peut manquer, être vide, partiel ou complet. Examiner son origine, son contenu et les autres fichiers avec le responsable. Garder le service arrêté pendant la récupération. |
 | Après écriture du manifeste | Un diagnostic intact indique une installation achevée. Toute divergence demande un examen. |
 | Pendant le retrait | Examiner le verrou, le fichier racine, les éventuels temporaires et le manifeste. Vérifier les octets personnels attendus avant de terminer le nettoyage. Après suppression du verrou seul, le répertoire réservé vide bloque encore `init`. |
 
@@ -124,3 +140,5 @@ npm run check
 Les [tests du CLI](tests/cli.test.mjs) utilisent des dossiers temporaires pour les critères [A01–A16](docs/BRIEF-LOT-01.md) et [B01–B20](docs/BRIEF-LOT-02.md). Ils incluent une fixture indépendante du format 1 et des pannes injectées uniquement dans les processus de test. Le traçage des deux cycles utilise `strace` lorsqu’il est disponible et autorisé.
 
 Les installations figées du lot 02 couvrent également le format 2 fichier et les cinq variantes de bloc. Les [tests du catalogue](tests/catalog.test.mjs) vérifient le contrat fermé, les lectures bornées, le rendu de deux méthodes sur un même dialecte et les appels système de `catalog`.
+
+La [recette du cycle avec méthode](tests/method.test.mjs) utilise le vrai CLI et deux méthodes dans des copies temporaires du kit. Elle exerce les dérives après aperçu, les interruptions et la concurrence, et trace les familles d’appels système réseau et processus des deux modes. [Résultats et limites](docs/REVUE-LOT-03B.2.md)
