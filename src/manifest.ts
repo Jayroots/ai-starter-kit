@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {descriptorDigest, type ApprovedMethod} from './catalog.ts';
 import {renderOpenCode} from './adapters/opencode/adapter.ts';
-import {digest, encode, recognize, renderResource, resourceEntry, resourceVariants, template, type Resource} from './resource.ts';
+import {digest, encode, file, recognize, renderResource, resourceEntry, resourceVariants, template, type Resource} from './resource.ts';
 
 const kitVersion: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const guidance = Buffer.from('- Réponds directement aux questions simples et traite les micro-corrections sans workflow formel. Pour une tâche complexe, applique la méthode Superpowers officielle. Respecte la demande explicite du développeur de travailler sans méthode.\n');
@@ -11,8 +11,8 @@ export type Installation = {
   resource: Resource, record: Buffer, method: ApprovedMethod | undefined, native: NativeChoice
 };
 
-function instructions(method: ApprovedMethod | undefined) {
-  return method?.id === 'superpowers' ? Buffer.concat([template, guidance]) : template;
+function instructions(method: ApprovedMethod | undefined, core: Buffer = template) {
+  return method?.id === 'superpowers' ? Buffer.concat([core, guidance]) : core;
 }
 
 function validChoice(method: ApprovedMethod | undefined, choice: unknown): choice is NativeChoice {
@@ -59,9 +59,12 @@ export function recognizeInstallation(record: Buffer, methods: readonly Approved
   const method = methods.find(candidate => candidate.id === id);
   const choice = doc.native?.choice;
   if ((!method && id !== 'none') || !validChoice(method, choice)) return undefined;
-  for (const variant of resourceVariants(instructions(method))) {
-    if (variant.mode !== doc.mode) continue;
-    const candidate = installation(variant, method, choice);
-    if (candidate.record.equals(record)) return candidate;
+  // Les premiers v3 reprenaient le Core canonique du lot 02.
+  for (const core of [template, file.bytes]) {
+    for (const variant of resourceVariants(instructions(method, core))) {
+      if (variant.mode !== doc.mode) continue;
+      const candidate = installation(variant, method, choice);
+      if (candidate.record.equals(record)) return candidate;
+    }
   }
 }

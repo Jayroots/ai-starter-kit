@@ -41,8 +41,19 @@ test('C03/C04/C10 — une ressource indépendante et l’inventaire du choix ré
       const bare = fixture.installed.slice((fixture.before ?? '').length);
       const expected = native === 'none' ? bare : doc.mode === 'file' ? bare + '- ' + guidance + eol :
         bare.replace('<!-- END AI STARTER KIT -->', '- ' + guidance + eol + '<!-- END AI STARTER KIT -->');
-      assert.deepEqual(installed.resource.bytes, Buffer.from(expected));
-      assert.equal(doc.resources[0].sha256, hash(Buffer.from(expected)));
+      // Le v3 antérieur utilisait exactement les instructions figées du lot 02.
+      const oldRecord = JSON.parse(installed.record);
+      oldRecord.resources[0].sha256 = hash(Buffer.from(expected));
+      assert.deepEqual(recognizeInstallation(encode(oldRecord), [method])?.resource.bytes, Buffer.from(expected));
+      const oldCore = historical[0].installed;
+      const currentCore = read('../templates/AGENTS.md').toString();
+      assert.ok(currentCore.startsWith(oldCore));
+      const extra = currentCore.slice(oldCore.length).replaceAll('\n', eol);
+      const boundary = selected ? '- ' + guidance : '<!-- END AI STARTER KIT -->';
+      const current = doc.mode === 'file' && !selected ? expected + extra :
+        expected.replace(boundary, extra + boundary);
+      assert.deepEqual(installed.resource.bytes, Buffer.from(current));
+      assert.equal(doc.resources[0].sha256, hash(Buffer.from(current)));
       if (selected) {
         assert.equal(doc.method.descriptorSha256, descriptor);
         assert.equal(doc.method.commit, '22f0b463e7a5e579904dd6211a520321035526f7');

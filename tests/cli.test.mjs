@@ -669,3 +669,13 @@ for (const {name, before, installed, manifest: record} of lot02) {
     if (before !== null) assert.equal(lstatSync(join(dir, 'AGENTS.md')).mode & 0o777, 0o640);
   });
 }
+
+test('DX-A03 — le manifeste détaillé est facultatif, le diff reste visible', t => {
+  const dir = fixture(t, {'AGENTS.md': 'personnel'});
+  const normal = run(command('init', dir, '--dry-run'));
+  const verbose = run(command('init', dir, '--dry-run', '--verbose'));
+  assert.match(normal, /AGENTS.md, octet 9/);
+  assert.doesNotMatch(normal, /"sha256"/);
+  assert.match(verbose, /"sha256"/);
+  assert.match(verbose, /AGENTS.md, octet 9/);
+});

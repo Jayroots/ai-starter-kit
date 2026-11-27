@@ -131,6 +131,12 @@ export function observeProject(target: string, method: ApprovedMethod, reference
     if (realpathSync(target) !== target) throw new Error('cible indirecte');
     const root = stat(target);
     if (!root) throw new Error('cible disparue');
+    if (root.isDirectory() && (root.mode & 0o020n)) {
+      const mode = (root.mode & 0o7777n).toString(8);
+      return {kind: 'unsafe' as const,
+        reason: `racine du projet (mode ${mode}) — écriture autorisée au groupe. Vérifier les accès avec le propriétaire avant le raccordement OpenCode.`,
+        snapshot: {context: hash(metadata(root, true)), managed}};
+    }
     checkDirectory(root);
     context.push(metadata(root, true));
     const parents = new Map<string, string>();

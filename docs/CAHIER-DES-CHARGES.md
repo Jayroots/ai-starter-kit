@@ -95,6 +95,8 @@ Le mécanisme de liens physiques de l'ancien kit protégeait fortement la propri
 
 Pilotes : React/TypeScript neuf ; Java/Spring Boot existant avec AGENTS.md et skills personnels. Tests d'installation et de retrait d'abord, recette agent et tâches réelles ensuite. Comparer état initial/final, temps et étapes d'installation, erreurs, qualité via assertions et revue, chargement observé, faux positifs, tokens/latence si disponibles. Sur tâches comparables : référence sans kit, même agent/modèle et conditions, résultats réels documentés. Ne pas confondre test d'installateur et test d'application ou de modèle.
 
+Privilégier les incréments proportionnés aux usages courants. Explorer les dépôts à partir des entrées et fichiers utiles à la tâche. Pour observer la consommation, exploiter en priorité les métriques natives de l’assistant et préciser leur portée. Relever séparément le volume cumulé de tokens traités, le contexte courant, le cache, le coût financier et le quota fournisseur. Indiquer les valeurs indisponibles.
+
 ## 9. Sources officielles vérifiées le 26 novembre 2026
 
 - https://agents.md/ — format d'instructions de dépôt.

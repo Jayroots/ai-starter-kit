@@ -1,0 +1,75 @@
+# Registre de recette manuelle
+
+## Anna, 27 novembre 2026
+
+Les deux essais partent de `51bd77c` sur le même site React 18 / Vite 5 (React Router, JSX, CSS, Lottie), sous Pop!_OS, Node 22.20.0 via NVM, OpenCode 2.4.1 et DeepSeek V4.1 Flash Free. La demande portait sur une page d’accueil ludique pour un enfant de dix ans. Les constats ci-dessous proviennent de la recette transmise par le développeur.
+
+- **Core seul**, branche `test/ai-starter-kit`, refonte `7e67b2e`. Installation et doctor réussis, code React préservé à l’installation. La réponse du modèle corrobore la lecture des instructions. La conception « Les Terres de Minuit » a abouti à une refonte appréciée et compilée. L’assistant a annoncé des contrôles visuels sur trois tailles d’écran. Après une erreur d’identifiants de l’outil image, il a substitué des SVG sans accord explicite. Les effets sur les autres pages, certaines interactions et l’accessibilité restent à vérifier. Des erreurs de lint préexistantes ont été signalées. Arbre propre constaté après retrait du Core.
+- **Core + Superpowers officiel**, branche `test/superpowers`, distribution expérimentale. Le refus initial en 775 a disparu après passage manuel à 755. Installation et doctor réussis. Trois fichiers créés, dont la référence du plugin épinglé dans `opencode.json`. Les quinze skills restent fournis par le plugin. Le modèle signale un préambule Superpowers. La trace d’appel du skill brainstorming reste à examiner. Davantage de questions de personnalisation ont conduit à une île flottante interactive avec passage secret et compteur de cœurs. L’appréciation visuelle reste intermédiaire. Compilation réussie en 3,11 s. Le quota a interrompu la recette avant les contrôles finaux. Même message avec MiMo V2.6 Flash Free. Reprise prévue dans la session existante après le renouvellement annoncé le 28 novembre à 1 h 51. Le commit WIP reste à vérifier par le pilote.
+- **Environnement.** Dans un nouveau terminal, OpenCode était indisponible avant activation de Node 22 via NVM. Cet incident relevait de l’environnement du shell.
+
+### Mesures et limites
+
+Lors du premier relevé Core, environ 7 800 tokens étaient affichés en session (nature exacte inconnue). Le relevé projet indiquait 3 sessions, 3 prompts, 10 étapes, 115 400 tokens cumulés et 100 % de réussite des appels d’outils. Sur l’essai A, les variations observées étaient d’environ +124 700 tokens en conception et +3,06 millions pendant l’implémentation terminée.
+
+| Essai B, relevés successifs de `opencode stats --project .` | Tokens cumulés arrondis | Étapes cumulées |
+|---|---:|---:|
+| Départ | 3,3 M | 73 |
+| Vérification initiale | 3,3 M | 74 |
+| Premier échange de conception | 3,4 M | 77 |
+| Avant validation artistique | 3,7 M | 84 |
+| Interruption | 4,3 M | 96 |
+
+L’essai B ajoute environ 400 000 tokens jusqu’à la validation artistique et un million jusqu’à l’interruption, pour 23 étapes supplémentaires. L’hypothèse d’une conception plus coûteuse mérite une comparaison à tâche et qualité comparables. Les échanges, les directions artistiques et l’avancement diffèrent. Les compteurs cumulés et arrondis peuvent inclure le cache. Entrée, sortie, raisonnement, contexte instantané, coût et quota ne sont pas isolés. Les deux essais ont consommé le quota. La cause précise de son épuisement reste inconnue.
+
+### Permissions Linux
+
+Sur une cible temporaire vide, le dry-run Core seul accepte 755 et 775. Avec une distribution de recette approuvant le raccordement OpenCode, 755 passe et 775 refuse dès l’observation de la racine, avant toute écriture. Le contrôle de répertoire OpenCode examine le masque octal 7022, dont le bit 0020 autorise l’écriture par le groupe. Le Core applique à la racine le masque 7002. Le diagnostic natif indique désormais le mode, le lieu et le droit en cause.
+
+Un groupe privé à un seul membre et un groupe partagé peuvent afficher le même mode. Dans le second cas, un autre membre ayant accès au répertoire peut remplacer une entrée de configuration chargée par l’hôte. Le mode seul ne renseigne pas sur les membres effectifs. Un éventuel assouplissement demanderait une décision séparée sur les usages partagés acceptables. Aucune permission n’est modifiée par le kit.
+
+## Améliorations et décisions
+
+La priorité décrit l’ordre de travail proposé. Un tiret dans la colonne lot indique une attribution ouverte. Les statuts « réalisé » ci-dessous portent sur le périmètre implémenté du 03C, soumis à revue humaine.
+
+| ID | Problème observé ou question ouverte | Amélioration envisagée | Priorité | Statut | Lot |
+|---|---|---|---|---|---|
+| DX01 | Chemin du CLI long depuis le projet | Commande locale ai-kit | Haute | réalisé | 03C |
+| DX02 / DX09 | JSON du manifeste encombrant | Détail sur demande avec --verbose | Haute | réalisé | 03C |
+| DX03 | Choix de méthode peu visible | Onboarding court | Moyenne | planifié | 06 |
+| DX04 | Doute sur le répertoire de lancement | Indiquer la prochaine action et la commande si l’hôte est connu | Haute | réalisé | 03C |
+| DX05 | Distribution expérimentale préparée à la main | Simplifier l’essai d’une méthode | Moyenne | à étudier | — |
+| DX06 | Versions OpenCode de recette différentes | Rendre les écarts de qualification visibles | Moyenne | à étudier | — |
+| DX07 | Refus rencontrés difficiles à interpréter | Préciser le refus 775 et orienter vers le catalogue | Haute | réalisé | 03C |
+| DX08 | Doute sur les permissions Linux courantes | Comparer les modes 755 et 775 | Haute | réalisé | 03C |
+| CTX01 | Risque de lire de gros assets ou du base64 | Cibler les lectures du Core | Haute | réalisé | 03C |
+| CTX02 | Contexte ajouté par le kit inconnu | Mesurer avec et sans kit | Haute | à étudier | 05B |
+| CTX03 | Données natives sous-exploitées | Examiner les métriques OpenCode | Haute | planifié | 05B |
+| CTX04 | Effet des consignes d’économie inconnu | Expérimenter des consignes courtes | Moyenne | à étudier | — |
+| CTX05 | Saturation difficile à anticiper | Étudier des alertes configurables | Basse | à étudier | — |
+| CTX06 | Leviers d’optimisation inconnus | Tirer des recommandations des mesures | Moyenne | à étudier | — |
+| CTX07 | Tâches et qualité différentes | Comparer modèles et méthodes à résultat équivalent | Moyenne | à étudier | — |
+| CTX08 | Forte consommation en conception | Examiner les phases sans édition | Haute | à étudier | 05B |
+| CTX09 | Compteurs cumulés par projet | Isoler la tâche ou la phase sans appel IA supplémentaire | Haute | à étudier | 05B |
+| CTX10 | Opérations coûteuses difficiles à isoler | Identifier les opérations mesurables | Moyenne | à étudier | 05B |
+| CTX11 | Entrée, cache et sortie confondus | Vérifier la ventilation disponible | Haute | à étudier | 05B |
+| CTX12 | Seuils pertinents inconnus | Étudier les budgets par tâche | Basse | reporté | — |
+| CTX13 | Compteurs arrondis | Rechercher les données brutes | Haute | à étudier | 05B |
+| CTX14 | Quota fournisseur peu visible | Examiner les données exposées | Moyenne | à étudier | — |
+| CTX15 | Reprise après interruption difficile | Résumé compact de la tâche | Moyenne | à étudier | — |
+| CTX16 | Coût d’une démarche formelle sur petite tâche | Adapter sa profondeur | Moyenne | à étudier | — |
+| CTX17 | Changement de modèle en cours de tâche | Faciliter la continuité de session | Moyenne | à étudier | — |
+| METH01 | Démarche parfois disproportionnée | Évaluer la proportionnalité | Moyenne | à étudier | — |
+| METH02 | Préférence explicite sans méthode | Tester le respect de ce choix | Haute | à étudier | — |
+| METH03 | Brainstorming natif déjà pertinent | Évaluer ses capacités | Moyenne | à étudier | — |
+| METH04 | Valeur ajoutée globale incertaine | Terminer la comparaison fonctionnelle | Haute | à étudier | — |
+| METH05 | Personnalisation intéressante | Examiner les skills de brainstorming existants | Basse | à étudier | — |
+| METH06 | Règles Core et bootstrap potentiellement en tension | Examiner leur cohérence en session | Moyenne | à étudier | — |
+| CORE01 | Substitution SVG sans accord | Demander accord pour un changement substantiel | Haute | réalisé | 03C |
+| CORE02 | Modifications partagées pendant la refonte | Vérifier les effets indirects | Haute | réalisé | 03C |
+| SEC01 | Blocage de l’écriture groupe même sur projet privé | Évaluer séparément un assouplissement | Moyenne | à étudier | — |
+| TOOL01 | Échec image et disponibilité variable des outils | Rendre les diagnostics actionnables | Moyenne | à étudier | — |
+
+**Décisions validées.** Production limitée au Core seul. Superpowers v7.0.2 reste expérimental. La qualification native antérieure portait sur OpenCode 2.4.2. Le suivi 03B.3c se poursuit en parallèle. La campagne comparative de 36 sessions est reportée. La roadmap porte l’ordre des prochains lots. La proposition initiale de référencer ce registre dans les instructions des contributeurs reste ouverte.
+
+**Références.** [Protocole du lot 03](RECETTE-LOT-03.md) · [Core et manifeste v3](REVUE-LOT-03B.2.md) · [Pilote natif](REVUE-LOT-03B.3a.md) · [Pilote comportemental et limites de C21](REVUE-LOT-03B.3b.md) · [Roadmap](ROADMAP.md)

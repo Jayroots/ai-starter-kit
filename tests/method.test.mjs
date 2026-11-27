@@ -11,7 +11,7 @@ import test from 'node:test';
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const meta = '.ai-starter-kit';
 const manifest = meta + '/manifest.json';
-const coreFile = JSON.parse(readFileSync(join(repo, 'tests/fixtures/lot02/installations.json')))[0].installed;
+const coreFile = readFileSync(join(repo, 'templates/AGENTS.md'), 'utf8');
 const guidance = 'Réponds directement aux questions simples et traite les micro-corrections sans workflow formel. Pour une tâche complexe, applique la méthode Superpowers officielle. Respecte la demande explicite du développeur de travailler sans méthode.';
 const privateText = 'TEMOIN_PERSONNEL_97513';
 
@@ -184,7 +184,9 @@ for (const [id, method] of Object.entries(methods)) {
     assert.match(plan, /ex[ée]cut|chargement/i);
     assert.match(plan, /arr[êe]ter|arr[êe]t[ée]/i);
     for (const input of ['', 'non\n', 'oui']) readonly(f, command(f, 'init', ...selection(id)), 0, input);
-    install(f, id);
+    const summary = install(f, id);
+    assert.match(summary, /AGENTS.md créé, manifeste créé, opencode.json créé/);
+    assert.match(summary, /exécuter opencode/);
     const instructions = read(f, 'AGENTS.md');
     assert.ok(plan.includes(instructions));
     if (id === 'atelier') assert.equal(instructions, coreFile);
@@ -613,4 +615,31 @@ test('C19 — strace suit tous les processus et appels réseau de catalog, aper�
     assert.deepEqual(snapshot(f.target), []);
   }
   t.diagnostic(`${invocations} commandes tracées, un execve Node par commande, aucun appel réseau ni processus enfant.`);
+});
+
+test('DX-A06 — cible 775 acceptée avec le Core, diagnostic précis avant raccordement OpenCode', t => {
+  const f = fixture(t);
+  for (const mode of [0o755, 0o775]) {
+    chmodSync(f.target, mode);
+    readonly(f, command(f, 'init', '--dry-run'));
+    const text = readonly(f, command(f, 'init', '--method', 'superpowers', '--dry-run'), mode === 0o775 ? 1 : 0);
+    if (mode === 0o775) assert.match(text, /racine du projet.*775.*écriture.*groupe/);
+  }
+});
+
+test('CORE-A02 — le CLI reconnaît et retire les v3 antérieures sans mettre à jour AGENTS.md', t => {
+  const oldCore = JSON.parse(readFileSync(join(repo, 'tests/fixtures/lot02/installations.json')))[0].installed;
+  for (const [method, personal] of [['none', null], ['superpowers', 'Notes\r\n']]) {
+    const f = fixture(t);
+    const templatePath = join(f.dist, 'templates/AGENTS.md');
+    if (personal) put(f.target, 'AGENTS.md', personal);
+    const initial = snapshot(f.target);
+    writeFileSync(templatePath, oldCore);
+    install(f, method);
+    cpSync(join(repo, 'templates/AGENTS.md'), templatePath);
+    assert.match(readonly(f, command(f, 'doctor')), /intact/);
+    readonly(f, command(f, 'init'));
+    remove(f);
+    assert.deepEqual(snapshot(f.target), initial);
+  }
 });

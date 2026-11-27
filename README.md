@@ -1,10 +1,26 @@
 # AI Starter Kit
 
-Depuis un clone local, le CLI installe six instructions de projet. Si `AGENTS.md` existe, le développeur examine le diff puis décide d’y ajouter un bloc. Il conserve la propriété du fichier et le choix de sa méthode. L’[AGENTS.md du kit](AGENTS.md) concerne les contributeurs du kit. Le [template](templates/AGENTS.md) fournit les instructions destinées au projet.
+Depuis un clone local, le CLI installe neuf instructions de projet. Si `AGENTS.md` existe, le développeur examine le diff puis décide d’y ajouter un bloc. Il conserve la propriété du fichier et le choix de sa méthode. L’[AGENTS.md du kit](AGENTS.md) concerne les contributeurs du kit. Le [template](templates/AGENTS.md) fournit les instructions destinées au projet.
 
 ## Utiliser le CLI depuis le clone
 
 Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sans build ni `npm install`. Il travaille hors ligne, sans modèle et sans inspection du code applicatif. La plateforme de recette est Linux x86_64 avec Node 22.20.0. Exécuter les recettes depuis la racine du clone, dans un shell Unix, sur des cibles temporaires. Lire le plan avant de confirmer. La dernière invite attend **oui** puis Entrée. En parcours manuel, une première invite attend **manuel** puis Entrée. Une réponse différente ou incomplète annule toute l’opération.
+
+### Utiliser la commande courte `ai-kit`
+
+Depuis le clone Git approuvé, créer un préfixe temporaire réservé au kit, puis ajouter ses commandes au shell courant. Le lien pointe sur le clone, qui doit rester à son emplacement. Le préfixe et le cache ci-dessous sont isolés du projet cible.
+
+```sh
+prefixe_kit=$(mktemp -d)
+npm install --global --prefix "$prefixe_kit" --cache "$prefixe_kit/cache" --offline --ignore-scripts --no-audit --no-fund "$PWD"
+export PATH="$prefixe_kit/bin:$PATH"
+ai-kit --help
+ai-kit catalog
+```
+
+Depuis le répertoire du projet, lancer `ai-kit init --target . --dry-run`, puis retirer `--dry-run` pour examiner et confirmer le plan. `--target` reste obligatoire. Ajouter `--verbose` à `init`, `doctor` ou `uninstall` pour afficher le manifeste canonique disponible. L’aperçu ordinaire présente la cible, les opérations, le contenu proposé et le diff du bloc personnel. Pour supprimer le raccourci, fermer le shell et retirer le préfixe temporaire créé pour lui. Le parcours historique ci-dessous reste disponible.
+
+Le point d’entrée utilise le champ npm `bin` et le Node du shell. L’exécution TypeScript native exige que les sources résident dans le clone, hors de `node_modules`. [Convention npm](https://docs.npmjs.com/cli/v10/configuring-npm/package-json/#bin) · [TypeScript dans Node 22](https://nodejs.org/docs/latest-v22.x/api/typescript.html#type-stripping-in-dependencies)
 
 ### Consulter le catalogue
 
@@ -72,7 +88,7 @@ test ! -e "$cible/.ai-starter-kit"
 Pour `Notes`, le diff commence ainsi (extrait). Chaque ligne signée contient une chaîne JSON. Leur concaténation donne exactement les octets UTF-8 ajoutés ou retirés à l’offset indiqué. Le contenu personnel reste hors de l’affichage.
 
 ```text
-AGENTS.md, octet 5 (base 0), ajout de 672 octets. Fichier avant opération : sans fin de ligne finale.
+AGENTS.md, octet 5 (base 0), ajout de 980 octets. Fichier avant opération : sans fin de ligne finale.
 + "\n"
 + "<!-- BEGIN AI STARTER KIT -->\n"
 + "## AI Starter Kit\n"
@@ -94,7 +110,7 @@ Le diagnostic indique `intact (bloc)`. Le second `init` laisse le fichier et le 
 
 Le manifeste de **format 3** enregistre la méthode sélectionnée (ou `none`), la provenance et la révision approuvées, le choix natif, les répertoires créés et les ressources gérées. Une entrée de ressource peut appartenir au Core indépendamment de toute méthode. Pour un bloc, l’empreinte couvre la plage exacte, y compris la fin de ligne et le séparateur. Le CLI reconstruit un inventaire canonique à partir des ressources de la distribution, compare les octets du manifeste, puis vérifie les fichiers. Une entrée ajoutée ou un chemin substitué bloque la mutation. Le choix natif est enregistré à l’installation. Chaque diagnostic observe de nouveau les fichiers.
 
-**Compatibilité historique.** Le CLI reconnaît le format 1 canonique du kit 0.1.0 et les états fichier/bloc du format 2 du lot 02. Le diagnostic, l’initialisation idempotente et le retrait utilisent les octets historiques, indépendamment du template courant. L’installation conserve son format jusqu’au retrait confirmé.
+**Compatibilité historique.** Le CLI reconnaît le format 1 canonique du kit 0.1.0 et les états fichier/bloc du format 2 du lot 02. Il reconnaît aussi les manifestes v3 antérieurs au lot 03C, en fichier et en bloc, avec les instructions propres à la méthode quand sa révision figure toujours dans la distribution approuvée. Le diagnostic, l’initialisation idempotente et le retrait utilisent les octets historiques, indépendamment du template courant. L’installation conserve son format jusqu’au retrait confirmé.
 
 **Limites de propriété.** Le manifeste local est non signé. Une copie complète ou une reconstruction cohérente de l’état peut être reconnue. Un remplacement à contenu identique peut être indétectable, y compris pour un séparateur. L’accord au retrait couvre cette limite.
 
@@ -103,6 +119,8 @@ Le manifeste de **format 3** enregistre la méthode sélectionnée (ou `none`), 
 Le plafond est de **1 Mio** pour `AGENTS.md`, bloc compris, et de **64 Kio** pour le manifeste v3. Les formats 1 et 2 gardent leur limite de **4 Kio**. La taille est contrôlée avant la lecture. Le raccordement accepte le texte UTF-8 valide avec ou sans BOM, y compris un fichier vide. Il refuse les octets de contrôle ASCII autres que tabulation, CR et LF, ainsi que les fichiers spéciaux et les liens multiples ou symboliques. Les contrôles du lot 01 sur les parents, le clone et les chemins sensibles s’appliquent toujours.
 
 Tous les octets personnels restent en place autour de la plage gérée. L’ajout utilise CRLF si toutes les fins de ligne existantes sont CRLF, et LF dans les autres cas, notamment les fichiers mixtes. Si la dernière ligne est inachevée, la plage commence par un séparateur. Un fichier vide ou réduit au BOM reçoit directement le marqueur. La fin de ligne du marqueur final appartient au bloc. Un CR personnel terminal est distingué dans le manifeste pour détecter un LF devenu ambigu. Le retrait exige une paire unique de marqueurs, sur des lignes dédiées, avec les octets attendus. Des marqueurs dans un exemple Markdown constituent aussi une collision.
+
+Sous Linux, une racine en mode 775 permet le parcours Core seul. Le raccordement OpenCode refuse un projet dont le groupe peut modifier les entrées de la racine. Vérifier les membres du groupe et les conditions de partage avec le propriétaire. Le kit conserve les permissions. [Recette 775](docs/REGISTRE-RECETTE-MANUELLE.md#permissions-linux)
 
 Sous Linux, le remplacement conserve les bits de permissions ordinaires et exige un nouveau fichier de même propriétaire et groupe. Les bits spéciaux sont refusés. L’inode et les horodatages changent au remplacement. La conservation des ACL, attributs étendus et autres métadonnées n’est pas garantie. Windows et macOS restent à tester.
 

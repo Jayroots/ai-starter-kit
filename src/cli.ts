@@ -1,9 +1,16 @@
-const usage = `Usage depuis le clone
+#!/usr/bin/env node
+const usage = `Usage : ai-kit depuis le projet
+  ai-kit catalog
+  ai-kit init --target . [--method ID|none] [--dry-run] [--verbose]
+  ai-kit doctor --target . [--verbose]
+  ai-kit uninstall --target . [--dry-run] [--verbose]
+
+Depuis le clone
   node src/cli.ts --help
   node src/cli.ts catalog
-  node src/cli.ts init --target CHEMIN [--method ID|none] [--dry-run]
-  node src/cli.ts doctor --target CHEMIN
-  node src/cli.ts uninstall --target CHEMIN [--dry-run]
+  node src/cli.ts init --target CHEMIN [--method ID|none] [--dry-run] [--verbose]
+  node src/cli.ts doctor --target CHEMIN [--verbose]
+  node src/cli.ts uninstall --target CHEMIN [--dry-run] [--verbose]
 
 Sans --method, init conserve la sélection installée. Sur cible neuve, le défaut est none.
 Consulter catalog pour les méthodes approuvées. Un changement demande un retrait confirmé.`;
@@ -13,6 +20,7 @@ function parseArgs(args: string[]) {
   if (op !== 'init' && op !== 'uninstall' && op !== 'doctor') return;
   let target: string | undefined;
   let dry = false;
+  let verbose = false;
   let method: string | undefined;
   for (let i = 0; i < options.length; i++) {
     if (options[i] === '--target' && !target) {
@@ -22,9 +30,10 @@ function parseArgs(args: string[]) {
       method = options[++i];
       if (!method || method.startsWith('--')) return;
     } else if (options[i] === '--dry-run' && !dry && op !== 'doctor') dry = true;
+    else if (options[i] === '--verbose' && !verbose) verbose = true;
     else return;
   }
-  if (target) return { op, target, dry, method } as const;
+  if (target) return { op, target, dry, method, verbose } as const;
 }
 
 async function* answers() {
@@ -62,7 +71,7 @@ async function main(args: string[]) {
   }
   const { apply, plan } = await import('./installer.ts');
   const { targetPath } = await import('./paths.ts');
-  const preview = plan(options.op, targetPath(options.target), options.method);
+  const preview = plan(options.op, targetPath(options.target), options.method, options.verbose);
   console.log(preview.text);
   if (preview.blocked) return 1;
   if (!preview.action || options.dry) return 0;
@@ -92,14 +101,31 @@ async function main(args: string[]) {
     console.error('Application interrompue. Consulter doctor avant toute nouvelle tentative.');
     throw error;
   }
-  console.log('Opération terminée.');
+  const summary = [];
+  const install = preview.action === 'install';
+  if (preview.resource.mode === 'block') summary.push('AGENTS.md modifié (texte personnel conservé)');
+  else summary.push(install ? 'AGENTS.md créé' : 'AGENTS.md retiré');
+  summary.push(install ? 'manifeste créé' : 'manifeste retiré');
+  if (preview.installation.native === 'created') summary.push(install ? 'opencode.json créé' : 'opencode.json retiré');
+  if (preview.installation.native === 'manual') summary.push('configuration personnelle conservée');
+  console.log((install ? 'Installation terminée. ' : 'Retrait terminé. ') + summary.join(', ') + '.');
+  if (preview.action === 'install') {
+    console.log('Ouvrir un terminal dans la cible indiquée pour lancer votre assistant.'
+      + (preview.installation.method ? ' Pour OpenCode, exécuter opencode après vérification de la configuration.' : ''));
+  }
   return 0;
 }
 
 try {
   process.exitCode = await main(process.argv.slice(2));
 } catch (error) {
-  const detail = error instanceof Error && !('code' in error) ? error.message : 'Cible ou distribution inaccessible.';
+  let detail = 'Cible ou distribution inaccessible.';
+  if (error instanceof Error) {
+    if (!('code' in error)) detail = error.message;
+    else if (error.code === 'EACCES' || error.code === 'EPERM') {
+      detail = 'Accès refusé. Vérifier les droits de la cible et de ses répertoires parents.';
+    } else if (error.code === 'ENOENT') detail = 'Cible ou ressource introuvable. Vérifier le chemin.';
+  }
   console.error('Opération refusée.', detail);
   process.exitCode = 1;
 }

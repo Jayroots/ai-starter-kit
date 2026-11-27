@@ -113,10 +113,10 @@ function planNative(target: string, method: ApprovedMethod | undefined, installe
   return {native, observed, rendered, nativeFile, blocked, lines};
 }
 
-export function plan(op: Command, target: string, selection?: string) {
+export function plan(op: Command, target: string, selection?: string, verbose = false) {
   const methods = distributedMethods();
   const selected = methods.find(method => method.id === selection);
-  if (selection && selection !== 'none' && !selected) throw new Error('Méthode inconnue ou non approuvée.');
+  if (selection && selection !== 'none' && !selected) throw new Error('Méthode inconnue ou non approuvée. Consulter catalog pour les choix disponibles.');
   const state = inspect(target);
   const installed = state.manifest?.bytes ? recognizeInstallation(state.manifest.bytes, methods) : undefined;
   if (selected && !qualifiedHost(selected) && installed?.method !== selected) {
@@ -150,20 +150,22 @@ export function plan(op: Command, target: string, selection?: string) {
   }
   if (action && !blocked && resource.mode === 'block') {
     accessSync(join(target, agents), constants.W_OK);
-    lines.push((install ? 'Ajouter' : 'Retirer') + ' uniquement le bloc dans AGENTS.md.',
+    lines.push((install ? 'Ajouter' : 'Retirer') + ' uniquement le bloc dans AGENTS.md. Conserver le texte personnel.',
       byteDiff(offset, resource.bytes, install, state.agents!.bytes!),
       'Remplacement avec temporaires privés dans ' + directory + '/.');
   }
   if (install && !blocked) {
     lines.push(`Créer ${directory}/ et ${manifest}.`);
     if (resource.mode === 'file') lines.push('Créer AGENTS.md. Contenu exact de AGENTS.md', resource.bytes.toString());
-    lines.push('Manifeste prévu', installation.record.toString());
   }
   if (remove && !blocked) {
     lines.push(`Créer le verrou temporaire ${lock}.`);
     if (resource.mode === 'file') lines.push('Retirer AGENTS.md.');
     lines.push(`Retirer ${manifest}, ${lock}, puis ${directory}/ vide.`,
       'Un remplacement à contenu identique peut être indétectable. Confirmer autorise aussi son retrait.');
+  }
+  if (verbose && (installed || (install && !blocked))) {
+    lines.push(installed ? 'Manifeste installé' : 'Manifeste prévu', installation.record.toString());
   }
   if (!action || blocked) lines.push('Aucune modification.');
   if (state.dir && blocked) lines.push(`Conserver les ressources présentes et le dossier ${directory}/ pour diagnostic.`);
