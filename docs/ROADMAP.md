@@ -1,6 +1,6 @@
 # AI Starter Kit — Roadmap incrémentale
 
-Les numéros ci-dessous repartent de zéro pour le nouveau dépôt. L'ancien découpage est historique. Chaque lot demande un brief et une validation humaine. Les recettes comportementales Anna (03B.3c) et Graphify avancent en parallèle et ne conditionnent pas le lancement des lots suivants.
+Les numéros ci-dessous repartent de zéro pour le nouveau dépôt. L'ancien découpage est historique. Chaque lot demande un brief et une validation humaine. Les recettes comportementales Anna (03B.3c), Graphify (05A.1) et bootstrap (05A.2) avancent en parallèle. La recette du bootstrap ne bloque pas le développement de 06A.
 
 ## V1 Preview — utilisable fin novembre 2026 (objectif)
 
@@ -15,7 +15,7 @@ La finalisation éditoriale du README V1 est prévue en fin de V1 : guide rapide
 | 03 — Catalogue et première intégration | Auditer Superpowers officiel intégral. Proposer un catalogue local approuvé et une configuration native de projet au commit exact, avec Core seul par défaut. | Revue du design 03A bis avant 03B, réversibilité et non-régression du CLI, puis preuve séparée de chargement, coexistence et comportement dans OpenCode. | Fork systématique, autres méthodes, lancement de l’agent par le CLI, résolution ou exécution tierce implicite. |
 | 03C — Consolidation documentaire, CLI et Core | Consolider Anna, simplifier la commande et les diagnostics, examiner trois principes courts. | Cycle CLI isolé et retrait des installations historiques. | Migration du manifeste, assouplissement des permissions. |
 | 05A.1 — Qualification Graphify | POC technique clos avec réserves. AST local vérifié sur React/Vite et Java/Spring Boot. | NO-GO définitif pour l’installation native OpenCode en Preview. Skill générique officiel découvert, qualification en session modèle encore ouverte. | Intégration en production, Cloud, MCP Graphify, hooks automatiques et analyse sémantique exhaustive. |
-| 05A.2 — Bootstrap intelligent | Commande de bootstrap standard implémentée pour recette. Détection locale des technologies et versions déclarées. Le skill interne `project-bootstrap` guide l’assistant hôte pour documenter les conventions. | Contexte corrigé et validé par le développeur, conservé après retrait. Parcours complet sans Graphify. | Adaptateur Graphify, installation de Python par le CLI, fork du skill officiel, intégrations ECC et CodeGraph. |
+| 05A.2 — Bootstrap intelligent | Bootstrap standard validé techniquement, avec réserve sur la recette comportementale. Détection locale des technologies et versions déclarées. Le skill interne `project-bootstrap` guide l’assistant hôte pour documenter les conventions. | Contexte corrigé et validé par le développeur, conservé après retrait. Parcours complet sans Graphify. | Adaptateur Graphify, installation de Python par le CLI, fork du skill officiel, intégrations ECC et CodeGraph. |
 | 06A — Questionnaire CLI et Toolbox Builder minimal | Guider la sélection des ressources approuvées à partir du contexte validé et de quelques questions utiles. | Le développeur peut examiner et confirmer sa sélection immédiatement après le bootstrap. | Qualification du second assistant. |
 | Recette et prise en main Preview | Exercer le parcours court, du bootstrap à la sélection, et documenter son utilisation. | Parcours reproductible et limites observées consignées. | Campagne complète de qualification V1. |
 
@@ -44,7 +44,7 @@ Le lot 05 historique se répartit entre bootstrap, observabilité et cartographi
 2. Vérifier les sources officielles, versions et licences utiles ; distinguer standard et comportement d'un agent.
 3. Comparer les options si une décision structurante est requise. Choisir la plus simple, obtenir validation avant développement.
 4. Rédiger un brief court : objectif, périmètre, fichiers/interfaces, scénarios, garde-fous, critères de fin, non-objectifs.
-5. Implémenter par petits changements ; exécuter les tests pertinents ; faire une démonstration locale et rapporter les limites. Validation humaine avant le lot suivant, avec les deux suivis expérimentaux parallèles décrits ci-dessus.
+5. Implémenter par petits changements ; exécuter les tests pertinents ; faire une démonstration locale et rapporter les limites. Validation humaine avant le lot suivant, avec les suivis expérimentaux parallèles décrits ci-dessus.
 
 ## V2 — Orientation seulement, à préciser plus tard
 
