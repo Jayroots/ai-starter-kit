@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "superpowers",
+  "kind": "method",
+  "upstream": {
+    "repository": "https://github.com/obra/superpowers",
+    "release": "v7.0.2",
+    "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+    "license": "MIT"
+  },
+  "integration": {
+    "mechanism": "native-plugin",
+    "agent": "opencode",
+    "configDialect": "v2",
+    "package": "superpowers"
+  },
+  "security": {
+    "executesHostCode": true,
+    "firstResolutionMayUseNetwork": true
+  },
+  "audit": "reviewed-static"
+}

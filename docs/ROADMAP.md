@@ -4,7 +4,7 @@ Les numéros ci-dessous repartent de zéro pour le nouveau dépôt. L'ancien dé
 
 ## V1 — Socle mono-agent et utilisable en entreprise
 
-**État au 26 novembre 2026.** Lots 01 et 02 validés et committés. L’audit 03A est conservé au commit `3cffc81`. Le jalon 03A bis soumet le plugin officiel complet et le design révisé à validation humaine. Cette décision conditionne le démarrage de 03B. [Dossier de décision](DESIGN-LOT-03A-BIS.md)
+**État au 27 novembre 2026.** Lots 01 et 02 validés et committés. L’audit 03A est conservé au commit `3cffc81`. L’architecture 03A bis est validée. Le catalogue déclaratif et le rendu candidat OpenCode du jalon 03B.1 sont soumis à revue. La suite attend la décision du propriétaire. [Dossier de décision](DESIGN-LOT-03A-BIS.md) · [Recette du jalon 03B.1](REVUE-LOT-03B.1.md)
 
 La finalisation éditoriale du README V1 est prévue en fin de V1 : guide rapide, schémas, arborescence, aperçus du terminal et dépannage.
 

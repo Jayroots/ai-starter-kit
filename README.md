@@ -6,6 +6,19 @@ Depuis un clone local, le CLI installe six instructions de projet. Si `AGENTS.md
 
 Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sans build ni `npm install`. Il travaille hors ligne, sans modèle et sans inspection du code applicatif. La plateforme de recette est Linux x86_64 avec Node 22.20.0. Exécuter les recettes depuis la racine du clone, dans un shell Unix, sur des cibles temporaires. À chaque invite, lire le plan puis saisir **oui** et Entrée pour appliquer. Toute autre réponse ou une fin de flux avant la fin de ligne annule.
 
+### Consulter le catalogue
+
+Depuis le clone, sans projet cible ni assistant installé :
+
+```console
+$ node src/cli.ts catalog
+none — Core seul (par défaut)
+```
+
+Le CLI lit les sélections approuvées par la distribution. La liste de production est actuellement vide. `none` signifie que le kit installe uniquement le Core. Les méthodes personnelles ou globales restent sous le contrôle du développeur.
+
+Le candidat est le plugin Superpowers officiel intégral **v7.0.2**, licence MIT, commit `22f0b463e7a5e579904dd6211a520321035526f7`. Le jalon 03B.1 vérifie le texte de sa référence pour le dialecte candidat OpenCode V2. L’inscription en production exige une décision humaine sur le code exécuté dans l’hôte et les contraintes de résolution. La première résolution peut utiliser le réseau. La version exacte d’OpenCode, le chargement et l’activation restent à qualifier. La copie locale est reportée. [Audit statique](catalog/methods/superpowers/AUDIT-03A-BIS.md) · [Preuves et limites du 03B.1](docs/REVUE-LOT-03B.1.md)
+
 ### 1. Projet sans AGENTS.md
 
 ```sh
@@ -109,3 +122,5 @@ npm run check
 `npm run check` enchaîne les deux contrôles. En cas de `tsc: not found`, vérifier la version de Node, le répertoire courant et la présence des dépendances de développement. Si elles manquent, exécuter `npm ci` dans le clone avec l’accès nécessaire.
 
 Les [tests du CLI](tests/cli.test.mjs) utilisent des dossiers temporaires pour les critères [A01–A16](docs/BRIEF-LOT-01.md) et [B01–B20](docs/BRIEF-LOT-02.md). Ils incluent une fixture indépendante du format 1 et des pannes injectées uniquement dans les processus de test. Le traçage des deux cycles utilise `strace` lorsqu’il est disponible et autorisé.
+
+Les installations figées du lot 02 couvrent également le format 2 fichier et les cinq variantes de bloc. Les [tests du catalogue](tests/catalog.test.mjs) vérifient le contrat fermé, les lectures bornées, le rendu de deux méthodes sur un même dialecte et les appels système de `catalog`.

@@ -1,8 +1,6 @@
-import { apply, plan } from './installer.ts';
-import { targetPath } from './paths.ts';
-
 const usage = `Usage depuis le clone
   node src/cli.ts --help
+  node src/cli.ts catalog
   node src/cli.ts init --target CHEMIN [--dry-run]
   node src/cli.ts doctor --target CHEMIN
   node src/cli.ts uninstall --target CHEMIN [--dry-run]`;
@@ -39,11 +37,20 @@ async function main(args: string[]) {
     console.log(usage);
     return 0;
   }
+  if (args.length === 1 && args[0] === 'catalog') {
+    const { formatCatalog, productionCatalog } = await import('./catalog.ts').catch(() => {
+      throw new Error('Catalogue de distribution illisible.');
+    });
+    console.log(formatCatalog(productionCatalog()));
+    return 0;
+  }
   const options = parseArgs(args);
   if (!options) {
     console.error(usage);
     return 2;
   }
+  const { apply, plan } = await import('./installer.ts');
+  const { targetPath } = await import('./paths.ts');
   const preview = plan(options.op, targetPath(options.target));
   console.log(preview.text);
   if (preview.blocked) return 1;

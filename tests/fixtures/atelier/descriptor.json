@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "atelier",
+  "kind": "method",
+  "upstream": {
+    "repository": "https://github.com/example/atelier",
+    "release": "v1.2.3",
+    "commit": "1234567890abcdef1234567890abcdef12345678",
+    "license": "Apache-2.0"
+  },
+  "integration": {
+    "mechanism": "native-plugin",
+    "agent": "opencode",
+    "configDialect": "v2",
+    "package": "atelier-plugin"
+  },
+  "security": {
+    "executesHostCode": true,
+    "firstResolutionMayUseNetwork": true
+  },
+  "audit": "reviewed-static"
+}

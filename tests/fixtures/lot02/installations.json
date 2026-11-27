@@ -1,0 +1,38 @@
+[
+  {
+    "name": "fichier",
+    "before": null,
+    "installed": "# Instructions du projet\n\n- Respecter les conventions locales et le périmètre demandé.\n- Protéger les secrets et les données du projet.\n- Obtenir un accord explicite avant une opération sensible ou irréversible.\n- Vérifier les résultats avant d’annoncer la fin du travail.\n- Signaler les limites rencontrées et les vérifications non effectuées.\n- Pour une question simple et fermée, répondre brièvement par oui ou non lorsque cela est possible. Ajouter uniquement les nuances indispensables et proposer des précisions si nécessaire. Adapter la longueur de la réponse à la complexité de la demande.\n",
+    "manifest": "{\n  \"format\": 2,\n  \"kitVersion\": \"0.1.0\",\n  \"state\": \"installed\",\n  \"mode\": \"file\",\n  \"resources\": [\n    {\n      \"path\": \"AGENTS.md\",\n      \"sha256\": \"43e5f46ed7651c84e340cecc8e79481b2c4427133bdc6207f3478fdcb8714d29\",\n      \"source\": \"templates/AGENTS.md\"\n    }\n  ]\n}\n"
+  },
+  {
+    "name": "LF sans séparateur",
+    "before": "Notes\n",
+    "installed": "Notes\n<!-- BEGIN AI STARTER KIT -->\n## AI Starter Kit\n\n- Respecter les conventions locales et le périmètre demandé.\n- Protéger les secrets et les données du projet.\n- Obtenir un accord explicite avant une opération sensible ou irréversible.\n- Vérifier les résultats avant d’annoncer la fin du travail.\n- Signaler les limites rencontrées et les vérifications non effectuées.\n- Pour une question simple et fermée, répondre brièvement par oui ou non lorsque cela est possible. Ajouter uniquement les nuances indispensables et proposer des précisions si nécessaire. Adapter la longueur de la réponse à la complexité de la demande.\n<!-- END AI STARTER KIT -->\n",
+    "manifest": "{\n  \"format\": 2,\n  \"kitVersion\": \"0.1.0\",\n  \"state\": \"installed\",\n  \"mode\": \"block\",\n  \"resources\": [\n    {\n      \"path\": \"AGENTS.md\",\n      \"sha256\": \"15697d5a96a02243c558467645fa90bf1bf22a73355c0906f791e7a0070e9968\",\n      \"source\": \"templates/AGENTS.md\",\n      \"eol\": \"LF\",\n      \"separator\": false\n    }\n  ]\n}\n"
+  },
+  {
+    "name": "LF avec séparateur",
+    "before": "Notes",
+    "installed": "Notes\n<!-- BEGIN AI STARTER KIT -->\n## AI Starter Kit\n\n- Respecter les conventions locales et le périmètre demandé.\n- Protéger les secrets et les données du projet.\n- Obtenir un accord explicite avant une opération sensible ou irréversible.\n- Vérifier les résultats avant d’annoncer la fin du travail.\n- Signaler les limites rencontrées et les vérifications non effectuées.\n- Pour une question simple et fermée, répondre brièvement par oui ou non lorsque cela est possible. Ajouter uniquement les nuances indispensables et proposer des précisions si nécessaire. Adapter la longueur de la réponse à la complexité de la demande.\n<!-- END AI STARTER KIT -->\n",
+    "manifest": "{\n  \"format\": 2,\n  \"kitVersion\": \"0.1.0\",\n  \"state\": \"installed\",\n  \"mode\": \"block\",\n  \"resources\": [\n    {\n      \"path\": \"AGENTS.md\",\n      \"sha256\": \"43873d08e2679cfd89970ea86c7b59971fbec2c259992e74fcf2886003cee8e0\",\n      \"source\": \"templates/AGENTS.md\",\n      \"eol\": \"LF\",\n      \"separator\": true\n    }\n  ]\n}\n"
+  },
+  {
+    "name": "CRLF sans séparateur",
+    "before": "Notes\r\n",
+    "installed": "Notes\r\n<!-- BEGIN AI STARTER KIT -->\r\n## AI Starter Kit\r\n\r\n- Respecter les conventions locales et le périmètre demandé.\r\n- Protéger les secrets et les données du projet.\r\n- Obtenir un accord explicite avant une opération sensible ou irréversible.\r\n- Vérifier les résultats avant d’annoncer la fin du travail.\r\n- Signaler les limites rencontrées et les vérifications non effectuées.\r\n- Pour une question simple et fermée, répondre brièvement par oui ou non lorsque cela est possible. Ajouter uniquement les nuances indispensables et proposer des précisions si nécessaire. Adapter la longueur de la réponse à la complexité de la demande.\r\n<!-- END AI STARTER KIT -->\r\n",
+    "manifest": "{\n  \"format\": 2,\n  \"kitVersion\": \"0.1.0\",\n  \"state\": \"installed\",\n  \"mode\": \"block\",\n  \"resources\": [\n    {\n      \"path\": \"AGENTS.md\",\n      \"sha256\": \"bae8d7632668ac5f257a9e683e882e8db9ae1e26284af1fd9a07bfd337f91916\",\n      \"source\": \"templates/AGENTS.md\",\n      \"eol\": \"CRLF\",\n      \"separator\": false\n    }\n  ]\n}\n"
+  },
+  {
+    "name": "CRLF avec séparateur",
+    "before": "Notes\r\nsuite",
+    "installed": "Notes\r\nsuite\r\n<!-- BEGIN AI STARTER KIT -->\r\n## AI Starter Kit\r\n\r\n- Respecter les conventions locales et le périmètre demandé.\r\n- Protéger les secrets et les données du projet.\r\n- Obtenir un accord explicite avant une opération sensible ou irréversible.\r\n- Vérifier les résultats avant d’annoncer la fin du travail.\r\n- Signaler les limites rencontrées et les vérifications non effectuées.\r\n- Pour une question simple et fermée, répondre brièvement par oui ou non lorsque cela est possible. Ajouter uniquement les nuances indispensables et proposer des précisions si nécessaire. Adapter la longueur de la réponse à la complexité de la demande.\r\n<!-- END AI STARTER KIT -->\r\n",
+    "manifest": "{\n  \"format\": 2,\n  \"kitVersion\": \"0.1.0\",\n  \"state\": \"installed\",\n  \"mode\": \"block\",\n  \"resources\": [\n    {\n      \"path\": \"AGENTS.md\",\n      \"sha256\": \"1e63fbdd6ac8e7e71af4ed0ebd638dc25f7e2951522a09d10119f1ddc0f97fb8\",\n      \"source\": \"templates/AGENTS.md\",\n      \"eol\": \"CRLF\",\n      \"separator\": true\n    }\n  ]\n}\n"
+  },
+  {
+    "name": "LF après CR",
+    "before": "Notes\r",
+    "installed": "Notes\r\n<!-- BEGIN AI STARTER KIT -->\n## AI Starter Kit\n\n- Respecter les conventions locales et le périmètre demandé.\n- Protéger les secrets et les données du projet.\n- Obtenir un accord explicite avant une opération sensible ou irréversible.\n- Vérifier les résultats avant d’annoncer la fin du travail.\n- Signaler les limites rencontrées et les vérifications non effectuées.\n- Pour une question simple et fermée, répondre brièvement par oui ou non lorsque cela est possible. Ajouter uniquement les nuances indispensables et proposer des précisions si nécessaire. Adapter la longueur de la réponse à la complexité de la demande.\n<!-- END AI STARTER KIT -->\n",
+    "manifest": "{\n  \"format\": 2,\n  \"kitVersion\": \"0.1.0\",\n  \"state\": \"installed\",\n  \"mode\": \"block\",\n  \"resources\": [\n    {\n      \"path\": \"AGENTS.md\",\n      \"sha256\": \"43873d08e2679cfd89970ea86c7b59971fbec2c259992e74fcf2886003cee8e0\",\n      \"source\": \"templates/AGENTS.md\",\n      \"eol\": \"LF\",\n      \"separator\": \"after-CR\"\n    }\n  ]\n}\n"
+  }
+]

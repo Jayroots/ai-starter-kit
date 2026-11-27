@@ -649,3 +649,21 @@ test('B13 — init et retrait concurrents pendant la réservation', t => {
   }
   assert.deepEqual(snapshot(dir), before);
 });
+
+const lot02 = JSON.parse(readFileSync(join(kit, 'tests/fixtures/lot02/installations.json'), 'utf8'));
+for (const {name, before, installed, manifest: record} of lot02) {
+  test('C16 — installation lot 02 figée, ' + name, t => {
+    const dir = fixture(t, {'AGENTS.md': installed, [manifest]: record});
+    chmodSync(join(dir, 'AGENTS.md'), 0o640);
+    const original = snapshot(dir);
+    const times = stamps(dir);
+    for (const op of ['doctor', 'init']) {
+      assert.match(run(command(op, dir)), /intact/);
+      assert.deepEqual(snapshot(dir), original);
+      assert.deepEqual(stamps(dir), times);
+    }
+    run(command('uninstall', dir), 0, 'oui\n');
+    assert.deepEqual(snapshot(dir), before === null ? [] : [['AGENTS.md', Buffer.from(before).toString('hex')]]);
+    if (before !== null) assert.equal(lstatSync(join(dir, 'AGENTS.md')).mode & 0o777, 0o640);
+  });
+}
