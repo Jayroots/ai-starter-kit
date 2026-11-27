@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 const usage = `Usage : ai-kit depuis le projet
   ai-kit catalog
+  ai-kit bootstrap --target .
   ai-kit init --target . [--method ID|none] [--dry-run] [--verbose]
   ai-kit doctor --target . [--verbose]
   ai-kit uninstall --target . [--dry-run] [--verbose]
@@ -17,7 +18,7 @@ Consulter catalog pour les méthodes approuvées. Un changement demande un retra
 
 function parseArgs(args: string[]) {
   const [op, ...options] = args;
-  if (op !== 'init' && op !== 'uninstall' && op !== 'doctor') return;
+  if (op !== 'init' && op !== 'uninstall' && op !== 'doctor' && op !== 'bootstrap') return;
   let target: string | undefined;
   let dry = false;
   let verbose = false;
@@ -29,8 +30,8 @@ function parseArgs(args: string[]) {
     } else if (op === 'init' && options[i] === '--method' && method === undefined) {
       method = options[++i];
       if (!method || method.startsWith('--')) return;
-    } else if (options[i] === '--dry-run' && !dry && op !== 'doctor') dry = true;
-    else if (options[i] === '--verbose' && !verbose) verbose = true;
+    } else if (options[i] === '--dry-run' && !dry && (op === 'init' || op === 'uninstall')) dry = true;
+    else if (options[i] === '--verbose' && !verbose && op !== 'bootstrap') verbose = true;
     else return;
   }
   if (target) return { op, target, dry, method, verbose } as const;
@@ -71,6 +72,18 @@ async function main(args: string[]) {
   }
   const { apply, plan } = await import('./installer.ts');
   const { targetPath } = await import('./paths.ts');
+  if (options.op === 'bootstrap') {
+    const target = targetPath(options.target);
+    const core = plan('doctor', target);
+    if (core.blocked || !core.state.manifest) {
+      console.log(core.text);
+      if (!core.blocked) console.log('Installer le Core dans la cible avec ai-kit init --target .');
+      return 1;
+    }
+    const { bootstrapSummary } = await import('./bootstrap.ts');
+    console.log(bootstrapSummary(target));
+    return 0;
+  }
   const preview = plan(options.op, targetPath(options.target), options.method, options.verbose);
   console.log(preview.text);
   if (preview.blocked) return 1;

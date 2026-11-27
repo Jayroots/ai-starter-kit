@@ -1,6 +1,8 @@
 # AI Starter Kit — Brief LOT 05A.2
 ## Bootstrap intelligent des projets
 
+**Décision de lancement.** Le lot met en œuvre le bootstrap standard. Les dispositions conditionnelles concernant un moteur de cartographie sont reportées après le comparatif 05C.
+
 ### 1. Objectif
 
 Permettre à un développeur d'initialiser le contexte IA d'un projet neuf ou existant à partir :

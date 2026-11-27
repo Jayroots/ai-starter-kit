@@ -6,7 +6,7 @@ Depuis un clone local, le CLI installe neuf instructions de projet. Si `AGENTS.m
 
 Les lots 01 à 03C ont livré le socle local. La distribution de production propose le Core seul (`none`) avec aperçu, installation, diagnostic et retrait. Le kit privilégie les distributions officielles intégrales. Une adaptation demande une limite démontrée, une comparaison et une validation humaine.
 
-La **V1 Preview**, visée pour fin novembre 2026, reste à livrer. Les prochains jalons sont la qualification de Graphify (05A.1), le bootstrap avec contexte projet validé (05A.2), puis le questionnaire interactif et le Toolbox Builder minimal (06A). Une recette courte et un guide de prise en main clôtureront la Preview. Graphify y restera facultatif et son inclusion dépend du résultat de la qualification et d’une validation humaine.
+La **V1 Preview**, visée pour fin novembre 2026, reste à livrer. Le POC technique Graphify est clos avec réserves. Le bootstrap standard est disponible pour recette. Le questionnaire et le Toolbox Builder relèvent de 06A. Le comparatif de cartographie en 05C est indépendant.
 
 La **V1 complète** ajoutera progressivement l’observation des tokens et du contexte, des méthodes et skills approuvés, les contributions internes, des MCP d’entreprise et la qualification d’un second assistant. La qualification complète, le bilan et la finalisation éditoriale de ce README sont prévus en fin de V1. [Roadmap](docs/ROADMAP.md)
 
@@ -29,6 +29,12 @@ ai-kit catalog
 Depuis le répertoire du projet, lancer `ai-kit init --target . --dry-run`, puis retirer `--dry-run` pour examiner et confirmer le plan. `--target` reste obligatoire. Ajouter `--verbose` à `init`, `doctor` ou `uninstall` pour afficher le manifeste canonique disponible. L’aperçu ordinaire présente la cible, les opérations, le contenu proposé et le diff du bloc personnel. Pour supprimer le raccourci, fermer le shell et retirer le préfixe temporaire créé pour lui. Le parcours historique ci-dessous reste disponible.
 
 Le point d’entrée utilise le champ npm `bin` et le Node du shell. L’exécution TypeScript native exige que les sources résident dans le clone, hors de `node_modules`. [Convention npm](https://docs.npmjs.com/cli/v10/configuring-npm/package-json/#bin) · [TypeScript dans Node 22](https://nodejs.org/docs/latest-v22.x/api/typescript.html#type-stripping-in-dependencies)
+
+### Préparer ou actualiser le contexte d’un projet
+
+Depuis la racine du projet, après installation du Core, exécuter `ai-kit bootstrap --target .`. Depuis le clone, utiliser `node src/cli.ts bootstrap --target CHEMIN`. La commande vérifie le Core, affiche les indices techniques et leur provenance, puis propose une commande OpenCode pour la session. L’exécuter depuis la cible avec un modèle autorisé à lire ce projet. Le chemin de skills pointe vers le clone local et la demande reprend les faits détectés. Si la session possède déjà une configuration en ligne, le CLI affiche le chemin et la demande séparément.
+
+Le skill propose de réutiliser le document de contexte existant ou de créer `docs/ai-project-context.md`. Relire la proposition et confirmer les corrections utiles avant écriture. Dans une nouvelle session, indiquer ce chemin pour reprendre le travail. Relancer le bootstrap pour une mise à jour. Le contexte appartient au projet et reste en place au retrait du Core. Les indices proviennent de quelques manifestes et chemins conventionnels, sans installation de dépendances ni exécution des scripts du projet.
 
 ### Consulter le catalogue
 

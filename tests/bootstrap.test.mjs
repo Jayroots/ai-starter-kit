@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, readFileSync, symlinkSync, rmSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { detectProjectFacts } from '../src/project-facts.ts';
+
+function fixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'bootstrap-'));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  return dir;
+}
+test('faits sourcés sur cibles vides, inconnues, React et Spring', t => {
+  const dir = fixture(t);
+  const facts = () => detectProjectFacts(dir);
+  assert.equal(facts().projectType, 'new');
+  writeFileSync(join(dir,'legacy.bin'),'');
+  assert.equal(facts().projectType,'unknown');
+  writeFileSync(join(dir,'package.json'),JSON.stringify({dependencies:{react:'^18',vite:'5'},scripts:{preinstall:'exit 99'}}));
+  assert.deepEqual(facts().technologies.find(x=>x.id==='react'),{id:'react',source:'package.json',declaredVersion:'^18'});
+  assert.ok(facts().technologies.some(x=>x.id==='vite'));
+  mkdirSync(join(dir,'src/main/java'),{recursive:true});
+  writeFileSync(join(dir,'pom.xml'),'<project><parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId></parent></project>');
+  assert.ok(['java','maven','spring-boot'].every(id=>facts().technologies.some(x=>x.id===id)));
+  writeFileSync(join(dir,'package.json'),'{');
+  assert.ok(facts().warnings.length);
+  symlinkSync('/dev/null',join(dir,'build.gradle'));
+  assert.throws(facts);
+});
+test('bootstrap explicite, répétable et contexte personnel conservé au retrait', t => {
+  const dir=fixture(t);
+  const run=(op,input)=>spawnSync(process.execPath,['src/cli.ts',op,'--target',dir],{input,encoding:'utf8'});
+  assert.match(run('bootstrap').stdout,/ai-kit init/);
+  assert.equal(run('init','oui\n').status,0);
+  mkdirSync(join(dir,'docs'));
+  const path=join(dir,'docs/ai-project-context.md');
+  writeFileSync(path,'Correction humaine');
+  const first=run('bootstrap');
+  assert.equal(first.status,0);
+  assert.match(first.stdout,/project-bootstrap/);
+  assert.equal(run('bootstrap').stdout,first.stdout);
+  assert.equal(run('uninstall','oui\n').status,0);
+  assert.equal(readFileSync(path,'utf8'),'Correction humaine');
+});
+test('Gradle Kotlin, Angular, TypeScript et valeurs privées', t => {
+  const dir = fixture(t);
+  writeFileSync(join(dir,'build.gradle.kts'), 'plugins { id("org.springframework.boot") version "3.4.0" }');
+  writeFileSync(join(dir,'package.json'),JSON.stringify({dependencies:{'@angular/core':'^18','react':'git+https://private.example'}}));
+  writeFileSync(join(dir,'tsconfig.json'),'{}');
+  writeFileSync(join(dir,'pom.xml'),'not xml');
+  const facts=detectProjectFacts(dir);
+  assert.ok(['gradle','spring-boot','angular','typescript'].every(id=>facts.technologies.some(x=>x.id===id)));
+  assert.equal(facts.technologies.find(x=>x.id==='react').declaredVersion,undefined);
+  assert.ok(!facts.technologies.some(x=>x.id==='maven'));
+  assert.ok(facts.warnings.includes('pom.xml sans déclaration de projet reconnue.'));
+  assert.equal(facts.technologies.find(x=>x.id==='spring-boot').declaredVersion,'3.4.0');
+});
+test('préserve un skill personnel homonyme et refuse un Core divergent', t => {
+  const dir = fixture(t);
+  const run = (op,input) => spawnSync(process.execPath,['src/cli.ts',op,'--target',dir],{input,encoding:'utf8'});
+  assert.equal(run('init','oui\n').status,0);
+  const personal = join(dir,'.agents/skills/project-bootstrap');
+  mkdirSync(personal,{recursive:true});
+  writeFileSync(join(personal,'SKILL.md'),'personnel');
+  assert.equal(run('bootstrap').status,1);
+  assert.equal(readFileSync(join(personal,'SKILL.md'),'utf8'),'personnel');
+  writeFileSync(join(dir,'AGENTS.md'),'instructions personnelles');
+  assert.match(run('bootstrap').stdout,/divergent/);
+});
+test('bootstrap en lecture seule sur installation historique du lot 01', t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir,'.ai-starter-kit'));
+  for (const [source,dest] of [['AGENTS.md','AGENTS.md'],['manifest.json','.ai-starter-kit/manifest.json']]) {
+    writeFileSync(join(dir,dest),readFileSync(join('tests/fixtures/lot01',source)),{mode:0o600});
+  }
+  const result = spawnSync(process.execPath,['src/cli.ts','bootstrap','--target',dir],{encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr + result.stdout);
+  assert.deepEqual(readFileSync(join(dir,'.ai-starter-kit/manifest.json')),readFileSync('tests/fixtures/lot01/manifest.json'));
+});

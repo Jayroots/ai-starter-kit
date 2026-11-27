@@ -93,6 +93,8 @@ Les ressources tierces doivent être revues à une révision immuable, accompagn
 
 Le format `SKILL.md` suit Agent Skills : métadonnées YAML et corps Markdown, `name` cohérent avec le dossier, description de déclenchement. `.agents/skills/` est notre emplacement partagé, pas une exigence universelle de tous les agents. Tester séparément découverte, lecture, activation pertinente, non-activation, collisions et comportement. Si un agent ne reconnaît pas AGENTS.md ou les skills, documenter l'adaptation minimale ; ne pas prétendre à une compatibilité universelle.
 
+Le bootstrap standard livre les faits techniques à la demande et conserve son skill dans le clone du kit. Le raccordement spécifique de Graphify ou de CodeGraph est reporté après le comparatif 05C. [Design 05A](DESIGN-LOT-05A.md)
+
 ## 6. Expérience cible
 
 Le cas d’usage courant est un projet neuf ou existant sans configuration IA préalable (AGENTS.md, skills, plugins). Ce parcours doit être rapide, intuitif et demander un minimum d’interactions. Lorsqu’une configuration existe déjà, le kit la préserve sans ajouter d’étapes inutiles au parcours standard. Les prochaines simplifications du parcours devront être motivées par les résultats des tests réels.
