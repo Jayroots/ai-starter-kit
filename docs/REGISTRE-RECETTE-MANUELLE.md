@@ -36,7 +36,7 @@ La priorité décrit l’ordre de travail proposé. Un tiret dans la colonne lot
 |---|---|---|---|---|---|
 | DX01 | Chemin du CLI long depuis le projet | Commande locale ai-kit | Haute | réalisé | 03C |
 | DX02 / DX09 | JSON du manifeste encombrant | Détail sur demande avec --verbose | Haute | réalisé | 03C |
-| DX03 | Choix de méthode peu visible | Onboarding court | Moyenne | planifié | 06 |
+| DX03 | Choix de méthode peu visible | Onboarding court | Moyenne | planifié | 06A |
 | DX04 | Doute sur le répertoire de lancement | Indiquer la prochaine action et la commande si l’hôte est connu | Haute | réalisé | 03C |
 | DX05 | Distribution expérimentale préparée à la main | Simplifier l’essai d’une méthode | Moyenne | à étudier | — |
 | DX06 | Versions OpenCode de recette différentes | Rendre les écarts de qualification visibles | Moyenne | à étudier | — |
@@ -73,3 +73,12 @@ La priorité décrit l’ordre de travail proposé. Un tiret dans la colonne lot
 **Décisions validées.** Production limitée au Core seul. Superpowers v7.0.2 reste expérimental. La qualification native antérieure portait sur OpenCode 2.4.2. Le suivi 03B.3c se poursuit en parallèle. La campagne comparative de 36 sessions est reportée. La roadmap porte l’ordre des prochains lots. La proposition initiale de référencer ce registre dans les instructions des contributeurs reste ouverte.
 
 **Références.** [Protocole du lot 03](RECETTE-LOT-03.md) · [Core et manifeste v3](REVUE-LOT-03B.2.md) · [Pilote natif](REVUE-LOT-03B.3a.md) · [Pilote comportemental et limites de C21](REVUE-LOT-03B.3b.md) · [Roadmap](ROADMAP.md)
+
+## Recettes prévues pour le lot 05A
+
+| Lot | Recette attendue | État du registre |
+|---|---|---|
+| 05A.1 | Qualification Graphify sur React/Vite, Java/Spring Boot et OpenCode | En attente du compte rendu de recette. |
+| 05A.2 | Bootstrap et conservation du contexte du projet après retrait | En attente du compte rendu de recette. |
+
+Ajouter pour chaque recette sa date, le lien vers les résultats observés et les vérifications restant ouvertes lorsqu’elle aura été réalisée.

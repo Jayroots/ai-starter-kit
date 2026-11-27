@@ -1,6 +1,6 @@
 # AI Starter Kit — Cahier des charges
 
-Version de cadrage : 26 novembre 2026. Référence produit ; aucun développement hors du brief autorisé.
+Version de cadrage : 27 novembre 2026. Référence produit ; aucun développement hors du brief autorisé.
 
 ## 1. Vision et utilisateurs
 
@@ -25,6 +25,16 @@ Succès V1 : parcours simple, ressources pertinentes, préservation de l'existan
 | D09 | Nouveau dépôt séparé ; ancien dépôt conservé en référence, non modifié. Incréments courts validés un à un. |
 | D10 | Privilégier les solutions officielles intégrales. Une adaptation demande un problème de compatibilité, sécurité ou efficacité démontré, une comparaison et une validation humaine. |
 | D11 | Le Core, les skills, les méthodes et le catalogue sont indépendants du fournisseur de modèle. L’assistant hôte et son environnement assurent la configuration du fournisseur. Le Core ne contient aucun identifiant de modèle OpenAI codé en dur et le kit ne gère aucun secret fournisseur. |
+| D12 | L’UX/DX est une exigence transverse prioritaire. Privilégier le parcours courant et limiter les interactions inutiles. |
+| D13 | Viser une V1 Preview utilisable fin novembre 2026, puis enrichir progressivement la V1 complète en conservant les objectifs fonctionnels initiaux. |
+| D14 | Placer le questionnaire interactif et le Toolbox Builder minimal immédiatement après le bootstrap. |
+| D15 | Les experts internes peuvent contribuer des skills dès la V1. Leur génération automatique par IA est facultative. |
+| D16 | Le bootstrap associe une détection déterministe, l’assistant hôte et un contexte projet validé par le développeur. |
+| D17 | Le contexte de référence appartient au projet hôte et reste en place après désinstallation. Réutiliser un document équivalent ou proposer `docs/ai-project-context.md`, sans JSON de contexte supplémentaire. |
+| D18 | Qualifier Graphify en 05A.1. Son intégration officielle et facultative est possible dès 05A.2 uniquement après résultat concluant et validation humaine. |
+| D19 | Privilégier l’analyse AST locale pour la Preview. Exclure le Cloud, le MCP Graphify, les hooks automatiques et l’analyse sémantique exhaustive. |
+| D20 | Confier le guidage du bootstrap au skill interne léger `project-bootstrap`. ECC est exclu. |
+| D21 | Tout développement d’un moteur AST ou de graphe maison exige d’abord de démontrer l’insuffisance des solutions existantes. |
 
 OpenAI sert de référence pour les premières expérimentations. La cible à terme inclut le modèle souverain interne de l’entreprise. La compatibilité comportementale de chaque modèle se vérifie expérimentalement. Si le modèle interne est indisponible, aucun transfert automatique vers un fournisseur externe n’est autorisé.
 
@@ -33,13 +43,16 @@ Une obligation générique de vérifier les résultats est un invariant ; elle n
 ## 3. Responsabilités
 
 - Core : préparer une cible, planifier, confirmer, appliquer, inventorier, diagnostiquer, retirer. Ne connaît pas les règles internes des méthodes.
-- Contexte projet : faits vérifiés, conventions locales et architecture, produit par le bootstrap ultérieur et propriété du projet à clarifier.
-- Instructions : invariants courts, routage explicite, pas de contenu dupliqué.
-- Méthodes : ressources cohérentes d'une seule méthodologie, déclenchées selon son fonctionnement propre.
-- Skills techniques : compétences ciblées, chargées selon pertinence ; aucune dépendance au niveau de maîtrise.
-- Catalogue : provenance, licences, révisions, intégrité, dépendances, statut et compatibilité de chaque ressource.
-- Adaptations agents : uniquement les différences réellement nécessaires, hors du Core. Le Core ne lance pas l'agent et ne choisit pas son modèle à sa place.
-- Outils/MCP : configuration et accès contrôlés, traités dans des lots distincts.
+- **Détection technique déterministe.** Le Core relève des faits locaux reproductibles, comme la présence d’un manifeste de dépendances ou d’une configuration de tests.
+- **Contexte de référence du projet.** Guidé par `project-bootstrap`, l’assistant hôte confronte les indices aux sources. Le développeur corrige et valide la synthèse des faits, conventions et points d’entrée. Le projet conserve ce document.
+- **Cartographie structurelle facultative.** Une carte peut aider à retrouver les sources dans un projet complexe. Le bootstrap doit fonctionner sans elle. Graphify est candidat sous les conditions de D18.
+- **Instructions.** Le routeur conserve les invariants courts et référence les documents utiles sans en dupliquer le contenu.
+- **Skills méthodologiques.** La méthode choisie fournit ses ressources et définit leurs conditions de déclenchement.
+- **Skills techniques et métier.** Le développeur les choisit indépendamment de la méthode et du niveau de maîtrise. Les experts internes peuvent en proposer.
+- **Catalogue et sélection des ressources.** Le catalogue décrit provenance, licence, révision, intégrité, dépendances, statut et compatibilité. La sélection porte sur les ressources approuvées.
+- **Toolbox Builder.** À partir du contexte validé et des réponses au questionnaire, il propose une sélection que le développeur examine avant de confirmer le plan.
+- **Adaptations agents.** Elles couvrent les différences nécessaires hors du Core. Le développeur lance l’assistant et configure son modèle.
+- **Outils et MCP.** Chaque intégration fait l’objet d’une qualification et de permissions adaptées au contexte client.
 
 Architecture cible indicative, non à créer en totalité :
 
@@ -55,12 +68,12 @@ kit/
 
 ```text
 projet-cible/
-  AGENTS.md                 # instructions pour l'agent du projet
-  .agents/skills/<nom>/SKILL.md
-  .ai-starter-kit/
-    manifest.json          # état et propriété, pour le CLI
-    instructions/project.md # contexte réel, lorsqu'il existe
-    workflows/develop.md   # entrée de la méthode choisie, si applicable
+  AGENTS.md                   # fichier géré si créé par le kit, sinon seul le bloc accepté est géré
+  docs/ai-project-context.md   # document du projet, conservé au retrait (ou équivalent existant)
+  .agents/skills/<nom>/SKILL.md # emplacement partagé, seuls les skills installés par le kit sont gérés par lui
+  .ai-starter-kit/             # état et ressources gérés par le kit
+    manifest.json              # inventaire utilisé par le CLI
+    workflows/develop.md       # entrée de la méthode choisie, si applicable
 ```
 
 Pas de dossiers vides, de fichier de configuration redondant ou de référence cassée. Le manifeste JSON suffit au début ; un fichier de configuration distinct n'est pas obligatoire. L'arborescence est une convention interne sauf AGENTS.md et le format Agent Skills ; les packs peuvent nécessiter d'autres ressources approuvées. Les fichiers spécifiques à un agent ne sont jamais obligatoires dans le Core.

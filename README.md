@@ -2,6 +2,14 @@
 
 Depuis un clone local, le CLI installe neuf instructions de projet. Si `AGENTS.md` existe, le développeur examine le diff puis décide d’y ajouter un bloc. Il conserve la propriété du fichier et le choix de sa méthode. L’[AGENTS.md du kit](AGENTS.md) concerne les contributeurs du kit. Le [template](templates/AGENTS.md) fournit les instructions destinées au projet.
 
+## État au 27 novembre 2026
+
+Les lots 01 à 03C ont livré le socle local. La distribution de production propose le Core seul (`none`) avec aperçu, installation, diagnostic et retrait. Le kit privilégie les distributions officielles intégrales. Une adaptation demande une limite démontrée, une comparaison et une validation humaine.
+
+La **V1 Preview**, visée pour fin novembre 2026, reste à livrer. Les prochains jalons sont la qualification de Graphify (05A.1), le bootstrap avec contexte projet validé (05A.2), puis le questionnaire interactif et le Toolbox Builder minimal (06A). Une recette courte et un guide de prise en main clôtureront la Preview. Graphify y restera facultatif et son inclusion dépend du résultat de la qualification et d’une validation humaine.
+
+La **V1 complète** ajoutera progressivement l’observation des tokens et du contexte, des méthodes et skills approuvés, les contributions internes, des MCP d’entreprise et la qualification d’un second assistant. La qualification complète, le bilan et la finalisation éditoriale de ce README sont prévus en fin de V1. [Roadmap](docs/ROADMAP.md)
+
 ## Utiliser le CLI depuis le clone
 
 Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sans build ni `npm install`. Il travaille hors ligne, sans modèle et sans inspection du code applicatif. La plateforme de recette est Linux x86_64 avec Node 22.20.0. Exécuter les recettes depuis la racine du clone, dans un shell Unix, sur des cibles temporaires. Lire le plan avant de confirmer. La dernière invite attend **oui** puis Entrée. En parcours manuel, une première invite attend **manuel** puis Entrée. Une réponse différente ou incomplète annule toute l’opération.
@@ -33,7 +41,7 @@ none — Core seul (par défaut)
 
 Le CLI lit les sélections approuvées par la distribution. La liste de production est actuellement vide. `none` signifie que le kit installe uniquement le Core. Les méthodes personnelles ou globales restent sous le contrôle du développeur.
 
-Le candidat est le plugin Superpowers officiel intégral **v7.0.2**, licence MIT, commit `22f0b463e7a5e579904dd6211a520321035526f7`. Le jalon 03B.1 vérifie le texte de sa référence pour le dialecte candidat OpenCode V2. L’inscription en production exige une décision humaine sur le code exécuté dans l’hôte et les contraintes de résolution. La première résolution peut utiliser le réseau. La version exacte d’OpenCode, le chargement et l’activation restent à qualifier. La copie locale est reportée. [Audit statique](catalog/methods/superpowers/AUDIT-03A-BIS.md) · [Preuves et limites du 03B.1](docs/REVUE-LOT-03B.1.md)
+Le candidat est le plugin Superpowers officiel intégral **v7.0.2**, licence MIT, commit `22f0b463e7a5e579904dd6211a520321035526f7`. Le jalon 03B.1 vérifie le texte de sa référence pour le dialecte candidat OpenCode V2. L’inscription en production exige une décision humaine sur le code exécuté dans l’hôte et les contraintes de résolution. La première résolution peut utiliser le réseau. Les essais sous OpenCode 2.4.2 ont apporté des observations partielles sur le comportement. Superpowers reste expérimental. La recette Anna sous OpenCode 2.4.1 a été interrompue par le quota avant les contrôles finaux. La copie locale est reportée. [Audit statique](catalog/methods/superpowers/AUDIT-03A-BIS.md) · [Pilote comportemental](docs/REVUE-LOT-03B.3b.md) · [Registre Anna](docs/REGISTRE-RECETTE-MANUELLE.md)
 
 ### Choisir ou conserver une méthode
 
