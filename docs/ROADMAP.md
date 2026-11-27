@@ -4,7 +4,7 @@ Les numéros ci-dessous repartent de zéro pour le nouveau dépôt. L'ancien dé
 
 ## V1 — Socle mono-agent et utilisable en entreprise
 
-**État au 27 novembre 2026.** Lots 01 et 02 validés et committés. L’audit 03A est conservé au commit `3cffc81`. L’architecture 03A bis est validée. Le jalon catalogue/rendu 03B.1 a été validé au commit `74477b1`. Le cycle Core avec manifeste v3 du 03B.2 est soumis à revue humaine. La production propose uniquement `none`. Le jalon 03B.3 attend une autorisation distincte pour le pilote natif et les essais avec modèle. [Dossier de décision](DESIGN-LOT-03A-BIS.md) · [Revue 03B.1](REVUE-LOT-03B.1.md) · [Revue 03B.2](REVUE-LOT-03B.2.md)
+**État au 27 novembre 2026.** Lots 01 et 02 validés et committés. L’audit 03A est conservé au commit `3cffc81`. L’architecture 03A bis est validée. Le jalon catalogue/rendu 03B.1 a été validé au commit `74477b1`. Le cycle Core avec manifeste v3 du 03B.2 est soumis à revue humaine. La production propose uniquement `none`. Le pilote natif 03B.3a est validé dans son périmètre sans modèle (C21 partiel). Le 03B.3b est terminé après six sessions. Le refus du skill est observé, C21 reste partiel. [Bilan du pilote](REVUE-LOT-03B.3b.md) La prise en main manuelle précède le dimensionnement du 03B.3c. La campagne de 36 sessions est une option à réévaluer à ce moment. [Dossier de décision](DESIGN-LOT-03A-BIS.md) · [Revue 03B.1](REVUE-LOT-03B.1.md) · [Revue 03B.2](REVUE-LOT-03B.2.md)
 
 La finalisation éditoriale du README V1 est prévue en fin de V1 : guide rapide, schémas, arborescence, aperçus du terminal et dépannage.
 
