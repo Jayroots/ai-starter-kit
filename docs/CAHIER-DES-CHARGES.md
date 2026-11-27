@@ -24,6 +24,9 @@ Succès V1 : parcours simple, ressources pertinentes, préservation de l'existan
 | D08 | La V1 n’orchestre pas d’agents. Une méthode peut employer les sous-agents natifs de l’assistant selon les permissions du client. Une orchestration propre au kit relève de la V2. |
 | D09 | Nouveau dépôt séparé ; ancien dépôt conservé en référence, non modifié. Incréments courts validés un à un. |
 | D10 | Privilégier les solutions officielles intégrales. Une adaptation demande un problème de compatibilité, sécurité ou efficacité démontré, une comparaison et une validation humaine. |
+| D11 | Le Core, les skills, les méthodes et le catalogue sont indépendants du fournisseur de modèle. L’assistant hôte et son environnement assurent la configuration du fournisseur. Le Core ne contient aucun identifiant de modèle OpenAI codé en dur et le kit ne gère aucun secret fournisseur. |
+
+OpenAI sert de référence pour les premières expérimentations. La cible à terme inclut le modèle souverain interne de l’entreprise. La compatibilité comportementale de chaque modèle se vérifie expérimentalement. Si le modèle interne est indisponible, aucun transfert automatique vers un fournisseur externe n’est autorisé.
 
 Une obligation générique de vérifier les résultats est un invariant ; elle n'impose pas le skill Superpowers `verification-before-completion`, ni TDD, ni une procédure de brainstorming.
 
