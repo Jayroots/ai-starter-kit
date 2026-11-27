@@ -1,6 +1,6 @@
 # AI Starter Kit — Roadmap incrémentale
 
-Les numéros ci-dessous repartent de zéro pour le nouveau dépôt. L'ancien découpage est historique. Chaque lot demande un brief et une validation humaine. Le suivi expérimental 03B.3c avance en parallèle et sa clôture ne conditionne pas les lots suivants.
+Les numéros ci-dessous repartent de zéro pour le nouveau dépôt. L'ancien découpage est historique. Chaque lot demande un brief et une validation humaine. Les recettes comportementales Anna (03B.3c) et Graphify avancent en parallèle et ne conditionnent pas le lancement des lots suivants.
 
 ## V1 Preview — utilisable fin novembre 2026 (objectif)
 
@@ -14,12 +14,14 @@ La finalisation éditoriale du README V1 est prévue en fin de V1 : guide rapide
 | 02 — Raccordement projet existant | Diff et ajout minimal explicitement accepté dans AGENTS.md personnel ; suivi du bloc ; retrait conservateur. | Pas de doublon, refus inchangé, modifications hors bloc préservées, interruption/divergence gérées. | Fusion automatique et réécriture des instructions du projet. |
 | 03 — Catalogue et première intégration | Auditer Superpowers officiel intégral. Proposer un catalogue local approuvé et une configuration native de projet au commit exact, avec Core seul par défaut. | Revue du design 03A bis avant 03B, réversibilité et non-régression du CLI, puis preuve séparée de chargement, coexistence et comportement dans OpenCode. | Fork systématique, autres méthodes, lancement de l’agent par le CLI, résolution ou exécution tierce implicite. |
 | 03C — Consolidation documentaire, CLI et Core | Consolider Anna, simplifier la commande et les diagnostics, examiner trois principes courts. | Cycle CLI isolé et retrait des installations historiques. | Migration du manifeste, assouplissement des permissions. |
-| 05A.1 — Qualification Graphify | Évaluer la distribution officielle en AST local sur React/Vite et Java/Spring Boot, puis en session OpenCode. | Résultats observés et décision humaine sur le périmètre qualifié. | Intégration en production, Cloud, MCP Graphify, hooks automatiques et analyse sémantique exhaustive. |
-| 05A.2 — Bootstrap intelligent | Détection déterministe de la stack, des points d’entrée, des commandes et des tests. Le skill interne `project-bootstrap` guide l’assistant hôte pour documenter les conventions. | Contexte corrigé et validé par le développeur, conservé après retrait. Parcours complet sans Graphify. | ECC. Graphify reste facultatif et conditionné à un résultat concluant en 05A.1 et à une validation humaine. |
+| 05A.1 — Qualification Graphify | POC technique clos avec réserves. AST local vérifié sur React/Vite et Java/Spring Boot. | NO-GO définitif pour l’installation native OpenCode en Preview. Skill générique officiel découvert, qualification en session modèle encore ouverte. | Intégration en production, Cloud, MCP Graphify, hooks automatiques et analyse sémantique exhaustive. |
+| 05A.2 — Bootstrap intelligent | Détection déterministe de la stack, des points d’entrée, des commandes et des tests. Le skill interne `project-bootstrap` guide l’assistant hôte pour documenter les conventions. | Contexte corrigé et validé par le développeur, conservé après retrait. Parcours complet sans Graphify. | Adaptateur Graphify, installation de Python par le CLI, fork du skill officiel, intégrations ECC et CodeGraph. |
 | 06A — Questionnaire CLI et Toolbox Builder minimal | Guider la sélection des ressources approuvées à partir du contexte validé et de quelques questions utiles. | Le développeur peut examiner et confirmer sa sélection immédiatement après le bootstrap. | Qualification du second assistant. |
 | Recette et prise en main Preview | Exercer le parcours court, du bootstrap à la sélection, et documenter son utilisation. | Parcours reproductible et limites observées consignées. | Campagne complète de qualification V1. |
 
-La recette 03B.3c / Anna se poursuit en parallèle sans bloquer la Preview. Superpowers reste expérimental. En cas de report ou de résultat insuffisant pour Graphify, le bootstrap et la Preview se poursuivent sans cette intégration.
+Superpowers reste expérimental. Graphify et CodeGraph sont candidats pour la cartographie AST. Le choix reste ouvert. Le témoin Zen a été interrompu par un HTTP 429 avant toute réponse. La recette comportementale reste ouverte sans bloquer 05A.2. [Bilan 05A.1](REVUE-LOT-05A.1.md) · [Registre de recette](REGISTRE-RECETTE-MANUELLE.md)
+
+Après qualification complète du skill générique et validation humaine, le seul parcours envisagé est une installation externe facultative documentée, suivie d’une construction explicite du graphe et de sa consultation par l’assistant. Pour 05A.2, le bootstrap fonctionne entièrement sans Graphify ni CodeGraph. Aucun outil de graphe installé par défaut et aucune abstraction ou interface générique de moteur de graphe à développer à ce stade. Une consultation par le futur skill `project-bootstrap` reste à qualifier et suppose des artefacts existants, autorisés à la lecture et suffisamment à jour.
 
 ## V1 complète — enrichissement progressif
 
@@ -32,7 +34,7 @@ La recette 03B.3c / Anna se poursuit en parallèle sans bloquer la Preview. Supe
 | 06B — Second assistant et onboarding | Qualifier un second assistant (Pi candidat) avec une adaptation minimale si nécessaire, documenter VS Code, IntelliJ et le CLI, étudier la reconfiguration selon les retours. | Matrice versionnée, découverte et comportement vérifiés, parcours reproductible. | Support universel et extensions globales installées sans accord. |
 | 08 — Qualification complète, documentation et bilan V1 | Étudier la valeur d'une recommandation IA en comparaison de la sélection locale ; OpenAI sur données fictives approuvées si justifié. Évaluation complète sur projets pilotes, documentation finale et bilan. | Mesures documentées de pertinence, contexte/tokens, temps, qualité, sécurité, désinstallation, compatibilité ; aucun gain affirmé sans mesure. | Modèle obligatoire, transfert de données client non approuvé. |
 
-**05C — Cartographie avancée et support AST (provisoire).** Réévaluer ce lot après 05A.1. L’objectif historique reste d’aider à explorer des projets complexes. Choisir un langage et un cas concret, puis comparer avec une exploration ciblée. Une étude de CodeGraph pourra être décidée si les limites observées de Graphify justifient une alternative. Aucune intégration CodeGraph n’est planifiée ou approuvée.
+**05C — Cartographie avancée et support AST.** Le lot débutera par un mini-POC comparant Graphify et [CodeGraph](https://github.com/colbymchenry/codegraph) sur les fixtures React/Vite et Java/Spring Boot de 05A.1. Reprendre les mesures de construction, de consultation, d’actualisation, de taille des artefacts et d’exactitude des relations. Examiner également la charge de gestion documentaire signalée pour Graphify, qui reste une hypothèse. Ce travail peut avancer en parallèle de 05A.2 et de 06A sans les bloquer. Ses résultats orienteront la suite de 05C sur les projets complexes.
 
 Le lot 05 historique se répartit entre bootstrap, observabilité et cartographie. OpenCode est le premier assistant de recette. Si la personnalisation IA n'apporte pas de valeur mesurable, ne pas l'implémenter. Les MCP requis chez un client ne signifient pas que chaque développeur doit les activer partout. La configuration spécifique et les permissions restent soumises à la politique du client.
 
@@ -42,7 +44,7 @@ Le lot 05 historique se répartit entre bootstrap, observabilité et cartographi
 2. Vérifier les sources officielles, versions et licences utiles ; distinguer standard et comportement d'un agent.
 3. Comparer les options si une décision structurante est requise. Choisir la plus simple, obtenir validation avant développement.
 4. Rédiger un brief court : objectif, périmètre, fichiers/interfaces, scénarios, garde-fous, critères de fin, non-objectifs.
-5. Implémenter par petits changements ; exécuter les tests pertinents ; faire une démonstration locale et rapporter les limites. Validation humaine avant le lot suivant, avec l’exception 03B.3c décrite ci-dessus.
+5. Implémenter par petits changements ; exécuter les tests pertinents ; faire une démonstration locale et rapporter les limites. Validation humaine avant le lot suivant, avec les deux suivis expérimentaux parallèles décrits ci-dessus.
 
 ## V2 — Orientation seulement, à préciser plus tard
 

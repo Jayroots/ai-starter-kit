@@ -74,11 +74,12 @@ La priorité décrit l’ordre de travail proposé. Un tiret dans la colonne lot
 
 **Références.** [Protocole du lot 03](RECETTE-LOT-03.md) · [Core et manifeste v3](REVUE-LOT-03B.2.md) · [Pilote natif](REVUE-LOT-03B.3a.md) · [Pilote comportemental et limites de C21](REVUE-LOT-03B.3b.md) · [Roadmap](ROADMAP.md)
 
-## Recettes prévues pour le lot 05A
+## Recettes du lot 05A
 
 | Lot | Recette attendue | État du registre |
 |---|---|---|
-| 05A.1 | Qualification Graphify sur React/Vite, Java/Spring Boot et OpenCode | En attente du compte rendu de recette. |
+| 05A.1 — POC technique | Cartographie AST et cycle de vie local | Clos avec réserves le 27 novembre 2026. Résultats validés sur React/Vite et Java/Spring Boot. NO-GO définitif pour l’installation native OpenCode en Preview. Skill générique découvert, Core et manifeste intacts. [Bilan et fixtures](REVUE-LOT-05A.1.md) |
+| 05A.1 — Recette comportementale | Vérifier l’activation du skill générique officiel, l’usage du graphe en lecture seule et sa réutilisation en nouvelle session. Comparer les mêmes tâches avec et sans graphe. | Interrompue par HTTP 429 avant la première réponse du témoin Zen. Suivi parallèle non bloquant, comme Anna. Pertinence, lectures, appels d’outils et temps sur tâches abouties, tokens, contexte, cache et quota restant non mesurés. |
 | 05A.2 | Bootstrap et conservation du contexte du projet après retrait | En attente du compte rendu de recette. |
 
 Ajouter pour chaque recette sa date, le lien vers les résultats observés et les vérifications restant ouvertes lorsqu’elle aura été réalisée.

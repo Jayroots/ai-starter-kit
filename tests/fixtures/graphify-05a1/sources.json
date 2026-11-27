@@ -1,0 +1,13 @@
+{
+  "react/package.json": "{\"private\":true,\"type\":\"module\",\"scripts\":{\"dev\":\"vite\"},\"dependencies\":{\"react\":\"18\",\"react-dom\":\"18\",\"react-router-dom\":\"6\",\"vite\":\"5\"}}",
+  "react/index.html": "<div id=\"root\"></div><script type=\"module\" src=\"/src/main.jsx\"></script>",
+  "react/src/main.jsx": "import React from \"react\";\nimport { createRoot } from \"react-dom/client\";\nimport { BrowserRouter } from \"react-router-dom\";\nimport App from \"./App\";\ncreateRoot(document.getElementById(\"root\")).render(<BrowserRouter><App /></BrowserRouter>);",
+  "react/src/App.jsx": "import React from \"react\";\nimport { Routes, Route } from \"react-router-dom\";\nimport CatalogPage from \"./CatalogPage\";\nexport default function App() {\n  return <Routes><Route path=\"/catalog\" element={<CatalogPage />} /></Routes>;\n}",
+  "react/src/CatalogPage.jsx": "import React from \"react\";\nimport { itemLabel } from \"./labels\";\nexport default function CatalogPage() {\n  return <h1>{itemLabel()}</h1>;\n}",
+  "react/src/labels.js": "export function itemLabel() { return \"Catalogue\"; }",
+  "spring/src/main/resources/application.properties": "spring.application.name=catalog",
+  "spring/src/main/java/demo/App.java": "package demo;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\n@SpringBootApplication\npublic class App {\n    public static void main(String[] args) { SpringApplication.run(App.class, args); }\n}",
+  "spring/src/main/java/demo/CatalogController.java": "package demo;\nimport org.springframework.web.bind.annotation.*;\n@RestController\npublic class CatalogController {\n    private final CatalogService service;\n    public CatalogController(CatalogService service) { this.service = service; }\n    @GetMapping(\"/catalog\")\n    public String list() { return service.list(); }\n}",
+  "spring/src/main/java/demo/CatalogService.java": "package demo;\nimport org.springframework.stereotype.Service;\n@Service\npublic class CatalogService {\n    private final CatalogRepository repository;\n    public CatalogService(CatalogRepository repository) { this.repository = repository; }\n    public String list() { return repository.label(); }\n}",
+  "spring/src/main/java/demo/CatalogRepository.java": "package demo;\nimport org.springframework.stereotype.Repository;\n@Repository\npublic class CatalogRepository {\n    public String label() { return \"Catalogue\"; }\n}"
+}

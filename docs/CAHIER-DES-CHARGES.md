@@ -35,6 +35,7 @@ Succès V1 : parcours simple, ressources pertinentes, préservation de l'existan
 | D19 | Privilégier l’analyse AST locale pour la Preview. Exclure le Cloud, le MCP Graphify, les hooks automatiques et l’analyse sémantique exhaustive. |
 | D20 | Confier le guidage du bootstrap au skill interne léger `project-bootstrap`. ECC est exclu. |
 | D21 | Tout développement d’un moteur AST ou de graphe maison exige d’abord de démontrer l’insuffisance des solutions existantes. |
+| D22 | Graphify et CodeGraph sont candidats sans préférence définitive. Le comparatif 05C réutilise les fixtures et les mesures de 05A.1 et ne bloque ni 05A.2 ni 06A. Le bootstrap reste indépendant des deux outils, sans intégration par défaut ni interface générique de moteur de graphe. |
 
 OpenAI sert de référence pour les premières expérimentations. La cible à terme inclut le modèle souverain interne de l’entreprise. La compatibilité comportementale de chaque modèle se vérifie expérimentalement. Si le modèle interne est indisponible, aucun transfert automatique vers un fournisseur externe n’est autorisé.
 

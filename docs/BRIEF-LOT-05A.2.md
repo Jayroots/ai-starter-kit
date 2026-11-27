@@ -354,7 +354,7 @@ Mettre à jour le README, le cahier des charges et la roadmap uniquement sur les
 
 Le lot est prêt pour validation lorsque :
 
-- Le bootstrap standard fonctionne sans Graphify.
+- Le bootstrap standard fonctionne entièrement sans Graphify ni CodeGraph. Aucun moteur installé par défaut, aucune abstraction ou interface générique à développer. Le comparatif 05C peut avancer en parallèle.
 - Les deux pilotes techniques sont qualifiés dans le périmètre annoncé.
 - Le contexte produit est pertinent, court et vérifiable.
 - Les installations existantes restent compatibles.
