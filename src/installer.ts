@@ -170,7 +170,7 @@ export function plan(op: Command, target: string, selection?: string, verbose = 
   if (!action || blocked) lines.push('Aucune modification.');
   if (state.dir && blocked) lines.push(`Conserver les ressources présentes et le dossier ${directory}/ pour diagnostic.`);
   for (const name of state.extras) lines.push('Conserver ' + JSON.stringify(directory + '/' + name));
-  return { target, state, action, blocked, resource, offset, installation, rendered, observed,
+  return { target, state, status, action, blocked, resource, offset, installation, rendered, observed,
     nativeFile, manualConsent, text: lines.join('\n') } as const;
 }
 

@@ -8,7 +8,11 @@ Le CLI réutilise `targetPath`, le plan de `doctor` et `detectProjectFacts`. Le 
 
 Le niveau de maîtrise de l’IA règle les explications. Le développeur confirme le type apparent, retient tout ou partie des indices techniques et peut ajouter une déclaration. Pour un projet neuf, le texte libre décrit les technologies envisagées. Un autre besoin peut être précisé sans citer de données client. Le choix de l’assistant et les contraintes de travail servent à expliquer la compatibilité et les précautions.
 
-Le dialogue utilise les flux Node et `node:readline`. Seules les lignes complètes sont prises en compte, avec une limite de 240 unités UTF-16 par réponse. Une entrée contenant des contrôles ou trop longue redemande la saisie. Les réponses libres sont affichées en texte. Le menu final permet de reprendre une rubrique ou de retirer le bootstrap et recalcule la proposition. La fin de flux et Ctrl+C annulent le parcours.
+Le dialogue charge dynamiquement `@clack/prompts` pour les menus si les deux flux sont des TTY et que le terminal accepte les déplacements de curseur. Les six étapes utilisent les mêmes réponses et règles métier dans les deux modes. Les corrections réutilisent la sélection précédente. En mode clavier, seules les rubriques modifiées de la synthèse sont réaffichées. Sur un projet neuf, le besoin de comprendre un projet existant est écarté.
+
+Un manifeste que le diagnostic ne reconnaît pas autorise la consultation après les contrôles de chemins et de fichiers existants. Son contenu ne fournit aucune information d’installation au questionnaire. La seule prochaine étape est `doctor`. Les autres blocages du diagnostic interrompent le dialogue.
+
+Les champs libres et le parcours numéroté utilisent les flux Node et `node:readline`. Seules les lignes complètes sont prises en compte, avec une limite de 240 unités UTF-16 par réponse. Une entrée contenant des contrôles ou trop longue redemande la saisie. Les réponses libres sont affichées en texte. Le menu final permet de reprendre une rubrique ou de retirer le bootstrap et recalcule la proposition. La fin de flux et Ctrl+C annulent le parcours.
 
 ## Règles de décision
 

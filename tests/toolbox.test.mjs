@@ -84,7 +84,7 @@ test('Projet indéterminé corrigé, choix revus et bootstrap refusé', t => {
 
 test('Saisie bornée, contrôles refusés et texte libre sans interprétation', t => {
   const dir = fixture(t);
-  const out = survey(dir, answers('9','2','','x'.repeat(80000),'\x1b[31msecret','Cuivre $(date)','6','','','3','1','1'));
+  const out = survey(dir, answers('9','2','','x'.repeat(80000),'\x1b[31msecret','Cuivre $(date)','5','','','3','1','1'));
   assert.match(out, /numéro/i);
   assert.match(out, /240/);
   assert.doesNotMatch(out, /\x1b|secret|x{250}/);
@@ -130,8 +130,18 @@ test('Core historique reconnu et divergence orientée exclusivement vers doctor'
 
 test('Une liste ambiguë redemande les besoins sans décaler les questions suivantes', t => {
   const dir = fixture(t);
-  const out = survey(dir, answers('1','','','3,,5','4','','1','1','1'));
+  const out = survey(dir, answers('1','','','3,,5','3','','1','1','1'));
   assert.match(out, /séparés par des virgules/);
   assert.match(finalSummary(out), /Besoins prioritaires — Corriger des bugs/);
   assert.match(out, /Questionnaire terminé/);
+});
+
+test('Manifeste inconnu : questionnaire accessible et seule prochaine commande doctor', t => {
+  const dir = fixture(t, {'.ai-starter-kit/manifest.json':'{}'});
+  const out = survey(dir, answers('2','','','','','1','1','1'));
+  assert.match(out, /Mode diagnostic/);
+  assert.match(out, /Installation non vérifiée/);
+  assert.match(out, /ai-kit doctor --target \./);
+  assert.match(out, /Questionnaire terminé/);
+  assert.doesNotMatch(out, /ai-kit (init|bootstrap)|Comprendre un projet existant/);
 });

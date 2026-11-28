@@ -12,7 +12,7 @@ La **V1 complète** ajoutera progressivement l’observation des tokens et du co
 
 ## Utiliser le CLI depuis le clone
 
-Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sans build ni `npm install`. Il travaille hors ligne, sans modèle et sans inspection du code applicatif. La plateforme de recette est Linux x86_64 avec Node 22.20.0. Exécuter les recettes depuis la racine du clone, dans un shell Unix, sur des cibles temporaires. Lire le plan avant de confirmer. La dernière invite attend **oui** puis Entrée. En parcours manuel, une première invite attend **manuel** puis Entrée. Une réponse différente ou incomplète annule toute l’opération.
+Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sans build. Les commandes historiques et le questionnaire numéroté fonctionnent sans installation npm. Il travaille hors ligne, sans modèle et sans inspection du code applicatif. La plateforme de recette est Linux x86_64 avec Node 22.20.0. Exécuter les recettes depuis la racine du clone, dans un shell Unix, sur des cibles temporaires. Lire le plan avant de confirmer. La dernière invite attend **oui** puis Entrée. En parcours manuel, une première invite attend **manuel** puis Entrée. Une réponse différente ou incomplète annule toute l’opération.
 
 ### Utiliser la commande courte `ai-kit`
 
@@ -34,7 +34,9 @@ Le point d’entrée utilise le champ npm `bin` et le Node du shell. L’exécut
 
 Depuis le projet, lancer `ai-kit toolbox --target .`. Depuis le clone, utiliser `node src/cli.ts toolbox --target CHEMIN`. Le questionnaire fonctionne hors ligne, en lecture seule, y compris avant l’installation du Core. Il indique l’état du Core et les technologies repérées avec leurs sources.
 
-Valider les indices avec Entrée ou saisir les numéros des technologies à retenir. Ajouter les corrections et les technologies envisagées en texte libre. Pour les besoins, plusieurs numéros sont possibles, par exemple `1,4`. Le menu de synthèse permet de modifier une rubrique ou d’écarter le bootstrap. Saisir `annuler` ou utiliser Ctrl+C pour quitter. Les réponses disparaissent à la fin de la session.
+Pour préparer la navigation clavier, exécuter **dans le clone du kit** `npm ci --ignore-scripts` (ou `npm ci --omit=dev --ignore-scripts` pour l’usage seul). Cette préparation installe les versions du lockfile et peut nécessiter le réseau. Le questionnaire fonctionne ensuite hors ligne. Depuis un autre projet, on peut indiquer le chemin du CLI, par exemple `node ~/DEV/ai-starter-kit/src/cli.ts toolbox --target .`.
+
+Utiliser ↑ et ↓ pour naviguer, Espace pour cocher et Entrée pour confirmer. Les technologies détectées sont précochées. « Modifier mes réponses » reprend les valeurs précédentes. « Personnaliser les ressources » permet de revoir la méthode ou le bootstrap. « Valider ma proposition » termine la session. Ctrl+C annule. Avec des flux redirigés, un terminal minimal ou Clack absent, le dialogue propose les numéros. Sur un manifeste inconnu, le questionnaire reste consultable en mode diagnostic et indique uniquement la commande `doctor` pour la suite.
 
 En production, la base proposée est le Core seul. La synthèse explique les besoins couverts par le bootstrap et ceux qui restent sans ressource dédiée. Choisir « Découvrir les méthodes expérimentales » pour situer Superpowers. Les prochaines commandes se lancent séparément, depuis la cible. En cas de divergence, examiner `ai-kit doctor --target .`. [Recette sur trois projets fictifs](docs/REVUE-LOT-06A.1.md)
 

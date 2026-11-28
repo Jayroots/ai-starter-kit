@@ -100,3 +100,15 @@ Recette agent sous Linux et Node 22.20.0 avec terminal PTY. Une invite compte po
 Comparaison récursive des noms, modes, ctime et empreintes SHA-256 des fichiers, avec inventaire des répertoires. Chaque commande a rendu 0. Sur React, Entrée conserve React 18 et Vite 5 sans ressaisie. Le bootstrap répond au besoin de compréhension et la synthèse signale le besoin de tests sans skill dédié. Sur Spring, le candidat expérimental reste informatif et la correction retire la commande de bootstrap. Sur React équipé, la relance indique le Core installé et oriente vers le bootstrap.
 
 La lisibilité est vérifiée en terminal texte pour ces scénarios. Une personne doit encore évaluer le vocabulaire, la pertinence des choix et la durée réelle de lecture et de décision au regard de la cible indicative de trois minutes. [Commandes de reproduction et limites](REVUE-LOT-06A.1.md)
+
+## Itération UX du questionnaire
+
+Recette pilotée sous Linux, Node 22.20.0, pseudo-terminal de 42 colonnes et `NO_COLOR=1`. Les trois sessions ont atteint la validation avec sélection simple, multisélection à l’Espace et correction des besoins à partir des cases précédentes.
+
+| Cible temporaire | Observation |
+|---|---|
+| Neuf, débutant | Rust reste une technologie envisagée. Après correction, la qualité du code reste sélectionnée. |
+| React/Vite, intermédiaire | Node.js, React et Vite confirmés par Entrée. Seule la rubrique projet change après avoir décoché le premier besoin. |
+| Java/Spring Boot, avancé | Java, Maven et Spring Boot confirmés. La correction conserve le besoin de structuration. |
+
+Arborescences et ctime des entrées identiques avant et après. La trace système de ces parcours et de deux annulations contient uniquement des notifications de signaux, sans appel réseau. Ctrl+C et Ctrl+D au menu initial ont rendu 0 avec le message d’annulation. Aucune séquence de couleur dans les trois transcriptions. La lisibilité, le confort des corrections et la vitesse perçue attendent une appréciation humaine.
