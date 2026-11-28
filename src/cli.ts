@@ -76,63 +76,20 @@ async function main(args: string[]) {
     const { runToolbox } = await import('./toolbox.ts');
     return runToolbox(options.target);
   }
-  const { apply, plan } = await import('./installer.ts');
   const { targetPath } = await import('./paths.ts');
+  const target = targetPath(options.target);
   if (options.op === 'bootstrap') {
-    const target = targetPath(options.target);
-    const core = plan('doctor', target);
-    if (core.blocked || !core.state.manifest) {
-      console.log(core.text);
-      if (!core.blocked) console.log('Installer le Core dans la cible avec ai-kit init --target .');
-      return 1;
-    }
-    const { bootstrapSummary } = await import('./bootstrap.ts');
-    console.log(bootstrapSummary(target));
-    return 0;
+    const { runBootstrap } = await import('./bootstrap.ts');
+    return runBootstrap(target);
   }
-  const preview = plan(options.op, targetPath(options.target), options.method, options.verbose);
-  console.log(preview.text);
-  if (preview.blocked) return 1;
-  if (!preview.action || options.dry) return 0;
+  const { plan } = await import('./installer.ts');
+  const { runPlan } = await import('./installer-dialog.ts');
+  const preview = plan(options.op, target, options.method, options.verbose);
   const input = answers();
-  if (preview.manualConsent) {
-    process.stdout.write('Accepter le raccordement manuel, configuration personnelle conservée ? Saisir manuel [non] > ');
-    if ((await input.next()).value !== 'manuel') {
-      console.log('Opération annulée.');
-      await input.return();
-      return 0;
-    }
-  }
-  if (preview.resource.mode === 'block') {
-    const change = preview.action === 'install' ? 'l’ajout' : 'le retrait';
-    process.stdout.write(`Confirmer ${change} du bloc dans AGENTS.md ? `);
-  }
-  process.stdout.write('Saisir oui pour confirmer [non] > ');
-  const accepted = (await input.next()).value === 'oui';
-  await input.return();
-  if (!accepted) {
-    console.log('Opération annulée.');
-    return 0;
-  }
   try {
-    apply(preview);
-  } catch (error) {
-    console.error('Application interrompue. Consulter doctor avant toute nouvelle tentative.');
-    throw error;
-  }
-  const summary = [];
-  const install = preview.action === 'install';
-  if (preview.resource.mode === 'block') summary.push('AGENTS.md modifié (texte personnel conservé)');
-  else summary.push(install ? 'AGENTS.md créé' : 'AGENTS.md retiré');
-  summary.push(install ? 'manifeste créé' : 'manifeste retiré');
-  if (preview.installation.native === 'created') summary.push(install ? 'opencode.json créé' : 'opencode.json retiré');
-  if (preview.installation.native === 'manual') summary.push('configuration personnelle conservée');
-  console.log((install ? 'Installation terminée. ' : 'Retrait terminé. ') + summary.join(', ') + '.');
-  if (preview.action === 'install') {
-    console.log('Ouvrir un terminal dans la cible indiquée pour lancer votre assistant.'
-      + (preview.installation.method ? ' Pour OpenCode, exécuter opencode après vérification de la configuration.' : ''));
-  }
-  return 0;
+    const result = await runPlan(preview, async () => (await input.next()).value, options.dry);
+    return result === 'blocked' ? 1 : 0;
+  } finally { await input.return(); }
 }
 
 try {

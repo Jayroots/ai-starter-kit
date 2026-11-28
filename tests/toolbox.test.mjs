@@ -143,5 +143,36 @@ test('Manifeste inconnu : questionnaire accessible et seule prochaine commande d
   assert.match(out, /Installation non vérifiée/);
   assert.match(out, /ai-kit doctor --target \./);
   assert.match(out, /Questionnaire terminé/);
-  assert.doesNotMatch(out, /ai-kit (init|bootstrap)|Comprendre un projet existant/);
+  assert.doesNotMatch(out, /ai-kit (init|bootstrap)|Appliquer ma toolbox|Comprendre un projet existant/);
+});
+
+const coreChoices = ['3', '', '', '', '2', '1', '1'];
+
+test('Appliquer sur projet neuf, préparer le bootstrap et relancer sans réécrire', t => {
+  const dir = fixture(t);
+  const args = ['toolbox', '--target', dir];
+  const output = run(args, answers(...coreChoices, '10', 'oui', '2'));
+  assert.match(output, /Contenu exact de AGENTS.md[\s\S]*Saisir oui[\s\S]*Installation terminée/);
+  assert.ok(output.endsWith(run(['bootstrap', '--target', dir])));
+  assert.match(run(['doctor', '--target', dir]), /intact \(fichier\)/);
+  const again = survey(dir, answers(...coreChoices, '10', '1'));
+  assert.match(finalSummary(again), /Core déjà installé[\s\S]*Aucune modification/);
+  assert.doesNotMatch(again, /Saisir oui|Installation terminée|ouvrir OpenCode avec le skill/);
+});
+
+test('Sur projet existant, refuser puis accepter le bloc personnel avec bootstrap écarté', t => {
+  const personal = 'Règles de mon projet.\n';
+  const dir = fixture(t, {'AGENTS.md': personal, 'opencode.json': '{}'});
+  const args = ['toolbox', '--target', dir];
+  for (const input of [answers(...coreChoices, '10', 'non'), answers(...coreChoices, '10') + 'oui']) {
+    const out = survey(dir, input);
+    assert.match(out, /Confirmer l’ajout du bloc[\s\S]*Opération annulée/);
+    assert.doesNotMatch(out, /Installation terminée|Préparer le bootstrap maintenant/);
+  }
+  const output = run(args, answers(...coreChoices, '8', '10', 'oui'));
+  assert.match(output, /Installation terminée. AGENTS.md modifié/);
+  assert.doesNotMatch(output, /Préparer le bootstrap maintenant/);
+  assert.ok(readFileSync(join(dir, 'AGENTS.md'), 'utf8').startsWith(personal));
+  assert.equal(readFileSync(join(dir, 'opencode.json'), 'utf8'), '{}');
+  assert.match(run(['doctor', '--target', dir]), /intact \(bloc\)/);
 });

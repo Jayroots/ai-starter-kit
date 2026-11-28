@@ -1,6 +1,8 @@
 import { createInterface } from 'node:readline';
 import { Transform } from 'node:stream';
 import { productionCatalog, qualifiedHost, type ApprovedMethod } from './catalog.ts';
+import { runBootstrap } from './bootstrap.ts';
+import { runPlan } from './installer-dialog.ts';
 import { plan } from './installer.ts';
 import { targetPath } from './paths.ts';
 import { detectProjectFacts, type ProjectFacts } from './project-facts.ts';
@@ -70,7 +72,7 @@ function technologies(facts: ProjectFacts) {
   return [...grouped].map(([id, sources]) => ({id, label: id + ' — ' + sources.join(', ')}));
 }
 
-async function questionnaire(facts: ProjectFacts, catalog: ApprovedMethod[], installed: string | null, diagnosticOnly: boolean) {
+async function questionnaire(target: string, facts: ProjectFacts, catalog: ApprovedMethod[], installed: string | null, diagnosticOnly: boolean) {
   const interactive = process.stdin.isTTY && process.stdout.isTTY && process.env.TERM !== 'dumb';
   const ui = interactive ? await import('@clack/prompts').catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error;
@@ -99,17 +101,22 @@ async function questionnaire(facts: ProjectFacts, catalog: ApprovedMethod[], ins
     if (typeof answer === 'symbol' || abort.signal.aborted) throw cancelled;
     return answer;
   }
-  async function ask(prompt: string, previous = '') {
+  async function readAnswer() {
     if (ui) process.stdin.setEncoding('utf8').pipe(bounded);
     try {
-      while (true) {
-        process.stdout.write(prompt + (ui ? '\nEntrée : valider' : '') + (previous ? ' [Entrée = ' + previous + ', - = effacer]' : '') + ' > ');
-        const {done, value} = await lines.next();
-        if (done || value.trim().toLowerCase() === 'annuler') throw cancelled;
-        if (value !== '\0') return previous && value.trim() === '-' ? '' : value.trim() || previous;
-        console.log('Saisissez au plus 240 caractères, sans caractère de contrôle.');
-      }
+      const {done, value} = await lines.next();
+      if (abort.signal.aborted || done) return;
+      return value;
     } finally { if (ui) process.stdin.unpipe(bounded).pause(); }
+  }
+  async function ask(prompt: string, previous = '') {
+    while (true) {
+      process.stdout.write(prompt + (ui ? '\nEntrée : valider' : '') + (previous ? ' [Entrée = ' + previous + ', - = effacer]' : '') + ' > ');
+      const value = await readAnswer();
+      if (value === undefined || value.trim().toLowerCase() === 'annuler') throw cancelled;
+      if (value !== '\0') return previous && value.trim() === '-' ? '' : value.trim() || previous;
+      console.log('Saisissez au plus 240 caractères, sans caractère de contrôle.');
+    }
   }
 
   async function one(labels: readonly string[], prompt: string, defaultIndex?: number) {
@@ -244,14 +251,28 @@ async function questionnaire(facts: ProjectFacts, catalog: ApprovedMethod[], ins
       });
       const sectionsMenu = ['Projet et technologies', 'Besoins', 'Méthode', 'Assistant', 'Environnement', 'Maîtrise de l’IA'];
       const toggle = (choices.bootstrap ? 'Écarter' : 'Inclure') + ' le bootstrap';
+      const applyOption = diagnosticOnly ? [] : ['Appliquer ma toolbox'];
       let review: number;
       if (ui) {
-        const action = await one(['Valider ma proposition', 'Modifier mes réponses', 'Personnaliser les ressources', 'Annuler'], 'Votre choix');
+        const action = await one(['Terminer sans installation', 'Modifier mes réponses', 'Personnaliser les ressources', 'Annuler', ...applyOption], 'Votre choix');
         if (action === 3) throw cancelled;
         if (action === 1) review = 1 + await one(sectionsMenu, 'Rubrique à modifier');
         else if (action === 2) review = await one(['Choisir la méthode', toggle], 'Ressources') === 0 ? 3 : 7;
-        else review = 0;
-      } else review = await one(['Terminer', ...sectionsMenu, toggle, 'Annuler'], 'Votre choix');
+        else review = action === 4 ? 9 : 0;
+      } else review = await one(['Terminer sans installation', ...sectionsMenu, toggle, 'Annuler', ...applyOption], 'Votre choix');
+      if (review === 9) {
+        const outcome = await runPlan(plan('init', target, result.method?.id ?? 'none'), readAnswer);
+        if (outcome === 'blocked') return 1;
+        if (outcome === 'cancelled' || !result.useBootstrap) return 0;
+        try {
+          if (await one(['Plus tard', 'Préparer le bootstrap'], 'Préparer le bootstrap maintenant ?', 0) === 1) {
+            return runBootstrap(target);
+          }
+        } catch (error) {
+          if (error !== cancelled) throw error;
+        }
+        return 0;
+      }
       if (review === 0) {
         console.log('Questionnaire terminé. Aucune modification.');
         return 0;
@@ -279,7 +300,7 @@ function terminalText(line: string) {
 }
 
 export async function runToolbox(input: string) {
-  console.log(paint('1;30;46', ' AI STARTER KIT ') + ' · Toolbox locale · Lecture seule');
+  console.log(paint('1;30;46', ' AI STARTER KIT ') + ' · Toolbox locale');
   const target = targetPath(input);
   try {
     const core = plan('doctor', target);
@@ -295,7 +316,7 @@ export async function runToolbox(input: string) {
     const facts = detectProjectFacts(target);
     for (const warning of facts.warnings) console.log(paint('33', 'À vérifier — ' + warning));
     const installed = !diagnosticOnly && core.state.manifest ? core.installation.method?.id ?? 'none' : null;
-    return await questionnaire(facts, productionCatalog(), installed, diagnosticOnly);
+    return await questionnaire(target, facts, productionCatalog(), installed, diagnosticOnly);
   } catch (error) {
     console.error('Vérifiez le diagnostic depuis la cible avec ai-kit doctor --target .');
     if (error instanceof Error && !('code' in error)) {

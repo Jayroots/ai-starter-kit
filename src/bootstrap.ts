@@ -1,3 +1,4 @@
+import { plan } from './installer.ts';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { stat } from './inspect-file.ts';
@@ -35,4 +36,15 @@ export function bootstrapSummary(target: string) {
     lines.push(prompt);
   }
   return lines.join('\n');
+}
+
+export function runBootstrap(target: string) {
+  const core = plan('doctor', target);
+  if (core.blocked || !core.state.manifest) {
+    console.log(core.text);
+    if (!core.blocked) console.log('Installer le Core dans la cible avec ai-kit init --target .');
+    return 1;
+  }
+  console.log(bootstrapSummary(target));
+  return 0;
 }

@@ -65,5 +65,5 @@ export function recommend(choices: Preferences, catalog: readonly ApprovedMethod
   const uncovered = needs.filter(need => !(need === 'structure' && method) && !(need === 'understand' && useBootstrap && projectType === 'existing'));
   const information = preference === 'experimental' && !catalog.some(m => m.id === 'superpowers') ?
     'Superpowers est un candidat expérimental, hors sélection de production.' : undefined;
-  return {method, reason, commands, warnings, bootstrap, uncovered, information};
+  return {method, reason, commands, warnings, bootstrap, useBootstrap, uncovered, information};
 }
