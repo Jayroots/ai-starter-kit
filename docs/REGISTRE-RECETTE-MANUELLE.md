@@ -84,3 +84,19 @@ La priorité décrit l’ordre de travail proposé. Un tiret dans la colonne lot
 | 05A.2 — Recette comportementale | Sur fixture, observer l’appel au skill, les sources consultées, les questions utiles et la qualité du contexte proposé. Vérifier l’accord avant écriture, la reprise par chemin dans une nouvelle session et la préservation des corrections humaines lors d’une actualisation. | Ouverte. La recette locale a vérifié la découverte du skill. Le comportement du modèle reste à observer. Suivi parallèle non bloquant pour le développement de 06A. |
 
 Ajouter pour chaque recette sa date, le lien vers les résultats observés et les vérifications restant ouvertes lorsqu’elle aura été réalisée.
+
+## Questionnaire 06A.1 — 27 et 28 novembre 2026
+
+Recette agent sous Linux et Node 22.20.0 avec terminal PTY. Une invite compte pour une question, y compris le choix final et chaque réaffichage du menu après une correction. Les temps mesurés du lancement à la sortie incluent la saisie pilotée par l’agent, parfois groupée.
+
+| Cible fictive et manipulation | Invites | Temps | État avant et après |
+|---|---:|---:|---|
+| Dossier vide, débutant, Rust envisagé, nouvelles fonctionnalités | 8 | 5,0 s | 0 entrée, dossier toujours vide |
+| React/Vite, intermédiaire, confirmation de tous les indices, compréhension et tests, contexte client | 9 | 11,7 s | 10 entrées identiques, dont AGENTS.md personnel et document de contexte |
+| Java/Spring Boot, avancé, besoin libre SQL, découverte expérimentale, réseau client restreint, retrait du bootstrap en synthèse | 11 | 7,8 s | 11 entrées identiques |
+| React après installation explicite du Core sur la fixture, annulation à la première invite | 1 | 3,4 s | 12 entrées identiques |
+| Même React équipé, relance complète, Core uniquement | 9 | 4,9 s | 12 entrées identiques, bloc du Core et manifeste v3 compris |
+
+Comparaison récursive des noms, modes, ctime et empreintes SHA-256 des fichiers, avec inventaire des répertoires. Chaque commande a rendu 0. Sur React, Entrée conserve React 18 et Vite 5 sans ressaisie. Le bootstrap répond au besoin de compréhension et la synthèse signale le besoin de tests sans skill dédié. Sur Spring, le candidat expérimental reste informatif et la correction retire la commande de bootstrap. Sur React équipé, la relance indique le Core installé et oriente vers le bootstrap.
+
+La lisibilité est vérifiée en terminal texte pour ces scénarios. Une personne doit encore évaluer le vocabulaire, la pertinence des choix et la durée réelle de lecture et de décision au regard de la cible indicative de trois minutes. [Commandes de reproduction et limites](REVUE-LOT-06A.1.md)

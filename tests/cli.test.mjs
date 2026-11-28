@@ -1,47 +1,19 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync, spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, lstatSync, rmSync,
-  unlinkSync, symlinkSync, readlinkSync, renameSync, chmodSync, linkSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, lstatSync,
+  unlinkSync, symlinkSync, renameSync, chmodSync, linkSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { fixture, snapshot } from './project-fixture.mjs';
 
 const kit = fileURLToPath(new URL('../', import.meta.url));
 const cli = join(kit, 'src/cli.ts');
 const meta = '.ai-starter-kit';
 const manifest = meta + '/manifest.json';
 const template = () => readFileSync(join(kit, 'templates/AGENTS.md'), 'utf8');
-
-function fixture(t, files = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'kit-lot01-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const [path, data] of Object.entries(files)) {
-    mkdirSync(resolve(dir, path, '..'), { recursive: true });
-    writeFileSync(join(dir, path), data);
-  }
-  return dir;
-}
-
-function snapshot(dir) {
-  const entries = [];
-  function visit(relative) {
-    for (const name of readdirSync(join(dir, relative)).sort()) {
-      const path = join(relative, name);
-      const full = join(dir, path);
-      const st = lstatSync(full);
-      if (st.isDirectory()) {
-        entries.push([path, 'dir']);
-        visit(path);
-      } else if (st.isFile()) entries.push([path, readFileSync(full).toString('hex')]);
-      else if (st.isSymbolicLink()) entries.push([path, 'link', readlinkSync(full)]);
-      else entries.push([path, 'special']);
-    }
-  }
-  visit('');
-  return entries;
-}
 
 function run(args, code = 0, input = '', nodeArgs = []) {
   const result = spawnSync(process.execPath, [...nodeArgs, cli, ...args], {input, encoding: 'utf8', timeout: 10000});

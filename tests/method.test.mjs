@@ -643,3 +643,14 @@ test('CORE-A02 — le CLI reconnaît et retire les v3 antérieures sans mettre �
     assert.deepEqual(snapshot(f.target), initial);
   }
 });
+
+test('Toolbox — méthode de recette sélectionnable uniquement avec approbation qualifiée', t => {
+  const f = fixture(t);
+  const input = '2\n\n\n2\n5\n1\n1\n1\n';
+  const selected = readonly(f, command(f, 'toolbox'), 0, input);
+  assert.match(selected, /ai-kit init --target \. --method atelier --dry-run/);
+  assert.match(selected, /atelier.*2\.0\.7/);
+  const archived = fixture(t, false);
+  const out = readonly(archived, command(archived, 'toolbox'), 0, '2\n\n\n2\n\n1\n1\n1\n');
+  assert.doesNotMatch(out, /atelier|--method/);
+});

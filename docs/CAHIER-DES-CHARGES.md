@@ -27,7 +27,7 @@ Succès V1 : parcours simple, ressources pertinentes, préservation de l'existan
 | D11 | Le Core, les skills, les méthodes et le catalogue sont indépendants du fournisseur de modèle. L’assistant hôte et son environnement assurent la configuration du fournisseur. Le Core ne contient aucun identifiant de modèle OpenAI codé en dur et le kit ne gère aucun secret fournisseur. |
 | D12 | L’UX/DX est une exigence transverse prioritaire. Privilégier le parcours courant et limiter les interactions inutiles. |
 | D13 | Viser une V1 Preview utilisable fin novembre 2026, puis enrichir progressivement la V1 complète en conservant les objectifs fonctionnels initiaux. |
-| D14 | Placer le questionnaire interactif et le Toolbox Builder minimal immédiatement après le bootstrap. |
+| D14 | Développer le questionnaire après le bootstrap. Son utilisation reste indépendante du bootstrap et de la présence du Core. |
 | D15 | Les experts internes peuvent contribuer des skills dès la V1. Leur génération automatique par IA est facultative. |
 | D16 | Le bootstrap associe une détection déterministe, l’assistant hôte et un contexte projet validé par le développeur. |
 | D17 | Le contexte de référence appartient au projet hôte et reste en place après désinstallation. Réutiliser un document équivalent ou proposer `docs/ai-project-context.md`, sans JSON de contexte supplémentaire. |
@@ -51,7 +51,7 @@ Une obligation générique de vérifier les résultats est un invariant ; elle n
 - **Skills méthodologiques.** La méthode choisie fournit ses ressources et définit leurs conditions de déclenchement.
 - **Skills techniques et métier.** Le développeur les choisit indépendamment de la méthode et du niveau de maîtrise. Les experts internes peuvent en proposer.
 - **Catalogue et sélection des ressources.** Le catalogue décrit provenance, licence, révision, intégrité, dépendances, statut et compatibilité. La sélection porte sur les ressources approuvées.
-- **Toolbox Builder.** À partir du contexte validé et des réponses au questionnaire, il propose une sélection que le développeur examine avant de confirmer le plan.
+- **Toolbox Builder.** Le 06A.1 rapproche indices locaux, déclarations temporaires et méthodes de production approuvées. Le développeur révise la proposition en lecture seule. Le raccordement au plan d’installation et sa confirmation relèvent du 06A.2.
 - **Adaptations agents.** Elles couvrent les différences nécessaires hors du Core. Le développeur lance l’assistant et configure son modèle.
 - **Outils et MCP.** Chaque intégration fait l’objet d’une qualification et de permissions adaptées au contexte client.
 

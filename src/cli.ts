@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 const usage = `Usage : ai-kit depuis le projet
   ai-kit catalog
+  ai-kit toolbox --target .
   ai-kit bootstrap --target .
   ai-kit init --target . [--method ID|none] [--dry-run] [--verbose]
   ai-kit doctor --target . [--verbose]
@@ -9,6 +10,7 @@ const usage = `Usage : ai-kit depuis le projet
 Depuis le clone
   node src/cli.ts --help
   node src/cli.ts catalog
+  node src/cli.ts toolbox --target CHEMIN
   node src/cli.ts init --target CHEMIN [--method ID|none] [--dry-run] [--verbose]
   node src/cli.ts doctor --target CHEMIN [--verbose]
   node src/cli.ts uninstall --target CHEMIN [--dry-run] [--verbose]
@@ -18,7 +20,7 @@ Consulter catalog pour les méthodes approuvées. Un changement demande un retra
 
 function parseArgs(args: string[]) {
   const [op, ...options] = args;
-  if (op !== 'init' && op !== 'uninstall' && op !== 'doctor' && op !== 'bootstrap') return;
+  if (op !== 'init' && op !== 'uninstall' && op !== 'doctor' && op !== 'bootstrap' && op !== 'toolbox') return;
   let target: string | undefined;
   let dry = false;
   let verbose = false;
@@ -31,7 +33,7 @@ function parseArgs(args: string[]) {
       method = options[++i];
       if (!method || method.startsWith('--')) return;
     } else if (options[i] === '--dry-run' && !dry && (op === 'init' || op === 'uninstall')) dry = true;
-    else if (options[i] === '--verbose' && !verbose && op !== 'bootstrap') verbose = true;
+    else if (options[i] === '--verbose' && !verbose && op !== 'bootstrap' && op !== 'toolbox') verbose = true;
     else return;
   }
   if (target) return { op, target, dry, method, verbose } as const;
@@ -69,6 +71,10 @@ async function main(args: string[]) {
   if (!options) {
     console.error(usage);
     return 2;
+  }
+  if (options.op === 'toolbox') {
+    const { runToolbox } = await import('./toolbox.ts');
+    return runToolbox(options.target);
   }
   const { apply, plan } = await import('./installer.ts');
   const { targetPath } = await import('./paths.ts');

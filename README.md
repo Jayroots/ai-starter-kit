@@ -2,11 +2,11 @@
 
 Depuis un clone local, le CLI installe neuf instructions de projet. Si `AGENTS.md` existe, le développeur examine le diff puis décide d’y ajouter un bloc. Il conserve la propriété du fichier et le choix de sa méthode. L’[AGENTS.md du kit](AGENTS.md) concerne les contributeurs du kit. Le [template](templates/AGENTS.md) fournit les instructions destinées au projet.
 
-## État au 27 novembre 2026
+## État au 28 novembre 2026
 
 Les lots 01 à 03C ont livré le socle local. La distribution de production propose le Core seul (`none`) avec aperçu, installation, diagnostic et retrait. Le kit privilégie les distributions officielles intégrales. Une adaptation demande une limite démontrée, une comparaison et une validation humaine.
 
-La **V1 Preview**, visée pour fin novembre 2026, reste à livrer. Le POC technique Graphify est clos avec réserves. Le bootstrap standard est disponible pour recette. Le questionnaire et le Toolbox Builder relèvent de 06A. Le comparatif de cartographie en 05C est indépendant.
+La **V1 Preview**, visée pour fin novembre 2026, reste à livrer. Le POC technique Graphify est clos avec réserves. Le bootstrap standard est disponible pour recette. Le questionnaire local 06A.1 est prêt pour revue. L’application de la sélection relève du 06A.2. Le comparatif de cartographie en 05C est indépendant.
 
 La **V1 complète** ajoutera progressivement l’observation des tokens et du contexte, des méthodes et skills approuvés, les contributions internes, des MCP d’entreprise et la qualification d’un second assistant. La qualification complète, le bilan et la finalisation éditoriale de ce README sont prévus en fin de V1. [Roadmap](docs/ROADMAP.md)
 
@@ -29,6 +29,14 @@ ai-kit catalog
 Depuis le répertoire du projet, lancer `ai-kit init --target . --dry-run`, puis retirer `--dry-run` pour examiner et confirmer le plan. `--target` reste obligatoire. Ajouter `--verbose` à `init`, `doctor` ou `uninstall` pour afficher le manifeste canonique disponible. L’aperçu ordinaire présente la cible, les opérations, le contenu proposé et le diff du bloc personnel. Pour supprimer le raccourci, fermer le shell et retirer le préfixe temporaire créé pour lui. Le parcours historique ci-dessous reste disponible.
 
 Le point d’entrée utilise le champ npm `bin` et le Node du shell. L’exécution TypeScript native exige que les sources résident dans le clone, hors de `node_modules`. [Convention npm](https://docs.npmjs.com/cli/v10/configuring-npm/package-json/#bin) · [TypeScript dans Node 22](https://nodejs.org/docs/latest-v22.x/api/typescript.html#type-stripping-in-dependencies)
+
+### Choisir une toolbox pour son projet
+
+Depuis le projet, lancer `ai-kit toolbox --target .`. Depuis le clone, utiliser `node src/cli.ts toolbox --target CHEMIN`. Le questionnaire fonctionne hors ligne, en lecture seule, y compris avant l’installation du Core. Il indique l’état du Core et les technologies repérées avec leurs sources.
+
+Valider les indices avec Entrée ou saisir les numéros des technologies à retenir. Ajouter les corrections et les technologies envisagées en texte libre. Pour les besoins, plusieurs numéros sont possibles, par exemple `1,4`. Le menu de synthèse permet de modifier une rubrique ou d’écarter le bootstrap. Saisir `annuler` ou utiliser Ctrl+C pour quitter. Les réponses disparaissent à la fin de la session.
+
+En production, la base proposée est le Core seul. La synthèse explique les besoins couverts par le bootstrap et ceux qui restent sans ressource dédiée. Choisir « Découvrir les méthodes expérimentales » pour situer Superpowers. Les prochaines commandes se lancent séparément, depuis la cible. En cas de divergence, examiner `ai-kit doctor --target .`. [Recette sur trois projets fictifs](docs/REVUE-LOT-06A.1.md)
 
 ### Préparer ou actualiser le contexte d’un projet
 
