@@ -1,0 +1,67 @@
+# Backlog de stabilisation V1 Preview
+
+Les 52 références historiques sont conservées, y compris résultats positifs et doublons. Les priorités et critères ci-dessous sont des propositions à valider, pas des décisions d'implémentation. A/B prioritaires, C/D ensuite, E qualification transverse. Ne pas créer 52 tickets indépendants.
+
+| ID | Observation / action | Lot | Critère de clôture ou preuve |
+|---|---|---|---|
+| REC-001 | Ancien clone temporaire utilisé par kit | A | Commande officielle pointe vers installation attendue |
+| REC-002 | Node 20 incompatible avec lancement testé | A | Prérequis vérifié, erreur actionnable |
+| REC-003 | Configuration CLI difficile | A | Installation autonome documentée |
+| REC-004 | --target obligatoire et aide générique | A | Cible courante par défaut ; erreurs explicites |
+| REC-005 | Installation et commande persistante | A | Nouveau terminal utilisable sans fonction Bash |
+| REC-006 | README Quick Start ultra simple | A | Parcours reproductible depuis clone |
+| REC-007 | Design terminal à moderniser | C | Rendu lisible, cohérent, testé TTY |
+| REC-008 | Formulations techniques | C | Questions compréhensibles sans jargon |
+| REC-009 | Core peu explicite | C | Utilité du socle expliquée |
+| REC-010 | Superpowers non proposé | E | Vérifier catalogue et expliquer restriction réelle, sans activation forcée |
+| REC-011 | OpenCode qualifié techniquement : jargon | C | Formulation utilisateur fidèle aux tests |
+| REC-012 | Synthèse orientée technique | C | Ressources présentées par bénéfice |
+| REC-013 | Appliquer toolbox trop bas | C | Action principale visible, confirmation conservée |
+| REC-014 | Commandes manuelles redondantes | C | Détails disponibles à la demande |
+| REC-015 | Statuts ressources ambigus | C | Recommandé/installable/facultatif distingués |
+| REC-016 | Aperçu fichiers peu lisible | C | Arborescence claire |
+| REC-017 | AGENTS.md affiché systématiquement | C | Détail consultable avant accord, transparence préservée |
+| REC-018 | Confirmation hétérogène | C | UX cohérente, refus sûr par défaut |
+| REC-019 | Bootstrap non expliqué | B | Bénéfice expliqué avant choix |
+| REC-020 | Bootstrap action secondaire | B | Action visible, toujours facultative |
+| REC-021 | Commande OpenCode longue | B | Lancement direct proposé, commande manuelle disponible |
+| REC-022 | Vite détecté deux fois | B | Synthèse dédupliquée, sources conservées |
+| REC-023 | Demande de changer de terminal inutile | B | Message adapté à cwd |
+| REC-024 | Action suivante mal identifiable | B | Prochaine action explicite |
+| REC-025 | Lancement normal sans skill | B | Parcours bootstrap correct et guidé |
+| REC-026 | Skill absent sans standalone | B | Découverte réelle sur version ciblée |
+| REC-027 | Substitution analyse générique | B | Absence signalée, pas de succès fictif |
+| REC-028 | Fiabilité du contexte | D | Constats sourcés, inconnues explicites |
+| REC-029 | Coquilles SKILL.md | D | Texte relu |
+| REC-030 | Consultation contexte future | D | Mécanisme explicite à concevoir et tester |
+| REC-031 | Vérifier disponibilité skill | B | Qualification réelle ; limite signalée si non vérifiable automatiquement |
+| REC-032 | Ajouter standalone au lancement V2 | B | Commande générée et testée |
+| REC-033 | Service OpenCode actif | B | Test avec et sans service actif |
+| REC-034 | Connaissances durables | D | Séparer contexte et audit ponctuel |
+| REC-035 | Contexte trop détaillé | D | Document concis adapté à taille projet |
+| REC-036 | Faits vs déductions | D | Sources et hypothèses séparées |
+| REC-037 | Informations personnelles inutiles | D | Minimisation des données |
+| REC-038 | Coût tokens et valeur du skill | E | Mesures comparables, limites documentées |
+| REC-039 | Découverte spontanée du contexte | E | Résultat positif Anna conservé |
+| REC-040 | Confusion propriété docs/ | D | Contexte hôte distingué des fichiers gérés |
+| REC-041 | Réduction lectures/tokens non démontrée | E | Comparaison contrôlée |
+| REC-042 | Découverte contexte fragile | D | Tester découverte sur projet plus complexe |
+| REC-043 | Lecture effective contexte | E | Trace Read docs/ai-project-context.md conservée |
+| REC-044 | Durée tâche Memory | E | Mesurer durée et coût sans attribution abusive |
+| REC-045 | Quota modèle | E | Contrainte externe documentée, reprise prévue |
+| REC-046 | Impacts autres pages | E | Vérifications non-régression réelles |
+| REC-047 | Respect architecture React | E | Résultat positif observé |
+| REC-048 | Pas d'erreur lint dans fichiers modifiés | E | Résultat conservé, baseline manquante signalée |
+| REC-049 | Baseline lint/build absente | E | Baseline avant chaque POC |
+| REC-050 | Comparaison avec/sans kit | E | Même tâche, modèle, état initial et conditions ; répétitions si possible |
+| REC-051 | kit disparaît nouveau terminal | A | Installation persistante vérifiée |
+| REC-052 | Gestion Node manuelle | A | Diagnostic clair et procédure simple, pas de modification silencieuse |
+
+## Compléments non numérotés
+- Vérifier si le choix environnement personnel/client/restreint influence réellement les recommandations ; ne pas présenter une sécurité non implémentée.
+- Confirmer tests Memory manuels et preuves finales de désinstallation si disponibles.
+- Préserver la navigation Espace pour multisélection et le fallback numéroté.
+- Ne pas rendre les futurs skills quotidiens dépendants d'une longue commande de lancement ; conception distincte ultérieure.
+
+## Séquence proposée
+A installation/README → B bootstrap → C UX → D contexte. E prépare les mesures dès A et qualifie transversalement. Recette projet neuf puis non-régression Anna avant validation Preview. Reprendre ensuite 04B catalogue, MCP, AST/cartographie, compatibilité. Pas de multi-agents ni de génération automatique de skills dans ce correctif.

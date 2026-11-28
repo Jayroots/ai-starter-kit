@@ -1,5 +1,9 @@
 # Registre de recette manuelle
 
+## Anna — première recette V1 Preview, 28 novembre 2026
+
+Sur le kit `06f8158`, la toolbox a appliqué le Core après confirmation. Sous OpenCode 2.4.1, le bootstrap a abouti avec `--standalone` et une nouvelle session a lu le contexte. La recette Memory reste partielle après épuisement du quota. Le développeur confirme le retrait du Core. Les sorties finales de contrôle et une mesure comparable du gain de temps ou de tokens restent à recueillir. [Bilan détaillé](recette-v1-preview-anna.md) · [52 observations et critères de clôture](backlog-correctifs-v1-preview.md)
+
 ## Anna, 27 et 28 novembre 2026 — recette terminée
 
 Les deux essais partent de `51bd77c` sur le même site React 18 / Vite 5 (React Router, JSX, CSS, Lottie), sous Pop!_OS, Node 22.20.0 via NVM, OpenCode 2.4.1 et DeepSeek V4.1 Flash Free. La demande portait sur une page d’accueil ludique pour un enfant de dix ans. Les constats ci-dessous proviennent de la recette transmise par le développeur.
