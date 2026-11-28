@@ -1,11 +1,11 @@
 # Registre de recette manuelle
 
-## Anna, 27 novembre 2026
+## Anna, 27 et 28 novembre 2026 — recette terminée
 
 Les deux essais partent de `51bd77c` sur le même site React 18 / Vite 5 (React Router, JSX, CSS, Lottie), sous Pop!_OS, Node 22.20.0 via NVM, OpenCode 2.4.1 et DeepSeek V4.1 Flash Free. La demande portait sur une page d’accueil ludique pour un enfant de dix ans. Les constats ci-dessous proviennent de la recette transmise par le développeur.
 
 - **Core seul**, branche `test/ai-starter-kit`, refonte `7e67b2e`. Installation et doctor réussis, code React préservé à l’installation. La réponse du modèle corrobore la lecture des instructions. La conception « Les Terres de Minuit » a abouti à une refonte appréciée et compilée. L’assistant a annoncé des contrôles visuels sur trois tailles d’écran. Après une erreur d’identifiants de l’outil image, il a substitué des SVG sans accord explicite. Les effets sur les autres pages, certaines interactions et l’accessibilité restent à vérifier. Des erreurs de lint préexistantes ont été signalées. Arbre propre constaté après retrait du Core.
-- **Core + Superpowers officiel**, branche `test/superpowers`, distribution expérimentale. Le refus initial en 775 a disparu après passage manuel à 755. Installation et doctor réussis. Trois fichiers créés, dont la référence du plugin épinglé dans `opencode.json`. Les quinze skills restent fournis par le plugin. Le modèle signale un préambule Superpowers. La trace d’appel du skill brainstorming reste à examiner. Davantage de questions de personnalisation ont conduit à une île flottante interactive avec passage secret et compteur de cœurs. L’appréciation visuelle reste intermédiaire. Compilation réussie en 3,11 s. Le quota a interrompu la recette avant les contrôles finaux. Même message avec MiMo V2.6 Flash Free. Reprise prévue dans la session existante après le renouvellement annoncé le 28 novembre à 1 h 51. Le commit WIP reste à vérifier par le pilote.
+- **Core + Superpowers officiel**, branche `test/superpowers`, commit intermédiaire `9fecebe`, distribution expérimentale Superpowers v7.0.2 (`22f0b463e7a5e579904dd6211a520321035526f7`). Le refus initial en 775 a disparu après passage manuel à 755. Installation et doctor réussis. Trois fichiers créés, dont la référence du plugin épinglé dans `opencode.json`. Les quinze skills restent fournis par le plugin. Le modèle signale un préambule Superpowers. L’activation effective des skills reste à confirmer. Davantage de questions de personnalisation ont conduit à une île flottante interactive avec passage secret et compteur de cœurs. Le développeur a relevé davantage de questions ouvertes sans juger le brainstorming plus pertinent. Compilation réussie en 3,11 s. Le quota a interrompu la recette avant les contrôles finaux. Même message avec MiMo V2.6 Flash Free. Après réinitialisation du quota, un prompt court a permis de reprendre avec MiMo dans la même session. Les contrôles sous Chrome headless sur trois résolutions ont conduit à des corrections visuelles. La non-régression visuelle de la page Passions a été vérifiée. Selon l’assistant, le lint est propre sur les fichiers concernés. Les essais réels des interactions et les contrôles d’accessibilité restent partiels.
 - **Environnement.** Dans un nouveau terminal, OpenCode était indisponible avant activation de Node 22 via NVM. Cet incident relevait de l’environnement du shell.
 
 ### Mesures et limites
@@ -22,6 +22,29 @@ Lors du premier relevé Core, environ 7 800 tokens étaient affichés en session
 
 L’essai B ajoute environ 400 000 tokens jusqu’à la validation artistique et un million jusqu’à l’interruption, pour 23 étapes supplémentaires. L’hypothèse d’une conception plus coûteuse mérite une comparaison à tâche et qualité comparables. Les échanges, les directions artistiques et l’avancement diffèrent. Les compteurs cumulés et arrondis peuvent inclure le cache. Entrée, sortie, raisonnement, contexte instantané, coût et quota ne sont pas isolés. Les deux essais ont consommé le quota. La cause précise de son épuisement reste inconnue.
 
+### Bilan final
+
+| Consommation approximative | Core seul (A) | Core + Superpowers (B) |
+|---|---:|---:|
+| Conception | 125 000 tokens | 400 000 tokens |
+| Ensemble de la refonte | 3,18 M tokens | 4 M tokens |
+
+Au dernier relevé, OpenCode comptait pour le projet 4 sessions, 17 prompts, 129 étapes et 7,3 millions de tokens, avec 100 % de succès technique des outils. Les totaux par essai sont estimés à partir de compteurs cumulés et arrondis. La consommation facturée peut différer. L’écart total observé (+26 % pour B) ne peut être attribué à Superpowers compte tenu du changement de modèle, des directions artistiques différentes, de l’absence de mesure contrôlée et de l’incertitude sur les skills activés.
+
+Le développeur préfère la refonte A pour son harmonie avec l’identité du site et a perçu son exécution comme plus courte. Sur Anna, le Core seul constitue un socle pertinent. La démarche plus approfondie de B ne garantit pas un résultat préféré. La méthode externe reste optionnelle, la maîtrise du contexte et des tokens prioritaire. La reprise justifie de privilégier les capacités natives de l’assistant. Aucun troisième POC Anna n’est nécessaire à ce stade.
+
+### Retrait final du POC B
+
+Le dry-run a identifié `AGENTS.md`, la référence native gérée dans `opencode.json`, `.ai-starter-kit/manifest.json` et le verrou temporaire de retrait. Après désinstallation, le diagnostic a affiché :
+
+```text
+Cible "/home/jayroots/DEV/anna" — non installé
+Méthode : none (Core seul).
+Aucune modification.
+```
+
+La sortie vide de `git status --short` confirme un arbre propre. Le retrait a réussi et le projet hôte a été préservé. Le contrôle portait sur la référence projet. La présence éventuelle de caches globaux du plugin reste inconnue.
+
 ### Permissions Linux
 
 Sur une cible temporaire vide, le dry-run Core seul accepte 755 et 775. Avec une distribution de recette approuvant le raccordement OpenCode, 755 passe et 775 refuse dès l’observation de la racine, avant toute écriture. Le contrôle de répertoire OpenCode examine le masque octal 7022, dont le bit 0020 autorise l’écriture par le groupe. Le Core applique à la racine le masque 7002. Le diagnostic natif indique désormais le mode, le lieu et le droit en cause.
@@ -34,8 +57,8 @@ La priorité décrit l’ordre de travail proposé. Un tiret dans la colonne lot
 
 | ID | Problème observé ou question ouverte | Amélioration envisagée | Priorité | Statut | Lot |
 |---|---|---|---|---|---|
-| DX01 | Chemin du CLI long depuis le projet | Commande locale ai-kit | Haute | réalisé | 03C |
-| DX02 / DX09 | JSON du manifeste encombrant | Détail sur demande avec --verbose | Haute | réalisé | 03C |
+| DX01 | Chemin du CLI long et fonction Bash temporaire perdue entre terminaux | Commande locale ai-kit | Haute | réalisé | 03C |
+| DX02 / DX09 | Dry-run verbeux, notamment le JSON du manifeste | Synthèse par défaut, détail avec --verbose et avertissements de sécurité visibles | Haute | réalisé | 03C |
 | DX03 | Choix de méthode peu visible | Onboarding court | Moyenne | planifié | 06A |
 | DX04 | Doute sur le répertoire de lancement | Indiquer la prochaine action et la commande si l’hôte est connu | Haute | réalisé | 03C |
 | DX05 | Distribution expérimentale préparée à la main | Simplifier l’essai d’une méthode | Moyenne | à étudier | — |
@@ -58,15 +81,20 @@ La priorité décrit l’ordre de travail proposé. Un tiret dans la colonne lot
 | CTX14 | Quota fournisseur peu visible | Examiner les données exposées | Moyenne | à étudier | — |
 | CTX15 | Reprise après interruption difficile | Résumé compact de la tâche | Moyenne | à étudier | — |
 | CTX16 | Coût d’une démarche formelle sur petite tâche | Adapter sa profondeur | Moyenne | à étudier | — |
-| CTX17 | Changement de modèle en cours de tâche | Faciliter la continuité de session | Moyenne | à étudier | — |
+| CTX17 | Changement de modèle en cours de tâche | Reprise native avec un prompt court, suffisante sur Anna | Moyenne | observé | — |
 | METH01 | Démarche parfois disproportionnée | Évaluer la proportionnalité | Moyenne | à étudier | — |
 | METH02 | Préférence explicite sans méthode | Tester le respect de ce choix | Haute | à étudier | — |
 | METH03 | Brainstorming natif déjà pertinent | Évaluer ses capacités | Moyenne | à étudier | — |
-| METH04 | Valeur ajoutée globale incertaine | Terminer la comparaison fonctionnelle | Haute | à étudier | — |
+| METH04 | Valeur ajoutée globale incertaine | Comparaison Anna terminée, valeur propre des skills à mesurer (METH07) | Haute | clos sur Anna | — |
 | METH05 | Personnalisation intéressante | Examiner les skills de brainstorming existants | Basse | à étudier | — |
 | METH06 | Règles Core et bootstrap potentiellement en tension | Examiner leur cohérence en session | Moyenne | à étudier | — |
 | CORE01 | Substitution SVG sans accord | Demander accord pour un changement substantiel | Haute | réalisé | 03C |
-| CORE02 | Modifications partagées pendant la refonte | Vérifier les effets indirects | Haute | réalisé | 03C |
+| CORE02 | Modifications partagées pendant la refonte | Vérifier les effets indirects des changements globaux (page Passions sur Anna) | Haute | réalisé | 03C |
+| CORE03 | Préférence liée à l’identité du site | Préserver les conventions et l’identité du projet | — | observé | — |
+| METH07 | Activation effective incertaine | Identifier les skills appelés avant de mesurer leur apport | — | à étudier | — |
+| QUAL01 | Défauts visibles dans le navigateur | Encourager les contrôles visuels réels sur plusieurs résolutions | — | observé | — |
+| QUAL02 | Couverture des interactions partielle | Distinguer les interactions exercées dans le navigateur de celles examinées par lecture du code | — | observé | — |
+| QUAL04 | Erreurs de lint préexistantes signalées | Distinguer les erreurs antérieures de celles introduites par la refonte | — | observé | — |
 | SEC01 | Blocage de l’écriture groupe même sur projet privé | Évaluer séparément un assouplissement | Moyenne | à étudier | — |
 | TOOL01 | Échec image et disponibilité variable des outils | Rendre les diagnostics actionnables | Moyenne | à étudier | — |
 
@@ -79,7 +107,7 @@ La priorité décrit l’ordre de travail proposé. Un tiret dans la colonne lot
 | Lot | Recette attendue | État du registre |
 |---|---|---|
 | 05A.1 — POC technique | Cartographie AST et cycle de vie local | Clos avec réserves le 27 novembre 2026. Résultats validés sur React/Vite et Java/Spring Boot. NO-GO définitif pour l’installation native OpenCode en Preview. Skill générique découvert, Core et manifeste intacts. [Bilan et fixtures](REVUE-LOT-05A.1.md) |
-| 05A.1 — Recette comportementale | Vérifier l’activation du skill générique officiel, l’usage du graphe en lecture seule et sa réutilisation en nouvelle session. Comparer les mêmes tâches avec et sans graphe. | Interrompue par HTTP 429 avant la première réponse du témoin Zen. Suivi parallèle non bloquant, comme Anna. Pertinence, lectures, appels d’outils et temps sur tâches abouties, tokens, contexte, cache et quota restant non mesurés. |
+| 05A.1 — Recette comportementale | Vérifier l’activation du skill générique officiel, l’usage du graphe en lecture seule et sa réutilisation en nouvelle session. Comparer les mêmes tâches avec et sans graphe. | Interrompue par HTTP 429 avant la première réponse du témoin Zen. Suivi parallèle non bloquant. Pertinence, lectures, appels d’outils et temps sur tâches abouties, tokens, contexte, cache et quota restant non mesurés. |
 | 05A.2 | Bootstrap et conservation du contexte du projet après retrait | Recette locale sur React/Vite et Spring Boot. Découverte OpenCode vérifiée, contexte personnel conservé au retrait. Validation technique acquise. [Revue 05A.2](REVUE-LOT-05A.2.md) |
 | 05A.2 — Recette comportementale | Sur fixture, observer l’appel au skill, les sources consultées, les questions utiles et la qualité du contexte proposé. Vérifier l’accord avant écriture, la reprise par chemin dans une nouvelle session et la préservation des corrections humaines lors d’une actualisation. | Ouverte. La recette locale a vérifié la découverte du skill. Le comportement du modèle reste à observer. Suivi parallèle non bloquant pour le développement de 06A. |
 
