@@ -91,3 +91,20 @@ Périmètre et résultats détaillés dans la [recette Anna](REGISTRE-RECETTE-MA
 | REC-016 à REC-018 | Chemins relatifs groupés, contenu du nouveau fichier consultable avant accord, refus par défaut |
 
 Les essais en pseudo-terminal vérifient le fonctionnement de ces écrans. Les onze observations attendent la validation visuelle humaine sur Anna. [Extraits et protocole](recette-correctif-c.md)
+
+## Correctif D — contexte projet
+
+**D.1 validé.** Référence pour D.3 sur deux copies anonymisées d’Anna au même état. A contient le Core seul, B ajoute le contexte anonymisé de 4 001 octets. Quatre sessions indépendantes sous OpenCode 2.4.1, agent `plan`, modèle `openai/gpt-6.2-astra`, une exécution par condition.
+
+| Tâche | Variante | Entrée hors cache | Cache lu | Sortie | Total cumulé | Appels modèle / outils | Durée |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Architecture | A | 10 254 | 22 144 | 624 | 33 022 | 4 / 9 | 23,7 s |
+| Architecture | B | 21 985 | 22 016 | 638 | 44 639 | 4 / 7 | 21,2 s |
+| Outils de test | A | 8 905 | 13 952 | 184 | 23 041 | 3 / 5 | 8,8 s |
+| Outils de test | B | 8 956 | 13 952 | 187 | 23 095 | 3 / 5 | 11,5 s |
+
+Les totaux additionnent entrée hors cache, cache lu et sortie sur la tâche. Raisonnement déclaré et écriture de cache à zéro. Les deux variantes ont identifié les quatre routes et distingué ESLint des tests applicatifs. Pour l’architecture, B a listé le dossier de documentation et demandé neuf fichiers sources en une commande. Pour les tests, B a trouvé une ligne du contexte par recherche. Ces résultats ne démontrent pas de gain causal. En D.3, comparer aussi l’exactitude et le volume des lectures.
+
+**D.2 validé, recette de création clôturée sur le pilote.** Le skill privilégie les points d’entrée vérifiés, les rubriques facultatives et les renvois aux sources évolutives (REC-028, 034 à 037). Après création, il propose un lien dans le README existant avec accord distinct (REC-030, 040). La découverte sur un projet plus complexe reste ouverte (REC-042).
+
+Recette locale sur deux copies anonymisées d’Anna. La création a produit 515 octets et sept lignes, contre 4 276 octets pour le contexte d’origine. L’actualisation du contexte antérieur anonymisé a conservé à l’identique une contribution ajoutée pour la recette. Les étapes de proposition, refus du lien et acceptation séparée ont été exercées avec des accords simulés. Les empreintes du Core et le diagnostic sont restés intacts sur les deux copies. Cette recette porte sur l’application locale des instructions. La recette OpenCode a ensuite confirmé sur une copie isolée l’attente de l’accord humain, l’écriture exacte du texte approuvé et la proposition distincte du lien README. Réserve REC-035 : le modèle recopie encore trois versions du manifeste. D.3 reste en attente. [Recette de création et contrôles](REGISTRE-RECETTE-MANUELLE.md#d2--recette-opencode-sur-copie-anonymisée)

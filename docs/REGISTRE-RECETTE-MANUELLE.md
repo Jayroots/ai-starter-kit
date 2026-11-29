@@ -177,3 +177,17 @@ Essais pilotés en pseudo-terminal sur cibles temporaires. Clack a permis de coc
 Sous Node 22.20.0, `npm run check` a validé TypeScript et 100 tests (99 existants et un test de consultation du contenu suivie d’un refus). Une session Clack en couleur a également exercé la correction des cases précochées, le réaffichage de la synthèse et Ctrl+C.
 
 Dernière itération visuelle de C. Sur fixture React/Vite en pseudo-terminal, Entrée depuis la synthèse ouvre l’aperçu et Entrée à la confirmation refuse l’écriture dans les deux modes. Après `oui`, le lancement présélectionné a transmis le prompt de validation du contexte à un substitut local d’OpenCode. Les contrôles couvrent Clack en couleur, Clack sous `NO_COLOR=1` et le menu numéroté sous `TERM=dumb`. Les extraits du carnet correspondent à cette itération. L’appréciation sur terminal clair et sombre reste ouverte.
+
+## D.2 — recette OpenCode sur copie anonymisée
+
+Le 29 novembre 2026, la préparation `ai-kit bootstrap` et la session OpenCode 2.4.1 en mode `--standalone run` ont utilisé la même copie dédiée. Le répertoire enregistré par OpenCode correspond à sa racine Git. Les journaux et l’aperçu étaient hors du projet. Le modèle était `openai/gpt-6.2-astra`, comme en D.1.
+
+| Étape | Observation vérifiée |
+|---|---|
+| Proposition | Appel réussi du skill `project-bootstrap`. Inventaire et empreintes des fichiers de travail identiques après présentation du texte et demande d’accord. |
+| Accord humain sur le contexte | Accord relayé dans la même session. Unique ajout dans la copie, `docs/ai-project-context.md` correspond octet pour octet à l’aperçu approuvé. |
+| Découverte | Après la création, OpenCode a présenté spontanément un diff ajoutant un lien relatif dans le README existant et demandé un second accord. Le README est resté intact. |
+| Qualité | 930 octets contre 4 276 dans le contexte initial d’Anna. Entrée HTML, montage React, composants communs et routeur vérifiés dans les sources. Aucune donnée personnelle relevée. Le texte recopie trois versions déclarées dans `package.json` malgré le renvoi au manifeste. |
+| Core | Empreintes de `AGENTS.md` et du manifeste inchangées. Le diagnostic final indique un Core intact. |
+
+L’implémentation D.2 est validée et sa recette de création est clôturée sur ce pilote. L’actualisation avec préservation d’une correction humaine relève de la recette locale précédente. La taille documentaire ne mesure pas le coût d’une tâche. D.3 reste en attente.
