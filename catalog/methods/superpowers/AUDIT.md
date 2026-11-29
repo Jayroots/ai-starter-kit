@@ -40,6 +40,8 @@ Outre les cinq fichiers, retenir dans le pack source `pack.json`, `activation.md
 
 ## Textes candidats
 
+Les cinq adaptations françaises ci-dessous sont accompagnées de la [notice MIT originale de Superpowers](LICENSE), © 2025 Jesse Vincent.
+
 Chaque bloc représente le contenu complet d’un fichier en UTF-8 avec fins de ligne LF et saut de ligne final.
 
 ### ask-sp-brainstorming

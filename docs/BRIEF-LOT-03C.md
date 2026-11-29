@@ -3,7 +3,6 @@
 
 ### 1. Contexte
 
-Repository : https://github.com/Jayroots/ai-starter-kit
 
 Dernier commit distant connu : `7ec9d2ffac2815633162fb1fa5e6162958fc8043`.
 
@@ -44,7 +43,7 @@ Ces parties peuvent être livrées indépendamment si la seconde présente une d
 
 #### 4.1. Créer docs/REGISTRE-RECETTE-MANUELLE.md
 
-Consolider les observations issues des essais sur Anna.
+Consolider les observations issues des essais sur le projet pilote.
 
 Le document doit contenir :
 
@@ -73,11 +72,11 @@ Statuts simples : à étudier, planifié, réalisé, reporté, écarté.
 
 Distinguer les observations, les hypothèses et les décisions validées.
 
-Ne pas présenter les statistiques arrondies d'Anna comme un benchmark scientifique.
+Ne pas présenter les statistiques arrondies du projet pilote comme un benchmark scientifique.
 
 Ne pas attribuer l'épuisement du quota à Superpowers seul.
 
-La recette Superpowers sur Anna reste inachevée.
+La recette Superpowers sur le projet pilote reste inachevée.
 
 Les rapports existants demeurent les sources de référence pour les qualifications précédentes. Ne pas recopier intégralement leur contenu.
 
@@ -208,7 +207,7 @@ Ne pas lancer automatiquement l'assistant.
 
 ### 6. Investigation des permissions Linux 775
 
-Reproduire le blocage rencontré sur Anna avec une cible de recette temporaire.
+Reproduire le blocage rencontré sur le projet pilote avec une cible de recette temporaire.
 
 Identifier :
 
@@ -326,7 +325,7 @@ Aucune campagne de sessions IA supplémentaire n'est demandée pour ce lot.
 - Orchestration multi-agents.
 - Refonte complète du CLI.
 
-Ne pas modifier le projet Anna, ses branches, ses sessions OpenCode ou sa distribution temporaire.
+Ne pas modifier le projet pilote, ses branches, ses sessions OpenCode ou sa distribution temporaire.
 
 ### 11. Livrable final attendu
 

@@ -1,8 +1,8 @@
-# Brief Codex — Lot 01 : Core minimal local
+# Brief — Lot 01 : Core minimal local
 
 ## Mission
 
-Créer le premier incrément logiciel du nouveau dépôt, sans reprendre le code de l'ancien par défaut. Lire `AGENTS.md`, le cahier des charges et la roadmap. Le présent document est la seule autorisation d'implémentation. Le projet historique est `https://github.com/Jayroots/ai-starter-kit-old` (lecture seule si accessible). Il contient des idées utiles : séparation plan/application, tests pilotes, détection des collisions, retrait conservateur. Ne pas reproduire toute son architecture.
+Créer le premier incrément logiciel du nouveau dépôt, sans reprendre le code de l'ancien par défaut. Lire `AGENTS.md`, le cahier des charges et la roadmap. Le présent document est la seule autorisation d'implémentation. Le dépôt historique, consultable en lecture seule, contient des idées utiles : séparation plan/application, tests pilotes, détection des collisions, retrait conservateur. Ne pas reproduire toute son architecture.
 
 ## 1. Objectif et périmètre
 

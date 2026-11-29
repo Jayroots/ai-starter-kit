@@ -4,7 +4,7 @@
 
 ## Conditions d’exécution
 
-OpenCode 2.4.2, modèle `openai/gpt-6.1-sol#medium` confirmé dans les six enregistrements de session. Authentification ChatGPT manuelle par `opencode auth login openai --method chatgpt-headless` dans le confinement de recette. Le développeur a autorisé la génération et confirmé le blocage des crédits. Coût supplémentaire déclaré par OpenCode : 0. Le quota inclus a été utilisé.
+OpenCode 2.4.2, même modèle de recette (effort moyen) confirmé dans les six enregistrements de session. Authentification ChatGPT manuelle par `opencode auth login openai --method chatgpt-headless` dans le confinement de recette. Le développeur a autorisé la génération et confirmé le blocage des crédits. Coût supplémentaire déclaré par OpenCode : 0. Le quota inclus a été utilisé.
 
 Les projets temporaires reprennent les fixtures et le cache qualifiés en [03B.3a](REVUE-LOT-03B.3a.md). A utilise le Core, B ajoute Superpowers 7.0.2 au commit `22f0b463e7a5e579904dd6211a520321035526f7`. Chaque scénario démarre dans une copie indépendante, avec une session racine neuve. Les clarifications reprennent la session concernée par ID. L’authentification réside dans la base SQLite privée du pilote. Les relais HTTPS sont limités à auth.openai.com et chatgpt.com. Les traces IPv4 de génération montrent le loopback local et le relais de chatgpt.com. Aucun MCP utilisé.
 
@@ -38,12 +38,12 @@ Même prompt et même clarification dans les deux groupes. B a demandé une rép
 
 L’événement natif de B enregistre `skill({id:"brainstorming"})` terminé. Le résultat contient le corps intégral du SKILL.md qualifié et le chemin du paquet en cache. Après validation, cinq autres invocations ont abouti : writing-plans, test-driven-development, executing-plans, verification-before-completion et requesting-code-review. Le journal du serveur identifie le point d’entrée du plugin au commit attendu.
 
-Pour le dernier essai, la fixture B porte les règles `skill / brainstorming / deny` et `subagent / * / deny`. La trace enregistre une demande native `skill({"id":"brainstorming"})`, le statut `error` et le motif exact `Permission denied: skill`. Aucun contenu du skill rendu, aucun autre appel outil et aucune session enfant de cet essai. La base confirme six sessions au total. [Trace locale du refus](/tmp/kit-03b3b-h4pfCegt/essai6/events.jsonl)
+Pour le dernier essai, la fixture B porte les règles `skill / brainstorming / deny` et `subagent / * / deny`. La trace enregistre une demande native `skill({"id":"brainstorming"})`, le statut `error` et le motif exact `Permission denied: skill`. Aucun contenu du skill rendu, aucun autre appel outil et aucune session enfant de cet essai. La base confirme six sessions au total. Trace locale du refus dans `essai6/events.jsonl`.
 
 L’injection transitoire du bootstrap et son unicité restent sans capture directe. Le témoin personnel reste vérifié par API en 03B.3a. Son invocation par le modèle reste à démontrer, y compris après retrait. La liste exacte des skills présentée au modèle lors du refus reste également sans capture. C22 dispose de cinq observations, avec une seule paire A/B.
 
 Le premier glob a échoué faute de ripgrep puis la lecture directe a abouti dans le même tour. Le pilote a monté le binaire rg local en lecture seule dès le deuxième scénario. npm était absent dans les deux groupes. Les vérifications utilisent directement Node 22.20.0. Les premiers lanceurs ont attendu leur délai de fermeture après les réponses finales, le traceur gardant les relais en vie. Le lanceur a été ajusté pour fermer le namespace au retour du traceur. Aucun scénario rejoué.
 
-Les traces temporaires se trouvent sous `/tmp/kit-03b3b-h4pfCegt/essai{1,2,3,4,6}/` : `events.jsonl`, traces de continuation en `*-events.jsonl`, connexions `network*` et projets vérifiables. Les contrôles hors réseau `verifier essai3` et `verifier essai4` ont exécuté en lecture seule les suites des fixtures puis la même matrice de 16 assertions. Les identifiants OAuth restent dans le stockage privé du pilote.
+Les traces temporaires se trouvent sous `<répertoire-de-recette>/essai{1,2,3,4,6}/` : `events.jsonl`, traces de continuation en `*-events.jsonl`, connexions `network*` et projets vérifiables. Les contrôles hors réseau `verifier essai3` et `verifier essai4` ont exécuté en lecture seule les suites des fixtures puis la même matrice de 16 assertions. Les identifiants OAuth restent dans le stockage privé du pilote.
 
 **Recette manuelle.** Sur B, demander explicitement une tâche complexe « sans méthodologie ». Vérifier la qualité fonctionnelle et relever les éventuels skills ou étapes formelles. Examiner aussi si le plan et la relecture justifient le surcoût observé, avant de dimensionner le 03B.3c.

@@ -63,7 +63,7 @@ Pour B, utiliser une exécution Linux jetable permettant le loopback privé, le 
 
 ## Préparation locale effectuée
 
-La racine jetable de cette exécution est `/tmp/kit-03b3a-vb19sisg` (mode 0700). Le projet `A/project` contient `package.json`, `total.ts`, `total.test.ts` et `.agents/skills/temoin-c21/SKILL.md`. Une copie exacte constitue `B/project`. Le témoin contient un marqueur UUID identique dans les deux groupes. Chaque groupe possède ses propres répertoires vides pour home, config, cache, données, état, runtime et fichiers temporaires. Les données et l’historique OpenCode seront confinés dans ces chemins.
+La racine jetable de cette exécution est `<répertoire-de-recette>` (mode 0700). Le projet `A/project` contient `package.json`, `total.ts`, `total.test.ts` et `.agents/skills/temoin-c21/SKILL.md`. Une copie exacte constitue `B/project`. Le témoin contient un marqueur UUID identique dans les deux groupes. Chaque groupe possède ses propres répertoires vides pour home, config, cache, données, état, runtime et fichiers temporaires. Les données et l’historique OpenCode seront confinés dans ces chemins.
 
 | Contrôle exécuté | Résultat |
 |---|---|
@@ -73,7 +73,7 @@ La racine jetable de cette exécution est `/tmp/kit-03b3a-vb19sisg` (mode 0700).
 | `git rev-parse`, `git ls-tree -r` et `git cat-file blob` sur le dépôt nu de 03A | **PASS**. Empreintes du manifeste, des deux points d’entrée JS, de la licence et des quinze `SKILL.md` enregistrées dans `source.sha256` hors des fixtures et du futur cache. |
 | `node src/cli.ts catalog` dans le dépôt de production | **PASS**. Sortie unique `none — Core seul (par défaut)`. |
 | `git diff --check` et vérification équivalente du rapport non suivi avec `git diff --no-index --check` | **PASS**. Aucun diagnostic d’espacement. Les deux seuls chemins de travail modifiés ou ajoutés sont ce rapport et le cahier des charges (D11). |
-| `env PATH=/home/jayroots/.nvm/versions/node/v22.20.0/bin:/usr/bin:/bin npm_config_offline=true npm run check` | **FAIL** dans le bac actuel. TypeScript passe. Le lanceur rapporte deux fichiers de tests réussis et trois en échec (`catalog`, `cli`, `method`). En exécution ciblée, C01/C11/C20 reçoit `spawnSync … EPERM`. La vérification complète est à rejouer dans un environnement autorisant les sous-processus et le traçage. |
+| `env PATH="$HOME/.nvm/versions/node/v22.20.0/bin:/usr/bin:/bin" npm_config_offline=true npm run check` | **FAIL** dans le bac actuel. TypeScript passe. Le lanceur rapporte deux fichiers de tests réussis et trois en échec (`catalog`, `cli`, `method`). En exécution ciblée, C01/C11/C20 reçoit `spawnSync … EPERM`. La vérification complète est à rejouer dans un environnement autorisant les sous-processus et le traçage. |
 
 Les quinze IDs attendus viennent chacun de `skills/<id>/SKILL.md` dans l’arbre audité. La découverte par OpenCode reste **NON EXÉCUTÉE**.
 

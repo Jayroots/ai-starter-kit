@@ -1,6 +1,6 @@
-# Recette V1 Preview — Anna
+# Recette V1 Preview — Projet pilote
 
-Date : 28 novembre 2026. Starter Kit : `06f8158` (main, origin/main). Anna : `4ce8a03` (main initialement), branche de développement `test/ai-starter-kit`. OpenCode 2.4.1, MiMo-V2.6-Flash Free, Node 22.20.0 pour le CLI. Source : échanges et sorties terminal de la recette, sans inspection indépendante du dépôt.
+Date : 28 novembre 2026. Starter Kit : `06f8158` (main, origin/main). Projet pilote : `4ce8a03` (main initialement), branche de développement `test/ai-starter-kit`. OpenCode 2.4.1, MiMo-V2.6-Flash Free, Node 22.20.0 pour le CLI. Source : échanges et sorties terminal de la recette, sans inspection indépendante du dépôt.
 
 ## Objectif
 Tester le parcours réel d'un développeur sur un projet React existant, sans ajouter de fonctionnalités au kit. Vérifier installation, guidage, contexte, évolution réelle et réversibilité. Ne pas confondre fonctionnement et gain de productivité.
@@ -9,7 +9,7 @@ Tester le parcours réel d'un développeur sur un projet React existant, sans aj
 
 | Étape | Résultat et preuves | Statut |
 |---|---|---|
-| 1. Lancement | Fonction Bash `kit` pointait vers `/tmp/kit-anna-nau7xjbq/src/cli.ts`. Node courant 20.19.5 : ERR_UNKNOWN_FILE_EXTENSION. Redéfinition vers le clone réel et Node 22.20.0. `kit toolbox` affiche l'aide ; `kit toolbox --target .` fonctionne. | Validé avec contournements |
+| 1. Lancement | Fonction Bash `kit` pointait vers `<clone-temporaire>/src/cli.ts`. Node courant 20.19.5 : ERR_UNKNOWN_FILE_EXTENSION. Redéfinition vers le clone réel et Node 22.20.0. `kit toolbox` affiche l'aide ; `kit toolbox --target .` fonctionne. | Validé avec contournements |
 | 2. Détection | Projet existant ; Node.js via package.json, React ^18.2.0, Vite ^5.2.0, JavaScript via src/main.jsx ; quatre choix précochés. | Validé |
 | 3. Personnalisation | Intermédiaire, comprendre l'existant et développer, me laisser guider, OpenCode, personnel. Core seul recommandé, bootstrap facultatif ; développement non couvert par ressource dédiée. Superpowers non proposé dans cette distribution. | Validé techniquement |
 | 4. Application | Aperçu exact d'AGENTS.md et manifeste, confirmation `oui` (refus par défaut). Git : uniquement `.ai-starter-kit/` et `AGENTS.md` non suivis. Doctor : AGENTS.md intact, méthode none. | Validé |
@@ -29,4 +29,4 @@ Fichiers modifiés : src/components/globals/NavBar.jsx, src/components/navigatio
 
 ## Conclusion et limites
 
-Architecture légère et séparation contexte/propriété prometteuses. La découverte native du skill nécessite un correctif de lancement ; la lecture du contexte est démontrée sur Anna uniquement. Installation persistante, UX et documentation insuffisantes pour diffusion autonome. Pas de preuve de réduction de tokens, de temps ou d'amélioration causale de qualité. Le quota est une contrainte externe. Pas de recette projet neuf à ce stade. Aucun changement du kit ni commit effectué pendant cette capitalisation. Voir backlog pour les 52 observations. Avant diffusion : correctifs, recette projet neuf, non-régression Anna et validation des limites restantes.
+Architecture légère et séparation contexte/propriété prometteuses. La découverte native du skill nécessite un correctif de lancement ; la lecture du contexte est démontrée sur le projet pilote uniquement. Installation persistante, UX et documentation insuffisantes pour diffusion autonome. Pas de preuve de réduction de tokens, de temps ou d'amélioration causale de qualité. Le quota est une contrainte externe. Pas de recette projet neuf à ce stade. Aucun changement du kit ni commit effectué pendant cette capitalisation. Voir backlog pour les 52 observations. Avant diffusion : correctifs, recette projet neuf, non-régression du projet pilote et validation des limites restantes.

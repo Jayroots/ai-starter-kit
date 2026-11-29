@@ -27,14 +27,14 @@ Aucun refactoring du Core prévu.
 - OpenCode v2.4.2.
 - Superpowers v7.0.2, commit `22f0b463e7a5e579904dd6211a520321035526f7`.
 - Fournisseur OpenAI via abonnement ChatGPT.
-- Modèle cible : GPT-6.1 Sol, effort Medium, sous réserve de disponibilité.
+- Modèle cible : modèle de recette, effort moyen, sous réserve de disponibilité.
 - Même modèle et mêmes paramètres pour les comparaisons.
 - Budget financier supplémentaire : 0 €.
 - Six sessions de test maximum.
 - Aucun MCP, aucune donnée client.
 - Catalogue de production inchangé : `none`.
 
-Le fournisseur reste une configuration de l'assistant hôte, indépendante du Starter Kit. Préserver la future compatibilité avec le modèle souverain de l'entreprise.
+Le fournisseur reste une configuration de l'assistant hôte, indépendante du Starter Kit.
 
 ## 3. Authentification
 
@@ -50,7 +50,7 @@ Identifier les commandes exactes et les destinations réseau nécessaires à l'a
 
 Adapter uniquement le périmètre réseau du pilote.
 
-Ne pas récupérer les identifiants de Codex ou du poste, ne pas lire les secrets d'une autre session, ne pas demander de clé API.
+Ne pas récupérer les identifiants du poste, ne pas lire les secrets d'une autre session, ne pas demander de clé API.
 
 Fournir au développeur les commandes nécessaires pour se connecter depuis un terminal utilisant l'environnement isolé de recette.
 

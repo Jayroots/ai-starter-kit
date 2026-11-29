@@ -6,8 +6,8 @@
 |---|---|
 | [Cahier des charges](CAHIER-DES-CHARGES.md) | Conservation de D01 à D11 et ajout de D12 à D21. L’ancienne mention « propriété du projet à clarifier » et l’exemple sous `.ai-starter-kit/instructions/` sont remplacés conformément à D17. Le projet conserve son document de contexte au retrait. |
 | [Roadmap](ROADMAP.md) | L’ancien 05A se déroule en deux temps, qualification puis bootstrap. Le questionnaire passe de l’ancien 06 au 06A immédiatement après le bootstrap. Le second assistant relève de 06B. La Preview précède les enrichissements de la V1 complète. Le premier essai AST avance de 05C à 05A.1. |
-| [README](../README.md) | Le parcours utilisable avec le Core seul est distingué des jalons Preview. Le statut de Superpowers tient compte du pilote OpenCode et de la recette Anna interrompue. |
-| [Registre de recette](REGISTRE-RECETTE-MANUELLE.md) | Historique Anna conservé. Deux entrées en attente permettront de référencer les recettes Graphify et bootstrap après exécution. |
+| [README](../README.md) | Le parcours utilisable avec le Core seul est distingué des jalons Preview. Le statut de Superpowers tient compte du pilote OpenCode et de la recette du projet pilote interrompue. |
+| [Registre de recette](REGISTRE-RECETTE-MANUELLE.md) | Historique du projet pilote conservé. Deux entrées en attente permettront de référencer les recettes Graphify et bootstrap après exécution. |
 
 ## Bilan final du lot 05A.1
 
@@ -16,7 +16,7 @@
 | Mécanisme | Décision pour la Preview |
 |---|---|
 | Installation native spécifique à OpenCode | **NO-GO définitif.** La version testée ajoute un hook automatique et modifie le fichier AGENTS.md géré par le Core. |
-| Skill générique officiel en portée projet | Installation et retrait vérifiés, découverte par OpenCode observée, empreintes d’AGENTS.md et du manifeste préservées. La qualification en session modèle se poursuit en parallèle, comme la recette Anna. Elle ne bloque ni le bootstrap ni la Preview. |
+| Skill générique officiel en portée projet | Installation et retrait vérifiés, découverte par OpenCode observée, empreintes d’AGENTS.md et du manifeste préservées. La qualification en session modèle se poursuit en parallèle, comme la recette du projet pilote. Elle ne bloque ni le bootstrap ni la Preview. |
 
 **Réserve expérimentale.** Zen a interrompu le premier témoin avec HTTP 429 avant toute réponse ou utilisation d’outil. La pertinence des réponses, les fichiers lus et les appels d’outils sur des tâches abouties, le temps de réponse, les tokens d’entrée et de sortie, le contexte, le cache et le quota restant n’ont pas pu être mesurés. L’activation du skill, le respect du mode de consultation et la réutilisation du graphe en nouvelle session modèle restent à vérifier.
 
@@ -61,14 +61,14 @@ Les [sources fictives](../tests/fixtures/graphify-05a1/sources.json) fixent les 
 
 **Essai du 27 novembre 2026.** OpenCode 2.4.1, même modèle prévu pour chaque session : `opencode/deepseek-v4.1-flash-free`, référencé au tarif gratuit. A et B reprenaient exactement les onze fichiers fictifs React et Spring. B ajoutait le skill générique 0.9.121 et un graphe AST préconstruit de 42 nœuds et 60 relations. Le corps du skill installé est identique octet pour octet à celui du wheel. [Modèles et tarifs OpenCode](https://opencode.ai/docs/console/models/)
 
-Chaque session disposait d’un home vierge distinct. Bubblewrap présentait la fixture en lecture seule sous `/project`, les outils et bibliothèques, sans monter le dépôt du kit, Anna, un projet client ou le home personnel. Aucun AGENTS.md, manifeste du Core, MCP ou plugin sur les cibles modèle. Les permissions de recette autorisaient la lecture, la recherche locale, le skill graphify et les commandes de consultation `query`, `explain`, `path`. Le contrôle du vrai Core a eu lieu sur une troisième cible hors de ces montages.
+Chaque session disposait d’un home vierge distinct. Bubblewrap présentait la fixture en lecture seule sous `/project`, les outils et bibliothèques, sans monter le dépôt du kit, le projet pilote, un projet client ou le home personnel. Aucun AGENTS.md, manifeste du Core, MCP ou plugin sur les cibles modèle. Les permissions de recette autorisaient la lecture, la recherche locale, le skill graphify et les commandes de consultation `query`, `explain`, `path`. Le contrôle du vrai Core a eu lieu sur une troisième cible hors de ces montages.
 
 | Tâche prévue, même consigne dans A et B | A — sources seules | B — skill et graphe |
 |---|---|---|
 | React : identifier l’URL du catalogue et la chaîne de fichiers et fonctions depuis le démarrage | **Interrompue.** Session créée, un événement de début d’étape, puis HTTP 429 `provider.free-limit`. | Non lancée après la réponse de quota. |
 | Spring : identifier l’URL, les classes et méthodes appelées et le mécanisme d’injection | Non lancée. | Non lancée. Cette nouvelle session devait réutiliser le même graphe. |
 
-Commande du témoin : `opencode run --standalone --format json --model opencode/deepseek-v4.1-flash-free "<consigne>"`. Chaque consigne demandait de citer les sources et, si disponible, d’activer explicitement le skill puis de consulter uniquement le graphe existant. Le CLI a terminé avec le code 1 en **1,37 s**, délai de refus compris. La trace de la session `ses_de25c839dffeQ6KdCZClgoC6GX` contient zéro réponse et zéro appel d’outil. Aucun fichier source lu par un outil du modèle. Le fournisseur a indiqué `retryAfterMs=33485000` (9 h 18 min 5 s), au-delà des 30 minutes allouées. Aucun relevé de tokens, de cache ou de quota restant. La pertinence des réponses et l’économie de lectures restent inconnues.
+Commande du témoin : `opencode run --standalone --format json --model opencode/deepseek-v4.1-flash-free "<consigne>"`. Chaque consigne demandait de citer les sources et, si disponible, d’activer explicitement le skill puis de consulter uniquement le graphe existant. Le CLI a terminé avec le code 1 en **1,37 s**, délai de refus compris. La trace de la session témoin contient zéro réponse et zéro appel d’outil. Aucun fichier source lu par un outil du modèle. Le fournisseur a indiqué `retryAfterMs=33485000` (9 h 18 min 5 s), au-delà des 30 minutes allouées. Aucun relevé de tokens, de cache ou de quota restant. La pertinence des réponses et l’économie de lectures restent inconnues.
 
 **Comportement du skill.** Sa découverte et son contenu exposé par OpenCode sont établis dans le tableau précédent. Son texte prévoit une extraction sémantique pour certains documents, images ou PDF lors d’une construction complète. Le scénario autorisé limitait le shell aux consultations et interdisait la délégation. Le refus du fournisseur est survenu avant toute invocation. L’activation effective, les éventuelles tentatives d’action incompatible, la non-activation intempestive et la réutilisation dans une seconde session modèle restent à observer.
 
@@ -76,7 +76,7 @@ Commande du témoin : `opencode run --standalone --format json --model opencod
 
 ## Sécurité et périmètre
 
-Les commandes Graphify ont travaillé avec un home temporaire, un environnement vidé des clés fournisseur et des fixtures isolées d’Anna. Une construction React à froid a été répétée sous `strace -f -e trace=network -e inject=connect:error=ENETUNREACH`. Zéro appel système réseau dans la trace, graphe construit. La portée de cette observation est la commande AST et cette fixture. L’installation des paquets a utilisé le réseau. Le HTML produit référence un script sur unpkg.com et n’a pas été ouvert. La consultation du JSON local et du rapport Markdown suffit au POC.
+Les commandes Graphify ont travaillé avec un home temporaire, un environnement vidé des clés fournisseur et des fixtures isolées du projet pilote. Une construction React à froid a été répétée sous `strace -f -e trace=network -e inject=connect:error=ENETUNREACH`. Zéro appel système réseau dans la trace, graphe construit. La portée de cette observation est la commande AST et cette fixture. L’installation des paquets a utilisé le réseau. Le HTML produit référence un script sur unpkg.com et n’a pas été ouvert. La consultation du JSON local et du rapport Markdown suffit au POC.
 
 Un faux secret dans .env, un fichier sous node_modules et un fichier explicitement exclu par .graphifyignore sont absents des graphes testés. Sur React, un lien de fichier vers un témoin JavaScript hors cible n’apparaît pas non plus. Les caches, rapports et graphes peuvent révéler chemins, symboles, appels et dépendances. Garder les sorties du POC hors Git. La politique de partage d’un projet réel et le comportement face à d’autres types de liens restent à qualifier.
 
@@ -107,4 +107,4 @@ graphify explain labelUpdated
 
 Pour reproduire le contrôle OpenCode sur la variante générique, installer en portée projet, interroger le service privé chaud avec `GET /api/skill?location%5Bdirectory%5D=<fixture>`, puis retirer avec la même portée. Les temps de consultation ci-dessus ont été mesurés avant installation des skills.
 
-**Contrôles du kit.** `npm run check` sous Node 22.20.0 a réussi hors confinement sur les cibles temporaires des tests : TypeScript et 73 tests réussis, aucun ignoré. La première tentative confinée avait signalé trois fichiers de tests en échec sans détailler les assertions. La recette Anna / Superpowers conserve son statut interrompu. Le suivi de la recette comportementale Graphify figure dans le [registre de recette](REGISTRE-RECETTE-MANUELLE.md).
+**Contrôles du kit.** `npm run check` sous Node 22.20.0 a réussi hors confinement sur les cibles temporaires des tests : TypeScript et 73 tests réussis, aucun ignoré. La première tentative confinée avait signalé trois fichiers de tests en échec sans détailler les assertions. La recette du projet pilote / Superpowers conserve son statut interrompu. Le suivi de la recette comportementale Graphify figure dans le [registre de recette](REGISTRE-RECETTE-MANUELLE.md).

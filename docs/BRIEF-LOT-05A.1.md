@@ -15,7 +15,7 @@ Dernier état de référence connu :
 - Manifeste v3 avec compatibilité historique.
 - Méthode `none` par défaut en production.
 
-La recette manuelle Anna avec Superpowers reste ouverte, mais ne bloque pas ce lot.
+La recette manuelle du projet pilote avec Superpowers reste ouverte, mais ne bloque pas ce lot.
 
 Lire les instructions du repository, le cahier des charges, la roadmap et les dernières revues avant toute intervention. Vérifier l'état réel de Git et des tests.
 
@@ -81,7 +81,7 @@ Utiliser un environnement Python isolé si nécessaire, après vérification du 
 
 Ne pas modifier les configurations globales ou personnelles du développeur.
 
-Ne pas modifier le projet Anna original, ses branches, ses sessions OpenCode ou la distribution temporaire utilisée pour la recette Superpowers.
+Ne pas modifier le projet pilote original, ses branches, ses sessions OpenCode ou la distribution temporaire utilisée pour la recette Superpowers.
 
 Utiliser une copie isolée du projet ou un projet de test représentatif.
 

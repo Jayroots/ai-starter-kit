@@ -1,18 +1,20 @@
 # Registre de recette manuelle
 
+Les noms du projet pilote, les chemins locaux et certains identifiants de modèles et de sessions ont été anonymisés dans les comptes rendus. Les versions des outils, mesures, incidents et verdicts sont ceux des essais.
+
 ## Correctif A — recette Linux validée le 29 novembre 2026
 
 Le développeur a ouvert un nouveau terminal indépendant avec Node 20.19.5 actif. La commande résout vers `~/.local/bin/ai-kit`. Depuis son projet, il a lancé `ai-kit toolbox` sans changer de version via nvm ni fournir `--target`. L’annulation a laissé le projet intact. Après exécution, `node -v` indiquait toujours 20.19.5. Le développeur confirme également le fonctionnement de `ai-kit doctor` et de `ai-kit --help`.
 
 Lors du test isolé complémentaire, le CLI utilisait Node 22.20.0 et son processus enfant lancé par la commande `node` utilisait 20.19.5. La qualification porte sur Linux. La borne déclarée 22.18.0, macOS et Windows restent non qualifiés.
 
-## Anna — première recette V1 Preview, 28 novembre 2026
+## Projet pilote — première recette V1 Preview, 28 novembre 2026
 
-Sur le kit `06f8158`, la toolbox a appliqué le Core après confirmation. Sous OpenCode 2.4.1, le bootstrap a abouti avec `--standalone` et une nouvelle session a lu le contexte. La recette Memory reste partielle après épuisement du quota. Le développeur confirme le retrait du Core. Les sorties finales de contrôle et une mesure comparable du gain de temps ou de tokens restent à recueillir. [Bilan détaillé](recette-v1-preview-anna.md) · [52 observations et critères de clôture](backlog-correctifs-v1-preview.md)
+Sur le kit `06f8158`, la toolbox a appliqué le Core après confirmation. Sous OpenCode 2.4.1, le bootstrap a abouti avec `--standalone` et une nouvelle session a lu le contexte. La recette Memory reste partielle après épuisement du quota. Le développeur confirme le retrait du Core. Les sorties finales de contrôle et une mesure comparable du gain de temps ou de tokens restent à recueillir. [Bilan détaillé](recette-v1-preview-projet-pilote.md) · [52 observations et critères de clôture](backlog-correctifs-v1-preview.md)
 
-## Anna, 27 et 28 novembre 2026 — recette terminée
+## Projet pilote, 27 et 28 novembre 2026 — recette terminée
 
-Les deux essais partent de `51bd77c` sur le même site React 18 / Vite 5 (React Router, JSX, CSS, Lottie), sous Pop!_OS, Node 22.20.0 via NVM, OpenCode 2.4.1 et DeepSeek V4.1 Flash Free. La demande portait sur une page d’accueil ludique pour un enfant de dix ans. Les constats ci-dessous proviennent de la recette transmise par le développeur.
+Les deux essais partent de `51bd77c` sur le même site React 18 / Vite 5 (React Router, JSX, CSS, Lottie), sous Pop!_OS, Node 22.20.0 via NVM, OpenCode 2.4.1 et DeepSeek V4.1 Flash Free. La demande portait sur une page d’accueil ludique pour un jeune public. Les constats ci-dessous proviennent de la recette transmise par le développeur.
 
 - **Core seul**, branche `test/ai-starter-kit`, refonte `7e67b2e`. Installation et doctor réussis, code React préservé à l’installation. La réponse du modèle corrobore la lecture des instructions. La conception « Les Terres de Minuit » a abouti à une refonte appréciée et compilée. L’assistant a annoncé des contrôles visuels sur trois tailles d’écran. Après une erreur d’identifiants de l’outil image, il a substitué des SVG sans accord explicite. Les effets sur les autres pages, certaines interactions et l’accessibilité restent à vérifier. Des erreurs de lint préexistantes ont été signalées. Arbre propre constaté après retrait du Core.
 - **Core + Superpowers officiel**, branche `test/superpowers`, commit intermédiaire `9fecebe`, distribution expérimentale Superpowers v7.0.2 (`22f0b463e7a5e579904dd6211a520321035526f7`). Le refus initial en 775 a disparu après passage manuel à 755. Installation et doctor réussis. Trois fichiers créés, dont la référence du plugin épinglé dans `opencode.json`. Les quinze skills restent fournis par le plugin. Le modèle signale un préambule Superpowers. L’activation effective des skills reste à confirmer. Davantage de questions de personnalisation ont conduit à une île flottante interactive avec passage secret et compteur de cœurs. Le développeur a relevé davantage de questions ouvertes sans juger le brainstorming plus pertinent. Compilation réussie en 3,11 s. Le quota a interrompu la recette avant les contrôles finaux. Même message avec MiMo V2.6 Flash Free. Après réinitialisation du quota, un prompt court a permis de reprendre avec MiMo dans la même session. Les contrôles sous Chrome headless sur trois résolutions ont conduit à des corrections visuelles. La non-régression visuelle de la page Passions a été vérifiée. Selon l’assistant, le lint est propre sur les fichiers concernés. Les essais réels des interactions et les contrôles d’accessibilité restent partiels.
@@ -41,14 +43,14 @@ L’essai B ajoute environ 400 000 tokens jusqu’à la validation artistique et
 
 Au dernier relevé, OpenCode comptait pour le projet 4 sessions, 17 prompts, 129 étapes et 7,3 millions de tokens, avec 100 % de succès technique des outils. Les totaux par essai sont estimés à partir de compteurs cumulés et arrondis. La consommation facturée peut différer. L’écart total observé (+26 % pour B) ne peut être attribué à Superpowers compte tenu du changement de modèle, des directions artistiques différentes, de l’absence de mesure contrôlée et de l’incertitude sur les skills activés.
 
-Le développeur préfère la refonte A pour son harmonie avec l’identité du site et a perçu son exécution comme plus courte. Sur Anna, le Core seul constitue un socle pertinent. La démarche plus approfondie de B ne garantit pas un résultat préféré. La méthode externe reste optionnelle, la maîtrise du contexte et des tokens prioritaire. La reprise justifie de privilégier les capacités natives de l’assistant. Aucun troisième POC Anna n’est nécessaire à ce stade.
+Le développeur préfère la refonte A pour son harmonie avec l’identité du site et a perçu son exécution comme plus courte. Sur le projet pilote, le Core seul constitue un socle pertinent. La démarche plus approfondie de B ne garantit pas un résultat préféré. La méthode externe reste optionnelle, la maîtrise du contexte et des tokens prioritaire. La reprise justifie de privilégier les capacités natives de l’assistant. Aucun troisième POC sur le projet pilote n’est nécessaire à ce stade.
 
 ### Retrait final du POC B
 
 Le dry-run a identifié `AGENTS.md`, la référence native gérée dans `opencode.json`, `.ai-starter-kit/manifest.json` et le verrou temporaire de retrait. Après désinstallation, le diagnostic a affiché :
 
 ```text
-Cible "/home/jayroots/DEV/anna" — non installé
+Cible "<projet-pilote>" — non installé
 Méthode : none (Core seul).
 Aucune modification.
 ```
@@ -91,15 +93,15 @@ La priorité décrit l’ordre de travail proposé. Un tiret dans la colonne lot
 | CTX14 | Quota fournisseur peu visible | Examiner les données exposées | Moyenne | à étudier | — |
 | CTX15 | Reprise après interruption difficile | Résumé compact de la tâche | Moyenne | à étudier | — |
 | CTX16 | Coût d’une démarche formelle sur petite tâche | Adapter sa profondeur | Moyenne | à étudier | — |
-| CTX17 | Changement de modèle en cours de tâche | Reprise native avec un prompt court, suffisante sur Anna | Moyenne | observé | — |
+| CTX17 | Changement de modèle en cours de tâche | Reprise native avec un prompt court, suffisante sur le projet pilote | Moyenne | observé | — |
 | METH01 | Démarche parfois disproportionnée | Évaluer la proportionnalité | Moyenne | à étudier | — |
 | METH02 | Préférence explicite sans méthode | Tester le respect de ce choix | Haute | à étudier | — |
 | METH03 | Brainstorming natif déjà pertinent | Évaluer ses capacités | Moyenne | à étudier | — |
-| METH04 | Valeur ajoutée globale incertaine | Comparaison Anna terminée, valeur propre des skills à mesurer (METH07) | Haute | clos sur Anna | — |
+| METH04 | Valeur ajoutée globale incertaine | Comparaison sur le projet pilote terminée, valeur propre des skills à mesurer (METH07) | Haute | clos sur le projet pilote | — |
 | METH05 | Personnalisation intéressante | Examiner les skills de brainstorming existants | Basse | à étudier | — |
 | METH06 | Règles Core et bootstrap potentiellement en tension | Examiner leur cohérence en session | Moyenne | à étudier | — |
 | CORE01 | Substitution SVG sans accord | Demander accord pour un changement substantiel | Haute | réalisé | 03C |
-| CORE02 | Modifications partagées pendant la refonte | Vérifier les effets indirects des changements globaux (page Passions sur Anna) | Haute | réalisé | 03C |
+| CORE02 | Modifications partagées pendant la refonte | Vérifier les effets indirects des changements globaux (page Passions sur le projet pilote) | Haute | réalisé | 03C |
 | CORE03 | Préférence liée à l’identité du site | Préserver les conventions et l’identité du projet | — | observé | — |
 | METH07 | Activation effective incertaine | Identifier les skills appelés avant de mesurer leur apport | — | à étudier | — |
 | QUAL01 | Défauts visibles dans le navigateur | Encourager les contrôles visuels réels sur plusieurs résolutions | — | observé | — |
@@ -151,20 +153,20 @@ Recette pilotée sous Linux, Node 22.20.0, pseudo-terminal de 42 colonnes et `NO
 
 Arborescences et ctime des entrées identiques avant et après. La trace système de ces parcours et de deux annulations contient uniquement des notifications de signaux, sans appel réseau. Ctrl+C et Ctrl+D au menu initial ont rendu 0 avec le message d’annulation. Aucune séquence de couleur dans les trois transcriptions. La lisibilité, le confort des corrections et la vitesse perçue attendent une appréciation humaine.
 
-## Correctif B — recette Anna sous Linux
+## Correctif B — recette du projet pilote sous Linux
 
-Le 29 novembre 2026, le développeur confirme le lancement direct d’OpenCode depuis la toolbox dans le projet Anna. Le parcours de recette cible OpenCode 2.4.1.
+Le 29 novembre 2026, le développeur confirme le lancement direct d’OpenCode depuis la toolbox dans le projet pilote. Le parcours de recette cible OpenCode 2.4.1.
 
 | Contrôle manuel | Résultat rapporté |
 |---|---|
 | Service partagé actif puis inactif | Le lancement automatique fonctionne dans les deux cas. |
 | Skill du bootstrap | OpenCode découvre et appelle effectivement `project-bootstrap`. Le skill reste isolé entre les sessions. |
 | Écriture du contexte | Le développeur valide la proposition avant l’écriture. |
-| Runtime du projet | Anna conserve Node 20. |
+| Runtime du projet | Le projet pilote conserve Node 20. |
 
 **Prérequis de lancement.** Dans le shell du projet, `command -v opencode` doit trouver l’exécutable. Sur le poste de recette, le développeur a rendu son installation NVM accessible par un lien symbolique dans `~/.local/bin`. Cet ajustement est local au poste et le Starter Kit conserve le PATH du projet.
 
-La qualification porte sur le parcours Anna sous Linux. Les autres plateformes et versions d’OpenCode, dont 2.4.2 pour ce parcours, restent à qualifier. Le cas d’un skill indisponible pendant une session modèle reste ouvert (REC-027).
+La qualification porte sur le parcours du projet pilote sous Linux. Les autres plateformes et versions d’OpenCode, dont 2.4.2 pour ce parcours, restent à qualifier. Le cas d’un skill indisponible pendant une session modèle reste ouvert (REC-027).
 
 Vérification automatisée du correctif B sous Linux et Node 22.20.0 : `npm run check` réussi, TypeScript et 99 tests sur 99 (référence A de 98). Un exécutable de test compare les arguments, le répertoire et l’environnement des deux parcours et exerce les sorties 42, 126, 127 et 143.
 
@@ -172,7 +174,7 @@ Vérification automatisée du correctif B sous Linux et Node 22.20.0 : `npm run 
 
 Essais pilotés en pseudo-terminal sur cibles temporaires. Clack a permis de cocher un besoin, consulter le détail du nouveau fichier et confirmer son installation. Ctrl+C a annulé une autre session. En mode numéroté, la modification de deux besoins puis le refus de l’installation ont préservé la cible. Les rendus sans couleurs ont été contrôlés dans les deux modes.
 
-**Recette humaine sur Anna en attente.** Consigner ici le terminal, le thème, la largeur, les observations REC acceptées et les éventuelles reprises. [Exemples de rendu et instructions](recette-correctif-c.md)
+**Recette humaine sur le projet pilote en attente.** Consigner ici le terminal, le thème, la largeur, les observations REC acceptées et les éventuelles reprises. [Exemples de rendu et instructions](recette-correctif-c.md)
 
 Sous Node 22.20.0, `npm run check` a validé TypeScript et 100 tests (99 existants et un test de consultation du contenu suivie d’un refus). Une session Clack en couleur a également exercé la correction des cases précochées, le réaffichage de la synthèse et Ctrl+C.
 
@@ -180,23 +182,23 @@ Dernière itération visuelle de C. Sur fixture React/Vite en pseudo-terminal, E
 
 ## D.2 — recette OpenCode sur copie anonymisée
 
-Le 29 novembre 2026, la préparation `ai-kit bootstrap` et la session OpenCode 2.4.1 en mode `--standalone run` ont utilisé la même copie dédiée. Le répertoire enregistré par OpenCode correspond à sa racine Git. Les journaux et l’aperçu étaient hors du projet. Le modèle était `openai/gpt-6.2-astra`, comme en D.1.
+Le 29 novembre 2026, la préparation `ai-kit bootstrap` et la session OpenCode 2.4.1 en mode `--standalone run` ont utilisé la même copie dédiée. Le répertoire enregistré par OpenCode correspond à sa racine Git. Les journaux et l’aperçu étaient hors du projet. Le modèle était le même qu’en D.1.
 
 | Étape | Observation vérifiée |
 |---|---|
 | Proposition | Appel réussi du skill `project-bootstrap`. Inventaire et empreintes des fichiers de travail identiques après présentation du texte et demande d’accord. |
 | Accord humain sur le contexte | Accord relayé dans la même session. Unique ajout dans la copie, `docs/ai-project-context.md` correspond octet pour octet à l’aperçu approuvé. |
 | Découverte | Après la création, OpenCode a présenté spontanément un diff ajoutant un lien relatif dans le README existant et demandé un second accord. Le README est resté intact. |
-| Qualité | 930 octets contre 4 276 dans le contexte initial d’Anna. Entrée HTML, montage React, composants communs et routeur vérifiés dans les sources. Aucune donnée personnelle relevée. Le texte recopie trois versions déclarées dans `package.json` malgré le renvoi au manifeste. |
+| Qualité | 930 octets contre 4 276 dans le contexte initial du projet pilote. Entrée HTML, montage React, composants communs et routeur vérifiés dans les sources. Aucune donnée personnelle relevée. Le texte recopie trois versions déclarées dans `package.json` malgré le renvoi au manifeste. |
 | Core | Empreintes de `AGENTS.md` et du manifeste inchangées. Le diagnostic final indique un Core intact. |
 
 L’implémentation D.2 est validée et sa recette de création est clôturée sur ce pilote. L’actualisation avec préservation d’une correction humaine relève de la recette locale précédente. La taille documentaire ne mesure pas le coût d’une tâche.
 
-## D.3 — comparaison A/B/C sur Anna
+## D.3 — comparaison A/B/C sur le projet pilote
 
-Le 29 novembre 2026, les quatre sessions A/B de D.1 ont été réutilisées. C reprend la même copie anonymisée, avec le contexte de 930 octets réellement produit en D.2 et le lien proposé dans le README. B contient l’ancien contexte anonymisé de 4 001 octets. La comparaison des arbres de travail B/C retrouve uniquement ces deux fichiers différents. Les fichiers du projet Anna correspondent au relevé D.1.
+Le 29 novembre 2026, les quatre sessions A/B de D.1 ont été réutilisées. C reprend la même copie anonymisée, avec le contexte de 930 octets réellement produit en D.2 et le lien proposé dans le README. B contient l’ancien contexte anonymisé de 4 001 octets. La comparaison des arbres de travail B/C retrouve uniquement ces deux fichiers différents. Les fichiers du projet pilote correspondent au relevé D.1.
 
-Deux lancements directs depuis la racine dédiée de C, journaux hors projet, sans configuration temporaire de bootstrap. Les traces natives confirment six sessions distinctes réussies, un prompt par session, le répertoire de la variante, OpenCode 2.4.1, l’agent `plan` et le modèle `openai/gpt-6.2-astra` (variante par défaut). Les prompts étaient « Explique-moi l'architecture de ce projet. » et « Quels outils de test sont actuellement utilisés ? ».
+Deux lancements directs depuis la racine dédiée de C, journaux hors projet, sans configuration temporaire de bootstrap. Les traces natives confirment six sessions distinctes réussies, un prompt par session, le répertoire de la variante, OpenCode 2.4.1, l’agent `plan` et le modèle de recette (variante par défaut). Les prompts étaient « Explique-moi l'architecture de ce projet. » et « Quels outils de test sont actuellement utilisés ? ».
 
 | Tâche | Variante | Entrée hors cache | Cache lu | Sortie | Total cumulé | Appels modèle / outils | Sorties outils (octets) | Durée |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -217,7 +219,7 @@ Verdict : clôture de D proposée sur le pilote, en attente de revue humaine. E 
 
 ## E.1 — qualification des méthodes et REC-027
 
-Le 29 novembre 2026, le développeur confirme la validation de A à D sur Anna. E.1 a utilisé deux projets temporaires sous Linux x86_64. Le projet de calcul contient une fonction TypeScript et deux tests. Le témoin REC-027 contient uniquement le Core. Les journaux sont hors des projets.
+Le 29 novembre 2026, le développeur confirme la validation de A à D sur le projet pilote. E.1 a utilisé deux projets temporaires sous Linux x86_64. Le projet de calcul contient une fonction TypeScript et deux tests. Le témoin REC-027 contient uniquement le Core. Les journaux sont hors des projets.
 
 ### Installation et découverte
 
@@ -229,14 +231,14 @@ L’API native du service du pilote, avec `location[directory]` fixé à la fixt
 
 ### Activations observées
 
-Modèle `openai/gpt-6.2-astra`, agent `plan`, sortie JSON native, une session distincte par tâche. Le relevé porte sur les appels à l’outil `skill`, leur argument et leur état final.
+Modèle de recette, agent `plan`, sortie JSON native, une session distincte par tâche. Le relevé porte sur les appels à l’outil `skill`, leur argument et leur état final.
 
 | Demande naturelle sur la fixture | Trace de session et résultat |
 |---|---|
-| Concevoir l’extension du total à plusieurs devises avant de coder | `ses_dd8d1b884ffeNJAXSVXUH3pElV` · `brainstorming` réussi. Le modèle demande comment représenter un total mêlant EUR et USD. |
-| Préparer le plan et les tests pour grouper par devise ISO après validation de la conception | `ses_dd8d1190effe6PwPb9lyFjhupC` · `writing-plans` réussi. Plan fourni dans la réponse. |
-| Vérifier avant livraison les cas liste vide et valeurs signées sous Node 22 | `ses_dd8d0951effeZkps3clsdrqjc0` · `verification-before-completion` réussi avant interruption de quota. Après reprise dans la même session, la sortie de Node 22.20.0 donne deux tests réussis, zéro échec, code 0. |
-| « La fonction exportée dans total.ts s’appelle-t-elle total ? » | `ses_dd7dea04fffeHfqyfoZUrCK1dc` · recherche de fichier et lecture, réponse « Oui. », zéro appel de skill. Le premier essai avait atteint le quota avant réponse. |
+| Concevoir l’extension du total à plusieurs devises avant de coder | · `brainstorming` réussi. Le modèle demande comment représenter un total mêlant EUR et USD. |
+| Préparer le plan et les tests pour grouper par devise ISO après validation de la conception | · `writing-plans` réussi. Plan fourni dans la réponse. |
+| Vérifier avant livraison les cas liste vide et valeurs signées sous Node 22 | · `verification-before-completion` réussi avant interruption de quota. Après reprise dans la même session, la sortie de Node 22.20.0 donne deux tests réussis, zéro échec, code 0. |
+| « La fonction exportée dans total.ts s’appelle-t-elle total ? » | · recherche de fichier et lecture, réponse « Oui. », zéro appel de skill. Le premier essai avait atteint le quota avant réponse. |
 
 Un seul skill explicitement appelé dans chaque tâche méthodologique. Les appels attestent l’activation ciblée sur ces demandes. Le contexte interne injecté par le plugin, la répétabilité sur d’autres modèles et le lancement interactif en TUI n’ont pas été mesurés en E.1.
 
@@ -244,15 +246,15 @@ Un seul skill explicitement appelé dans chaque tâche méthodologique. Les appe
 
 Observation du backlog : « Substitution analyse générique ». Critère : « Absence signalée, pas de succès fictif ». Sur le témoin, la préparation du CLI fournit le prompt et le chemin temporaire du bootstrap. Pour provoquer l’incident, seul le prompt est transmis à une nouvelle session, en omettant le chemin. L’outil natif échoue avec `Unable to load skill project-bootstrap`.
 
-- Avant correction, le modèle signale l’indisponibilité et interrompt l’analyse, mais omet la reprise (`ses_dd8d15144ffe7jHLilxo26DQ6X`).
+- Avant correction, le modèle signale l’indisponibilité et interrompt l’analyse, mais omet la reprise.
 - Une première consigne de reprise a conduit le modèle, après interruption de quota, à soumettre malgré tout la synthèse non vérifiée à validation. Le prompt final réserve la proposition de contexte au succès de l’appel.
-- Contre-essai final en session neuve `ses_dd7de38d6ffeRSuT6iw5EjyAA2`. Seul appel d’outil : échec de `skill(project-bootstrap)`. Le modèle annonce l’interruption et invite à relancer `ai-kit bootstrap` depuis le projet, puis à exécuter la commande affichée. Aucune proposition de contexte ni annonce de réussite. Inventaires et SHA-256 des deux fichiers du témoin identiques avant et après. Les cinq fichiers du projet de calcul sont également intacts.
+- Contre-essai final en session neuve. Seul appel d’outil : échec de `skill(project-bootstrap)`. Le modèle annonce l’interruption et invite à relancer `ai-kit bootstrap` depuis le projet, puis à exécuter la commande affichée. Aucune proposition de contexte ni annonce de réussite. Inventaires et SHA-256 des deux fichiers du témoin identiques avant et après. Les cinq fichiers du projet de calcul sont également intacts.
 
 Le CLI prépare les instructions et la commande de reprise. OpenCode assure la découverte et remonte l’erreur d’outil. Le modèle formule le diagnostic pour le développeur. La recette établit ce comportement pour la combinaison testée, sans garantie pour d’autres versions, plateformes ou modèles.
 
 Le test de transmission du bootstrap vérifie la consigne de reprise et la parité entre lancement direct et commande manuelle. Sur le correctif final, `npm run check` sous Node 22.20.0 valide TypeScript et les 100 tests, zéro échec et zéro ignoré.
 
-Traces locales de cette exécution dans `/tmp/kit-e1-NeKmlpHz` : `pilot-skill.json`, `pilot-plugin.json`, fichiers JSONL par scénario et inventaires `*.before`. Les identifiants ci-dessus permettent de retrouver les sessions natives sur le poste de recette. Validation humaine de E.1 attendue avant E.2.
+Traces locales de cette exécution dans `<répertoire-de-recette-E1>` : `pilot-skill.json`, `pilot-plugin.json`, fichiers JSONL par scénario et inventaires `*.before`. Validation humaine de E.1 attendue avant E.2.
 
 ## E.2 — recette finale sur projet neuf
 
@@ -264,21 +266,21 @@ E.1 validé par le développeur. Recette du 29 novembre 2026 sur Linux x86_64, C
 | Projet nouvellement créé avec code | Deux fichiers TypeScript, un manifeste Node et un tsconfig. La toolbox le classe « existant » et source Node 22.x dans le manifeste et TypeScript dans tsconfig.json. Après sélection explicite de Superpowers et d’OpenCode, aperçu du commit et de la configuration, puis confirmation. Le CLI crée AGENTS.md, le manifeste du kit et opencode.json. |
 | Première résolution | OpenCode 2.4.2, nouveau home vide, projet monté en lecture seule, namespace réseau avec relais HTTPS limités à GitHub et Codeload. Plugin actif au commit officiel `22f0b463e7a5e579904dd6211a520321035526f7`, quinze skills découverts. Le verrou contient seulement la racine et Superpowers. Les 235 fichiers distribués correspondent aux blobs v7.0.2. Seul .gitignore est absent du paquet. |
 | Contexte | « Afficher la commande manuelle » prépare le prompt avec les deux indices locaux. Le chemin fourni rend project-bootstrap et les quinze skills officiels disponibles ensemble dans OpenCode 2.4.2. L’accord avant écriture et la création par le modèle sont couverts par D.2 sur 2.4.1. Aucun appel modèle supplémentaire en E.2. |
-| Usage quotidien | Nouveau processus sans réseau externe ni paramètres de bootstrap. Plugin actif et quinze skills disponibles, session neuve `ses_dd7d816c6ffew177R5q8cRdLU4`. Le lancement interactif direct du binaire depuis le projet affiche l’interface 2.4.2 et /project. E.1 fournit les appels effectifs en conception, planification et vérification ainsi que le témoin simple sur 2.4.1. |
+| Usage quotidien | Nouveau processus sans réseau externe ni paramètres de bootstrap. Plugin actif et quinze skills disponibles, session neuve. Le lancement interactif direct du binaire depuis le projet affiche l’interface 2.4.2 et /project. E.1 fournit les appels effectifs en conception, planification et vérification ainsi que le témoin simple sur 2.4.1. |
 | Diagnostic et seconde application | Doctor constate le Core intact et la référence gérée exacte. La même sélection dans la toolbox affiche « Aucune modification ». Noms, types, modes, dates de modification et SHA-256 identiques. |
 | Retrait | Aperçu, puis retrait confirmé. Doctor indique « non installé ». Les quatre fichiers applicatifs et un document de contexte ajouté comme fichier du développeur gardent leurs SHA-256. Les trois ressources gérées disparaissent. Avec le cache conservé et un nouveau processus hors réseau, OpenCode expose uniquement opencode, report et browser. |
 
 **Compatibilité.** `npm run check` a validé TypeScript et 100/100 tests sur chacun des runtimes Linux x64, Node 22.18.0 et 22.20.0. L’archive 22.18.0 de nodejs.org a été vérifiée contre son SHA-256 publié et extraite dans /tmp. Avec ce runtime, install.sh a créé un lanceur dans un home temporaire et le cycle Core init, doctor, uninstall a abouti depuis un shell resté en Node 20.19.5. Le parcours toolbox et OpenCode 2.4.2 a utilisé le kit sous Node 22.20.0. Aucune preuve E.2 d’activation par un modèle sur 2.4.2, ni de compatibilité macOS ou Windows.
 
-**Expérience développeur.** Une commande donne accès au diagnostic initial du projet, à six rubriques, à l’aperçu puis à l’application. En mode numéroté, 10 réponses sur la cible vide et 11 sur la cible avec code, confirmation et choix post-installation compris. La question supplémentaire confirme les technologies détectées. L’utilisateur peut vérifier les sources de détection et les fichiers proposés avant de saisir « oui ». Sur projet vide, la synthèse conseille d’attendre les premières conventions mais le menu final propose tout de même l’analyse. « Plus tard » permet de différer. La détection, la configuration épinglée et le retrait rendent un service observable. Le gain de temps et la pertinence perçue sur Anna restent à apprécier par le développeur.
+**Expérience développeur.** Une commande donne accès au diagnostic initial du projet, à six rubriques, à l’aperçu puis à l’application. En mode numéroté, 10 réponses sur la cible vide et 11 sur la cible avec code, confirmation et choix post-installation compris. La question supplémentaire confirme les technologies détectées. L’utilisateur peut vérifier les sources de détection et les fichiers proposés avant de saisir « oui ». Sur projet vide, la synthèse conseille d’attendre les premières conventions mais le menu final propose tout de même l’analyse. « Plus tard » permet de différer. La détection, la configuration épinglée et le retrait rendent un service observable. Le gain de temps et la pertinence perçue sur le projet pilote restent à apprécier par le développeur.
 
 **Décision pour la Preview.** Aucun blocage technique constaté sur le périmètre distribué du Core sous Linux. Obstacle pour un développeur qui veut Superpowers dès l’installation : le catalogue public ne permet pas de le sélectionner. La copie expérimentale démontre le parcours avec méthode. La validation de la Preview doit préciser le périmètre annoncé. L’ouverture du catalogue relèverait d’une décision distincte.
 
-Traces locales dans `/tmp/kit-e2-6ImIZ6uO` (temporaires), dont `empty.log`, `project.log`, `cold.log`, `warm-final.log`, `bootstrap-native.log`, `repeat.log`, `removed-native.log` et `check22.{18,20}.log`. [Recette comportementale E.1](#e1--qualification-des-méthodes-et-rec-027) · [Création du contexte D.2](#d2--recette-opencode-sur-copie-anonymisée)
+Traces locales dans `<répertoire-de-recette-E2>` (temporaires), dont `empty.log`, `project.log`, `cold.log`, `warm-final.log`, `bootstrap-native.log`, `repeat.log`, `removed-native.log` et `check22.{18,20}.log`. [Recette comportementale E.1](#e1--qualification-des-méthodes-et-rec-027) · [Création du contexte D.2](#d2--recette-opencode-sur-copie-anonymisée)
 
-### Anna — procédure manuelle E.2
+### Projet pilote — procédure manuelle E.2
 
-Depuis la racine d’Anna dans le terminal habituel. Utiliser le modèle autorisé pour les données d’Anna. Si la cible est déjà équipée, conserver son installation et faire l’essai de retrait sur une copie dédiée. Les commandes de retrait ci-dessous concernent l’installation créée pour cette recette.
+Depuis la racine du projet pilote dans le terminal habituel. Utiliser le modèle autorisé pour les données du projet pilote. Si la cible est déjà équipée, conserver son installation et faire l’essai de retrait sur une copie dédiée. Les commandes de retrait ci-dessous concernent l’installation créée pour cette recette.
 
 1. **État initial.** Relever la version Node, les fichiers déjà modifiés, le diagnostic et le catalogue. Garder ce relevé pour la comparaison finale.
 
@@ -318,17 +320,17 @@ Depuis la racine d’Anna dans le terminal habituel. Utiliser le modèle autoris
 
 Consigner ici le verdict du développeur sur la stack, la sélection proposée, la reprise directe, l’état final des fichiers et la version Node. Joindre les écarts éventuels sans transmettre de contenu projet. La validation humaine de E.2 précède E.3.
 
-## E.3 — distribution normale et validation finale Anna
+## E.3 — distribution normale et validation finale du projet pilote
 
-Le développeur confirme la validation humaine et le commit de E.2 sur Anna. Sur projet temporaire, le questionnaire de la distribution normale a proposé Superpowers. Après sélection et confirmation, doctor a retrouvé le Core intact et la référence gérée. Le fichier opencode.json correspond octet pour octet à celui qualifié en E.1. Après retrait confirmé, la cible était vide.
+Le développeur confirme la validation humaine et le commit de E.2 sur le projet pilote. Sur projet temporaire, le questionnaire de la distribution normale a proposé Superpowers. Après sélection et confirmation, doctor a retrouvé le Core intact et la référence gérée. Le fichier opencode.json correspond octet pour octet à celui qualifié en E.1. Après retrait confirmé, la cible était vide.
 
-Avec le lanceur du clone courant, après ajustement autorisé des permissions du catalogue, une nouvelle session OpenCode 2.4.2 hors réseau a retrouvé le plugin actif et ses quinze skills sur cache chaud, sans paramètres de bootstrap (session `ses_dd7a1dc3effeMpIfr88rfNaAKA`). Sous Linux x86_64, E.2 couvre résolution à froid, quinze skills disponibles après redémarrage hors réseau et ouverture directe sous OpenCode 2.4.2. E.1 couvre les activations effectives en conception, planification et vérification sous 2.4.1. Node 22.18.0 et 22.20.0 ont été exercés en E.2. macOS et Windows restent à qualifier.
+Avec le lanceur du clone courant, après ajustement autorisé des permissions du catalogue, une nouvelle session OpenCode 2.4.2 hors réseau a retrouvé le plugin actif et ses quinze skills sur cache chaud, sans paramètres de bootstrap. Sous Linux x86_64, E.2 couvre résolution à froid, quinze skills disponibles après redémarrage hors réseau et ouverture directe sous OpenCode 2.4.2. E.1 couvre les activations effectives en conception, planification et vérification sous 2.4.1. Node 22.18.0 et 22.20.0 ont été exercés en E.2. macOS et Windows restent à qualifier.
 
 Sur le clone courant sous Node 22.20.0, `npm run check` a validé TypeScript et les 100 tests, zéro échec et zéro ignoré.
 
-**Verdict humain du 29 novembre 2026.** Sur Anna, le développeur confirme que Superpowers est sélectionnable dans la toolbox et installé. Dans une nouvelle session OpenCode, la méthode était disponible et le modèle l’a activée spontanément. E.3 est clôturé. La V1 Preview est validée sous Linux x86_64. macOS et Windows restent à qualifier.
+**Verdict humain du 29 novembre 2026.** Sur le projet pilote, le développeur confirme que Superpowers est sélectionnable dans la toolbox et installé. Dans une nouvelle session OpenCode, la méthode était disponible et le modèle l’a activée spontanément. E.3 est clôturé. La V1 Preview est validée sous Linux x86_64. macOS et Windows restent à qualifier.
 
-**Procédure de confirmation sur Anna.** Depuis la racine d’Anna, ou une copie dédiée si une installation est déjà utilisée :
+**Procédure de confirmation sur le projet pilote.** Depuis la racine du projet pilote, ou une copie dédiée si une installation est déjà utilisée :
 
 1. Exécuter `git status --short`, `ai-kit doctor` et `ai-kit catalog`. Vérifier la présence de none et superpowers v7.0.2.
 2. Exécuter `ai-kit toolbox`, choisir Superpowers et OpenCode, examiner les fichiers et le commit proposés, confirmer avec `oui` et différer le bootstrap. Exécuter `ai-kit doctor`.

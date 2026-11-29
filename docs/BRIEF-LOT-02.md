@@ -1,4 +1,4 @@
-# Brief Codex — Lot 02 : Intégration aux projets existants
+# Brief — Lot 02 : Intégration aux projets existants
 
 ## 1. Mission et état initial
 

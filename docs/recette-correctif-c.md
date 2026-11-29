@@ -93,12 +93,12 @@ Entrée a ouvert l’aperçu dans les deux modes. Dans des sessions séparées, 
 
 Avec `TERM=dumb` en pseudo-terminal, le menu numéroté indiquait `Votre choix [Entrée = 10]` et `Votre prochaine action [Entrée = 3]`. Avec des flux redirigés, le lancement interactif reste indisponible.
 
-## Recette humaine sur Anna
+## Recette humaine sur le projet pilote
 
-1. Depuis le clone portant le correctif, vérifier que le lanceur utilisé pointe sur cette version. Dans Anna, relever `git status --short` et `ai-kit doctor`, puis lancer `ai-kit toolbox`.
+1. Depuis le clone portant le correctif, vérifier que le lanceur utilisé pointe sur cette version. Dans le projet pilote, relever `git status --short` et `ai-kit doctor`, puis lancer `ai-kit toolbox`.
 2. Lire l’accueil, vérifier les technologies et les six étapes. Avant la première frappe dans chaque menu, repérer la sélection active, les touches et le type de choix. Cocher puis décocher un besoin avec Espace.
 3. En synthèse, modifier les besoins, vérifier les valeurs reprises et personnaliser le bootstrap. Vérifier que « Appliquer ma toolbox » est présélectionné. Repérer le Core installable, la recommandation, les avertissements et l’action principale. Quitter sans installer et comparer l’état Git.
-4. Pour tester une écriture, utiliser une **copie temporaire d’Anna** sans Core installé. Ouvrir l’aperçu, contrôler les chemins et refuser par Entrée. Relancer, consulter le contenu avec `détail` si AGENTS.md doit être créé, puis accepter explicitement avec `oui`. Si AGENTS.md existe déjà, vérifier le diff du bloc personnel. Contrôler le résultat avec `ai-kit doctor`. Vérifier que « Lancer OpenCode et analyser mon projet » est présélectionné. Choisir « Plus tard » ou la commande manuelle et vérifier que la préparation seule laisse OpenCode fermé.
+4. Pour tester une écriture, utiliser une **copie temporaire du projet pilote** sans Core installé. Ouvrir l’aperçu, contrôler les chemins et refuser par Entrée. Relancer, consulter le contenu avec `détail` si AGENTS.md doit être créé, puis accepter explicitement avec `oui`. Si AGENTS.md existe déjà, vérifier le diff du bloc personnel. Contrôler le résultat avec `ai-kit doctor`. Vérifier que « Lancer OpenCode et analyser mon projet » est présélectionné. Choisir « Plus tard » ou la commande manuelle et vérifier que la préparation seule laisse OpenCode fermé.
 5. Répéter les écrans en thème clair et sombre, avec `NO_COLOR=1 ai-kit toolbox`, puis avec `TERM=dumb ai-kit toolbox`. Consigner le terminal, sa largeur, les défauts de contraste ou de compréhension et les identifiants REC concernés dans le registre.
 
 La clôture dépend du retour humain sur la lisibilité, les libellés et la visibilité de l’action principale.

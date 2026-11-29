@@ -42,7 +42,7 @@ Les 52 références historiques sont conservées, y compris résultats positifs 
 | REC-036 | Faits vs déductions | D | Sources et hypothèses séparées |
 | REC-037 | Informations personnelles inutiles | D | Minimisation des données |
 | REC-038 | Coût tokens et valeur du skill | E | Mesures comparables, limites documentées |
-| REC-039 | Découverte spontanée du contexte | E | Résultat positif Anna conservé |
+| REC-039 | Découverte spontanée du contexte | E | Résultat positif du projet pilote conservé |
 | REC-040 | Confusion propriété docs/ | D | Contexte hôte distingué des fichiers gérés |
 | REC-041 | Réduction lectures/tokens non démontrée | E | Comparaison contrôlée |
 | REC-042 | Découverte contexte fragile | D | Tester découverte sur projet plus complexe |
@@ -71,16 +71,16 @@ Les 52 références historiques sont conservées, y compris résultats positifs 
 - Ne pas rendre les futurs skills quotidiens dépendants d'une longue commande de lancement ; conception distincte ultérieure.
 
 ## Séquence proposée
-A installation/README → B bootstrap → C UX → D contexte. E prépare les mesures dès A et qualifie transversalement. Recette projet neuf puis non-régression Anna avant validation Preview. Reprendre ensuite 04B catalogue, MCP, AST/cartographie, compatibilité. Pas de multi-agents ni de génération automatique de skills dans ce correctif.
+A installation/README → B bootstrap → C UX → D contexte. E prépare les mesures dès A et qualifie transversalement. Recette projet neuf puis non-régression du projet pilote avant validation Preview. Reprendre ensuite 04B catalogue, MCP, AST/cartographie, compatibilité. Pas de multi-agents ni de génération automatique de skills dans ce correctif.
 
-**Clôture du correctif B sur le parcours Anna sous Linux.**
+**Clôture du correctif B sur le parcours du projet pilote sous Linux.**
 
 - REC-021, REC-025, REC-026, REC-031 à REC-033 clôturées sur ce périmètre. La recette confirme le lancement direct, la découverte et l’appel du skill avec et sans service partagé. Le test automatisé vérifie également la commande manuelle et ses arguments. REC-055, déjà clôturée pour A, est reconfirmée sous Node 20.
 - REC-022 clôturée par test automatisé sur cible fictive (une entrée Vite, deux sources).
 - REC-019, REC-020, REC-023 et REC-024 implémentées. L’appréciation des libellés, du choix facultatif et des indications selon le répertoire courant ne figure pas dans le retour de recette.
-- REC-027 reste ouverte pour le cas où le modèle ne trouve pas le skill. La recette Anna couvre son activation réussie.
+- REC-027 reste ouverte pour le cas où le modèle ne trouve pas le skill. La recette du projet pilote couvre son activation réussie.
 
-Périmètre et résultats détaillés dans la [recette Anna](REGISTRE-RECETTE-MANUELLE.md#correctif-b--recette-anna-sous-linux).
+Périmètre et résultats détaillés dans la [recette du projet pilote](REGISTRE-RECETTE-MANUELLE.md#correctif-b--recette-du-projet-pilote-sous-linux).
 
 ## Correctif C — implémenté, recette visuelle humaine ouverte
 
@@ -90,11 +90,11 @@ Périmètre et résultats détaillés dans la [recette Anna](REGISTRE-RECETTE-MA
 | REC-012 à REC-015 | Projet et ressources en synthèse, action d’application mise en avant, commandes de reprise en sortie, distinction entre installation et bootstrap facultatif |
 | REC-016 à REC-018 | Chemins relatifs groupés, contenu du nouveau fichier consultable avant accord, refus par défaut |
 
-Les essais en pseudo-terminal vérifient le fonctionnement de ces écrans. Les onze observations attendent la validation visuelle humaine sur Anna. [Extraits et protocole](recette-correctif-c.md)
+Les essais en pseudo-terminal vérifient le fonctionnement de ces écrans. Les onze observations attendent la validation visuelle humaine sur le projet pilote. [Extraits et protocole](recette-correctif-c.md)
 
 ## Correctif D — contexte projet
 
-**D.1 validé.** Référence pour D.3 sur deux copies anonymisées d’Anna au même état. A contient le Core seul, B ajoute le contexte anonymisé de 4 001 octets. Quatre sessions indépendantes sous OpenCode 2.4.1, agent `plan`, modèle `openai/gpt-6.2-astra`, une exécution par condition.
+**D.1 validé.** Référence pour D.3 sur deux copies anonymisées du projet pilote au même état. A contient le Core seul, B ajoute le contexte anonymisé de 4 001 octets. Quatre sessions indépendantes sous OpenCode 2.4.1, agent `plan`, modèle de recette, une exécution par condition.
 
 | Tâche | Variante | Entrée hors cache | Cache lu | Sortie | Total cumulé | Appels modèle / outils | Durée |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -107,20 +107,20 @@ Les totaux additionnent entrée hors cache, cache lu et sortie sur la tâche. Ra
 
 **D.2 validé, recette de création clôturée sur le pilote.** Le skill privilégie les points d’entrée vérifiés, les rubriques facultatives et les renvois aux sources évolutives (REC-028, 034 à 037). Après création, il propose un lien dans le README existant avec accord distinct (REC-030, 040). La découverte sur un projet plus complexe reste ouverte (REC-042).
 
-Recette locale sur deux copies anonymisées d’Anna. La création a produit 515 octets et sept lignes, contre 4 276 octets pour le contexte d’origine. L’actualisation du contexte antérieur anonymisé a conservé à l’identique une contribution ajoutée pour la recette. Les étapes de proposition, refus du lien et acceptation séparée ont été exercées avec des accords simulés. Les empreintes du Core et le diagnostic sont restés intacts sur les deux copies. Cette recette porte sur l’application locale des instructions. La recette OpenCode a ensuite confirmé sur une copie isolée l’attente de l’accord humain, l’écriture exacte du texte approuvé et la proposition distincte du lien README. Réserve REC-035 : le modèle recopie encore trois versions du manifeste. [Recette de création et contrôles](REGISTRE-RECETTE-MANUELLE.md#d2--recette-opencode-sur-copie-anonymisée)
+Recette locale sur deux copies anonymisées du projet pilote. La création a produit 515 octets et sept lignes, contre 4 276 octets pour le contexte d’origine. L’actualisation du contexte antérieur anonymisé a conservé à l’identique une contribution ajoutée pour la recette. Les étapes de proposition, refus du lien et acceptation séparée ont été exercées avec des accords simulés. Les empreintes du Core et le diagnostic sont restés intacts sur les deux copies. Cette recette porte sur l’application locale des instructions. La recette OpenCode a ensuite confirmé sur une copie isolée l’attente de l’accord humain, l’écriture exacte du texte approuvé et la proposition distincte du lien README. Réserve REC-035 : le modèle recopie encore trois versions du manifeste. [Recette de création et contrôles](REGISTRE-RECETTE-MANUELLE.md#d2--recette-opencode-sur-copie-anonymisée)
 
-**D.3 terminé, clôture de D proposée à la revue humaine.** Le contexte optimisé a été lu spontanément pour l’architecture (REC-030, 039, 043). Pour les tests, le manifeste et une recherche ciblée ont suffi. Sur les deux tâches, l’exactitude est comparable entre A, B et C. REC-041 : aucun gain récurrent de consommation démontré. Les méthodes persistantes et REC-027 restent en E. [Mesures A/B/C, cache et limites](REGISTRE-RECETTE-MANUELLE.md#d3--comparaison-abc-sur-anna)
+**D.3 terminé, clôture de D proposée à la revue humaine.** Le contexte optimisé a été lu spontanément pour l’architecture (REC-030, 039, 043). Pour les tests, le manifeste et une recherche ciblée ont suffi. Sur les deux tâches, l’exactitude est comparable entre A, B et C. REC-041 : aucun gain récurrent de consommation démontré. Les méthodes persistantes et REC-027 restent en E. [Mesures A/B/C, cache et limites](REGISTRE-RECETTE-MANUELLE.md#d3--comparaison-abc-sur-le-projet-pilote)
 
 ## E.1 — qualification sur fixture Linux
 
-A à D validés sur Anna selon le retour du développeur. E.1 vérifie la découverte persistante des quinze skills et trois activations ciblées sous OpenCode 2.4.1. La question fermée a abouti sans appel de skill. REC-027 est résolue sur le scénario testé. Le CLI fournit la consigne de reprise, l’hôte expose l’erreur et le modèle la restitue. Validation humaine de E.1 attendue avant E.2. [Versions, traces et limites](REGISTRE-RECETTE-MANUELLE.md#e1--qualification-des-méthodes-et-rec-027)
+A à D validés sur le projet pilote selon le retour du développeur. E.1 vérifie la découverte persistante des quinze skills et trois activations ciblées sous OpenCode 2.4.1. La question fermée a abouti sans appel de skill. REC-027 est résolue sur le scénario testé. Le CLI fournit la consigne de reprise, l’hôte expose l’erreur et le modèle la restitue. Validation humaine de E.1 attendue avant E.2. [Versions, traces et limites](REGISTRE-RECETTE-MANUELLE.md#e1--qualification-des-méthodes-et-rec-027)
 
 ## E.2 — recette finale sur projet neuf
 
 E.1 validé. REC-010 est expliqué et vérifié : le catalogue de production expose le Core seul. Une distribution de recette approuvée permet la sélection effective de Superpowers depuis la toolbox, sa résolution à froid et son retrait propre. Cette restriction bloque la promesse d’un Superpowers installable en production. Aucun changement du catalogue en E.2.
 
-Sur Linux x86_64, la borne Node 22.18.0 passe la suite et le cycle Core. OpenCode 2.4.2 passe la résolution à froid, la découverte des quinze skills et le lancement direct. L’activation par le modèle est attestée sur 2.4.1 en E.1. Sur cible vide, le choix « Plus tard » répond à la proposition d’analyse encore affichée après installation. Point non bloquant. Avant E.3, recueillir le retour Anna sur la préservation des fichiers, le contexte, Node et l’usage quotidien, puis faire valider E.2 et le périmètre annoncé. [Bilan et commandes Anna](REGISTRE-RECETTE-MANUELLE.md#e2--recette-finale-sur-projet-neuf)
+Sur Linux x86_64, la borne Node 22.18.0 passe la suite et le cycle Core. OpenCode 2.4.2 passe la résolution à froid, la découverte des quinze skills et le lancement direct. L’activation par le modèle est attestée sur 2.4.1 en E.1. Sur cible vide, le choix « Plus tard » répond à la proposition d’analyse encore affichée après installation. Point non bloquant. Avant E.3, recueillir le retour du projet pilote sur la préservation des fichiers, le contexte, Node et l’usage quotidien, puis faire valider E.2 et le périmètre annoncé. [Bilan et commandes du projet pilote](REGISTRE-RECETTE-MANUELLE.md#e2--recette-finale-sur-projet-neuf)
 
 ## E.3 — promotion de Superpowers
 
-E.2 validé humainement sur Anna et commité selon le développeur. REC-010 résolue dans la distribution normale. Le questionnaire permet de choisir Superpowers ou le Core uniquement. Les filtres d’assistant et de réseau, l’aperçu et la confirmation restent applicables. Le développeur confirme sur Anna la sélection, l’installation et l’activation spontanée en nouvelle session OpenCode. E.3 clôturé et V1 Preview validée sous Linux x86_64 le 29 novembre 2026.
+E.2 validé humainement sur le projet pilote et commité selon le développeur. REC-010 résolue dans la distribution normale. Le questionnaire permet de choisir Superpowers ou le Core uniquement. Les filtres d’assistant et de réseau, l’aperçu et la confirmation restent applicables. Le développeur confirme sur le projet pilote la sélection, l’installation et l’activation spontanée en nouvelle session OpenCode. E.3 clôturé et V1 Preview validée sous Linux x86_64 le 29 novembre 2026.

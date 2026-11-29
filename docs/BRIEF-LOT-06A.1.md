@@ -352,7 +352,7 @@ Ne pas assouplir les garde-fous de sécurité pour faciliter les tests.
 
 Ne pas utiliser de projet client réel.
 
-Ne pas modifier le projet Anna original.
+Ne pas modifier le projet pilote original.
 
 ## 13. UX/DX
 

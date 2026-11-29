@@ -94,7 +94,7 @@ Le premier audit portait principalement sur les cinq skills candidats et leurs d
 
 Aucun accès réseau, téléchargement ou lancement de code externe sans autorisation ciblée.
 
-Ne pas activer le plugin dans la session Codex chargée de l'audit.
+Ne pas activer le plugin dans la session chargée de l'audit.
 
 ## 5. Stratégie d'intégration privilégiée
 

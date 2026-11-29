@@ -152,7 +152,7 @@ Les prochaines commandes doivent correspondre à la cible et aux choix réelleme
 
 ## 7. Cas des manifestes invalides
 
-La recette sur Anna a révélé :
+La recette sur le projet pilote a révélé :
 
     invalide : manifeste inconnu ou altéré
 
@@ -172,7 +172,7 @@ Si cette évolution nécessite un affaiblissement des protections existantes, co
 
 Reproduire ce scénario avec une fixture.
 
-Ne pas modifier Anna.
+Ne pas modifier le projet pilote.
 
 ## 8. Architecture
 

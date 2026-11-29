@@ -37,7 +37,7 @@ Succès V1 : parcours simple, ressources pertinentes, préservation de l'existan
 | D21 | Tout développement d’un moteur AST ou de graphe maison exige d’abord de démontrer l’insuffisance des solutions existantes. |
 | D22 | Graphify et CodeGraph sont candidats sans préférence définitive. Le comparatif 05C réutilise les fixtures et les mesures de 05A.1 et ne bloque ni 05A.2 ni 06A. Le bootstrap reste indépendant des deux outils, sans intégration par défaut ni interface générique de moteur de graphe. |
 
-OpenAI sert de référence pour les premières expérimentations. La cible à terme inclut le modèle souverain interne de l’entreprise. La compatibilité comportementale de chaque modèle se vérifie expérimentalement. Si le modèle interne est indisponible, aucun transfert automatique vers un fournisseur externe n’est autorisé.
+La compatibilité comportementale se vérifie pour chaque modèle. Si le modèle choisi est indisponible, tout transfert vers un autre fournisseur exige un accord explicite.
 
 Une obligation générique de vérifier les résultats est un invariant ; elle n'impose pas le skill Superpowers `verification-before-completion`, ni TDD, ni une procédure de brainstorming.
 
@@ -103,7 +103,7 @@ Après installation locale du kit : ouvrir le CLI sur une cible explicite ; dét
 
 ## 7. Choix techniques proposés pour le nouveau dépôt
 
-TypeScript strict, Node 22.18+ (version minimale déjà utilisée historiquement ; retenir une version LTS supportée et vérifier l'environnement), ESM, primitives Node pour CLI/fichiers/tests, zéro dépendance d'exécution au lot 01. TypeScript en dépendance de développement seulement, lockfile, vérification des types distincte de l'exécution native. JSON pour l'état initial, Markdown pour les instructions. Pas de serveur, base de données, framework CLI ni moteur de plugins. Ces choix sont des propositions pour simplifier ; si Codex identifie une contrainte importante, il doit l'exposer avant de les modifier.
+TypeScript strict, Node 22.18+ (version minimale déjà utilisée historiquement ; retenir une version LTS supportée et vérifier l'environnement), ESM, primitives Node pour CLI/fichiers/tests, zéro dépendance d'exécution au lot 01. TypeScript en dépendance de développement seulement, lockfile, vérification des types distincte de l'exécution native. JSON pour l'état initial, Markdown pour les instructions. Pas de serveur, base de données, framework CLI ni moteur de plugins. Ces choix sont des propositions pour simplifier ; exposer toute contrainte importante avant de les modifier.
 
 Le mécanisme de liens physiques de l'ancien kit protégeait fortement la propriété ; ne pas le recopier automatiquement. Pour le lot 01, proposer un manifeste et des empreintes avec retrait explicitement approuvé et conservateur. Un fichier remplacé par un autre de contenu identique est indiscernable par empreinte seule : documenter cette limite, ne pas revendiquer une preuve d'identité ; si une garantie plus forte est obligatoire, soumettre un choix d'architecture. Les cibles sont des checkouts locaux privés au repos, pas des volumes partagés hostiles.
 

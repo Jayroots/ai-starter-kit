@@ -1,5 +1,7 @@
 # AI Starter Kit
 
+Le Starter Kit est destiné à un usage collaboratif interne à l’entreprise. Toute publication externe requiert son autorisation. Les composants tiers conservent leurs licences et attributions respectives.
+
 ## Quick Start
 
 AI Starter Kit vous aide à choisir et à installer les instructions de votre assistant de développement. Vous voyez les changements proposés avant de les confirmer.
@@ -22,7 +24,7 @@ Vous pouvez annuler le questionnaire sans modifier le projet. Pour installer les
 
 Pour retirer la commande de votre machine, exécutez `./install.sh --uninstall` depuis le clone. Les projets conservent leurs ressources.
 
-## État au 28 novembre 2026
+## État au 29 novembre 2026
 
 Les lots 01 à 03C ont livré le socle local. La distribution de production propose le Core seul (`none`) ou Core + Superpowers pour OpenCode avec aperçu, installation, diagnostic et retrait. Le kit privilégie les distributions officielles intégrales. Une adaptation demande une limite démontrée, une comparaison et une validation humaine.
 
@@ -64,7 +66,7 @@ Depuis la racine du projet, après installation du Core, exécuter `ai-kit boots
 
 Le skill propose de réutiliser le document de contexte existant ou de créer `docs/ai-project-context.md`. Relire la proposition et confirmer les corrections utiles avant écriture. Dans une nouvelle session, indiquer ce chemin pour reprendre le travail. Relancer le bootstrap pour une mise à jour. Le contexte appartient au projet et reste en place au retrait du Core. Les indices proviennent de quelques manifestes et chemins conventionnels, sans installation de dépendances ni exécution des scripts du projet.
 
-Le lancement direct et la commande affichée utilisent `--standalone`, contournement observé sur Anna avec OpenCode 2.4.1. Le lancement direct exige un terminal interactif et un exécutable visible via `command -v opencode` dans le shell du projet. Si OpenCode est installé sous un autre Node NVM, vérifiez sa visibilité avec le Node habituel du projet. Sur Anna, un lien symbolique local dans `~/.local/bin`, déjà dans le PATH, a rendu l’exécutable accessible sous Node 20. Le kit conserve le PATH du projet. Avec `OPENCODE_CONFIG_CONTENT` déjà renseignée, suivre les indications manuelles. [Recette du correctif B sur Anna](docs/REGISTRE-RECETTE-MANUELLE.md#correctif-b--recette-anna-sous-linux)
+Le lancement direct et la commande affichée utilisent `--standalone`, contournement observé sur le projet pilote avec OpenCode 2.4.1. Le lancement direct exige un terminal interactif et un exécutable visible via `command -v opencode` dans le shell du projet. Si OpenCode est installé sous un autre Node NVM, vérifiez sa visibilité avec le Node habituel du projet. Sur le projet pilote, un lien symbolique local dans `~/.local/bin`, déjà dans le PATH, a rendu l’exécutable accessible sous Node 20. Le kit conserve le PATH du projet. Avec `OPENCODE_CONFIG_CONTENT` déjà renseignée, suivre les indications manuelles. [Recette du correctif B sur le projet pilote](docs/REGISTRE-RECETTE-MANUELLE.md#correctif-b--recette-du-projet-pilote-sous-linux)
 
 ### Consulter le catalogue
 

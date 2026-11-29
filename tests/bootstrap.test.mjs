@@ -81,7 +81,7 @@ test('bootstrap en lecture seule sur installation historique du lot 01', t => {
 
 test('lancement natif et commande manuelle transmettent les mêmes arguments et environnement', t => {
   const root = fixture(t);
-  const dir = join(root, "projet d'Anna $(false)");
+  const dir = join(root, "projet d'essai $(false)");
   mkdirSync(dir);
   const env = {...process.env, PATH: root, OPENCODE_CONFIG_CONTENT: ''};
   const cli = (...args) => spawnSync(process.execPath, ['src/cli.ts', ...args, '--target', dir],

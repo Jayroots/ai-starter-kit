@@ -1,4 +1,4 @@
-# Brief Codex — Correctif A : installation et Quick Start
+# Brief — Correctif A : installation et Quick Start
 
 ## Mission et périmètre
 Stabiliser l'accès au CLI avant diffusion de la V1 Preview. Références REC-001/002/003/004/005/006/051/052. Base attendue 06f8158 ; vérifier HEAD réel et état Git. Lire AGENTS.md, README, package.json, sources CLI, tests et roadmap existants. Lire les documents de recette/backlog fournis. Les chemins précis autres que src/cli.ts et package.json sont à identifier dans le dépôt, pas à inventer.
@@ -21,7 +21,7 @@ Pas de correctif B (lancement OpenCode, skill), C (refonte UI), D (contexte), ca
 2. Node supporté : succès ; version incompatible : diagnostic clair dans le parcours retenu. Documenter précisément les versions et plateformes effectivement testées.
 3. Depuis fixture projet neuf et existant, `ai-kit toolbox` cible cwd ; --target explicite fonctionne ; chemin avec espaces ; lancement depuis autre dossier ; erreurs d'arguments et codes de sortie.
 4. Pour commandes à cible implicite approuvées, tester dry-run, refus avant écriture, installation, relance idempotente, doctor et uninstall ; préserver AGENTS.md personnel, contexte hôte et fichiers non gérés. Vérifier manifestes historiques supportés et modes Clack/numéroté.
-5. Exécuter npm run check sous Node 22.20.0 (baseline rapportée 96 tests, vérifier réelle). Ajouter tests ciblés, ne pas supprimer tests existants pour faire passer la suite. Vérifier README en exécutant ses commandes dans environnement temporaire, sans toucher Anna ni configuration utilisateur réelle.
+5. Exécuter npm run check sous Node 22.20.0 (baseline rapportée 96 tests, vérifier réelle). Ajouter tests ciblés, ne pas supprimer tests existants pour faire passer la suite. Vérifier README en exécutant ses commandes dans environnement temporaire, sans toucher le projet pilote ni configuration utilisateur réelle.
 
 ## Livrable attendu
 Après phase 0 : diagnostic, options/compromis, recommandation et questions de validation. Après accord et implémentation : liste des fichiers, décisions, commandes exactes, résultats de tests, exemple réel de Quick Start, limites et risques, git diff --stat et état Git. Aucun commit sans demande. Signaler tout test non exécuté. Ne pas passer au lot B automatiquement.
