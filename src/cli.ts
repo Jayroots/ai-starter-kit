@@ -1,21 +1,14 @@
 #!/usr/bin/env node
 const usage = `Usage : ai-kit depuis le projet
   ai-kit catalog
-  ai-kit toolbox --target .
-  ai-kit bootstrap --target .
-  ai-kit init --target . [--method ID|none] [--dry-run] [--verbose]
-  ai-kit doctor --target . [--verbose]
-  ai-kit uninstall --target . [--dry-run] [--verbose]
+  ai-kit toolbox [--target CHEMIN]
+  ai-kit bootstrap [--target CHEMIN]
+  ai-kit init [--target CHEMIN] [--method ID|none] [--dry-run] [--verbose]
+  ai-kit doctor [--target CHEMIN] [--verbose]
+  ai-kit uninstall [--target CHEMIN] [--dry-run] [--verbose]
 
-Depuis le clone
-  node src/cli.ts --help
-  node src/cli.ts catalog
-  node src/cli.ts toolbox --target CHEMIN
-  node src/cli.ts init --target CHEMIN [--method ID|none] [--dry-run] [--verbose]
-  node src/cli.ts doctor --target CHEMIN [--verbose]
-  node src/cli.ts uninstall --target CHEMIN [--dry-run] [--verbose]
-
-Sans --method, init conserve la sélection installée. Sur cible neuve, le défaut est none.
+Sans --target, la cible est le répertoire courant.
+Sans --method, init conserve la sélection installée. Sur une cible neuve, init installe le Core seul (méthode none).
 Consulter catalog pour les méthodes approuvées. Un changement demande un retrait confirmé.`;
 
 function parseArgs(args: string[]) {
@@ -28,15 +21,15 @@ function parseArgs(args: string[]) {
   for (let i = 0; i < options.length; i++) {
     if (options[i] === '--target' && !target) {
       target = options[++i];
-      if (!target || target.startsWith('--')) return;
+      if (!target || target.startsWith('--')) throw new SyntaxError('Chemin manquant après --target.');
     } else if (op === 'init' && options[i] === '--method' && method === undefined) {
       method = options[++i];
       if (!method || method.startsWith('--')) return;
     } else if (options[i] === '--dry-run' && !dry && (op === 'init' || op === 'uninstall')) dry = true;
     else if (options[i] === '--verbose' && !verbose && op !== 'bootstrap' && op !== 'toolbox') verbose = true;
-    else return;
+    else throw new SyntaxError(`Option inconnue, répétée ou incompatible : ${JSON.stringify(options[i])}`);
   }
-  if (target) return { op, target, dry, method, verbose } as const;
+  return { op, target: target ?? '.', dry, method, verbose } as const;
 }
 
 async function* answers() {
@@ -67,7 +60,14 @@ async function main(args: string[]) {
     console.log(formatCatalog(productionCatalog()));
     return 0;
   }
-  const options = parseArgs(args);
+  let options;
+  try {
+    options = parseArgs(args);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    console.error(error.message, usage);
+    return 2;
+  }
   if (!options) {
     console.error(usage);
     return 2;

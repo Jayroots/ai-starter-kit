@@ -56,6 +56,13 @@ Les 52 références historiques sont conservées, y compris résultats positifs 
 | REC-050 | Comparaison avec/sans kit | E | Même tâche, modèle, état initial et conditions ; répétitions si possible |
 | REC-051 | kit disparaît nouveau terminal | A | Installation persistante vérifiée |
 | REC-052 | Gestion Node manuelle | A | Diagnostic clair et procédure simple, pas de modification silencieuse |
+| REC-053 | Nouveau terminal sous Node 20, commande npm introuvable sur le poste réel | A | Lanceur utilisateur accessible après réouverture |
+| REC-054 | Aide CLI à simplifier | A | Commandes utilisateur visibles, exemples contributeur retirés |
+| REC-055 | Runtime du kit indépendant du projet | A | CLI sous Node 22, terminal et enfant du projet sous Node 20 |
+
+## Statut du correctif A au 29 novembre 2026
+
+**Clôturées sur Linux** — REC-001 à REC-006 et REC-051 à REC-055. Les essais isolés couvrent l’installation depuis le clone, les erreurs de cible et de runtime et le retrait du lanceur. Sur le poste du développeur, un nouveau terminal sous Node 20.19.5 retrouve la commande et lance la toolbox dans le projet. [Recette réelle et limites de qualification](REGISTRE-RECETTE-MANUELLE.md)
 
 ## Compléments non numérotés
 - Vérifier si le choix environnement personnel/client/restreint influence réellement les recommandations ; ne pas présenter une sécurité non implémentée.

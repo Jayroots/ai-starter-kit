@@ -1,6 +1,26 @@
 # AI Starter Kit
 
-Depuis un clone local, le CLI installe neuf instructions de projet. Si `AGENTS.md` existe, le développeur examine le diff puis décide d’y ajouter un bloc. Il conserve la propriété du fichier et le choix de sa méthode. L’[AGENTS.md du kit](AGENTS.md) concerne les contributeurs du kit. Le [template](templates/AGENTS.md) fournit les instructions destinées au projet.
+## Quick Start
+
+AI Starter Kit vous aide à choisir et à installer les instructions de votre assistant de développement. Vous voyez les changements proposés avant de les confirmer.
+
+**1. Installer la commande sur votre machine, une fois.** Depuis un clone stable, sous Linux, lancez la commande suivante. Le kit recherche Node 22.x (22.18.0 ou supérieur), notamment dans nvm. Il indique comment installer Node si nécessaire. Sur un clone neuf, confirmez la préparation des dépendances.
+
+```sh
+./install.sh
+```
+
+**2. Installer les ressources dans un projet.** Ouvrez un nouveau terminal à la racine de votre projet. Gardez sa version habituelle de Node et lancez le questionnaire.
+
+```sh
+ai-kit toolbox
+```
+
+Vous pouvez annuler le questionnaire sans modifier le projet. Pour installer les ressources, choisissez « Appliquer ma toolbox », vérifiez le chemin et les fichiers proposés, puis saisissez `oui` pour accepter.
+
+**3. Vérifier ou retirer les ressources du projet.** Depuis ce même projet, utilisez `ai-kit doctor` pour vérifier l’installation. Pour la retirer, examinez `ai-kit uninstall --dry-run`, puis lancez `ai-kit uninstall` et confirmez le plan.
+
+Pour retirer la commande de votre machine, exécutez `./install.sh --uninstall` depuis le clone. Les projets conservent leurs ressources.
 
 ## État au 28 novembre 2026
 
@@ -12,23 +32,21 @@ La **V1 complète** ajoutera progressivement l’observation des tokens et du co
 
 ## Utiliser le CLI depuis le clone
 
+Le Core propose neuf instructions. Si le projet possède déjà un `AGENTS.md`, le développeur examine le diff avant de décider d’y ajouter un bloc. Les contributeurs trouveront les règles de développement dans l’[AGENTS.md du kit](AGENTS.md) et les instructions installables dans le [modèle du projet](templates/AGENTS.md).
+
 Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sans build. Les commandes historiques et le questionnaire numéroté fonctionnent sans installation npm. Il travaille hors ligne, sans modèle et sans inspection du code applicatif. La plateforme de recette est Linux x86_64 avec Node 22.20.0. Exécuter les recettes depuis la racine du clone, dans un shell Unix, sur des cibles temporaires. Lire le plan avant de confirmer. La dernière invite attend **oui** puis Entrée. En parcours manuel, une première invite attend **manuel** puis Entrée. Une réponse différente ou incomplète annule toute l’opération.
 
-### Utiliser la commande courte `ai-kit`
+### Dépanner la commande installée
 
-Depuis le clone Git approuvé, créer un préfixe temporaire réservé au kit, puis ajouter ses commandes au shell courant. Le lien pointe sur le clone, qui doit rester à son emplacement. Le préfixe et le cache ci-dessous sont isolés du projet cible.
+Le lanceur se trouve dans `~/.local/bin`. Ce dossier doit figurer dans le PATH de vos nouveaux terminaux avant toute ancienne commande npm homonyme. Vérifiez avec `type -a ai-kit`. Si le clone est déplacé ou si son Node disparaît, relancez `./install.sh` depuis le clone. Le lanceur conserve le PATH du projet.
 
-```sh
-prefixe_kit=$(mktemp -d)
-npm install --global --prefix "$prefixe_kit" --cache "$prefixe_kit/cache" --offline --ignore-scripts --no-audit --no-fund "$PWD"
-export PATH="$prefixe_kit/bin:$PATH"
-ai-kit --help
-ai-kit catalog
-```
+### Alternative npm
 
-Depuis le répertoire du projet, lancer `ai-kit init --target . --dry-run`, puis retirer `--dry-run` pour examiner et confirmer le plan. `--target` reste obligatoire. Ajouter `--verbose` à `init`, `doctor` ou `uninstall` pour afficher le manifeste canonique disponible. L’aperçu ordinaire présente la cible, les opérations, le contenu proposé et le diff du bloc personnel. Pour supprimer le raccourci, fermer le shell et retirer le préfixe temporaire créé pour lui. Le parcours historique ci-dessous reste disponible.
+Depuis le clone avec Node 22 compatible, utilisez `npm ci --omit=dev --ignore-scripts` puis `npm install --global --offline --ignore-scripts .`. Retrait dans le même préfixe avec `npm uninstall --global ai-starter-kit`.
 
-Le point d’entrée utilise le champ npm `bin` et le Node du shell. L’exécution TypeScript native exige que les sources résident dans le clone, hors de `node_modules`. [Convention npm](https://docs.npmjs.com/cli/v10/configuring-npm/package-json/#bin) · [TypeScript dans Node 22](https://nodejs.org/docs/latest-v22.x/api/typescript.html#type-stripping-in-dependencies)
+Vérifiez `node -v`, `npm prefix -g` et, sous Unix, `command -v ai-kit`. Le dossier `bin` du préfixe doit figurer dans le PATH habituel. Avec nvm, un autre Node peut sélectionner un autre préfixe. Retrouvez la version utilisée pour l’installation ou réinstallez le lien dans le préfixe compatible choisi. Sur un poste restreint, utilisez un préfixe utilisateur autorisé.
+
+Le lien npm suit le contenu du clone. Après un déplacement, refaites l’installation depuis son nouvel emplacement. Après une mise à jour du lockfile, relancez la préparation des dépendances dans le clone. Les cinq commandes de projet prennent le répertoire courant par défaut. Utilisez `--target CHEMIN` pour désigner explicitement un autre dossier.
 
 ### Choisir une toolbox pour son projet
 
@@ -45,6 +63,8 @@ En production, la base proposée est le Core seul. La synthèse explique les bes
 Depuis la racine du projet, après installation du Core, exécuter `ai-kit bootstrap --target .`. Depuis le clone, utiliser `node src/cli.ts bootstrap --target CHEMIN`. La commande vérifie le Core, affiche les indices techniques et leur provenance, puis propose une commande OpenCode pour la session. L’exécuter depuis la cible avec un modèle autorisé à lire ce projet. Le chemin de skills pointe vers le clone local et la demande reprend les faits détectés. Si la session possède déjà une configuration en ligne, le CLI affiche le chemin et la demande séparément.
 
 Le skill propose de réutiliser le document de contexte existant ou de créer `docs/ai-project-context.md`. Relire la proposition et confirmer les corrections utiles avant écriture. Dans une nouvelle session, indiquer ce chemin pour reprendre le travail. Relancer le bootstrap pour une mise à jour. Le contexte appartient au projet et reste en place au retrait du Core. Les indices proviennent de quelques manifestes et chemins conventionnels, sans installation de dépendances ni exécution des scripts du projet.
+
+Sur Anna avec OpenCode 2.4.1, le skill a été découvert en ajoutant `--standalone` juste après `opencode` dans la commande affichée. [Recette Anna](docs/recette-v1-preview-anna.md)
 
 ### Consulter le catalogue
 

@@ -16,7 +16,7 @@
     "typescript": "5.9.3"
   },
   "bin": {
-    "ai-kit": "src/cli.ts"
+    "ai-kit": "src/cli.mjs"
   },
   "dependencies": {
     "@clack/prompts": "1.9.0"

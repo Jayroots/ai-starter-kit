@@ -24,8 +24,8 @@ const finalSummary = out => out.split('Synthèse de votre toolbox').at(-1);
 
 test('Aide, cible explicite et options de toolbox', t => {
   const dir = fixture(t);
-  assert.match(run(['--help']), /ai-kit toolbox --target \./);
-  for (const flags of [[], ['--target', dir, '--verbose'], ['--target', dir, '--dry-run']]) {
+  assert.match(run(['--help']), /ai-kit toolbox \[--target CHEMIN\]/);
+  for (const flags of [['--target'], ['--target', dir, '--verbose'], ['--target', dir, '--dry-run']]) {
     assert.match(run(['toolbox', ...flags], '', 2), /Usage/);
   }
   assert.match(run(['toolbox','--target',join(dir,'absent')], '', 1), /introuvable/i);

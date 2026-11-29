@@ -27,7 +27,7 @@ const command = (op, dir, ...flags) => [op, '--target', dir, ...flags];
 test('A16 — aide et erreurs de syntaxe', t => {
   const dir = fixture(t);
   assert.match(run(['--help']), /init.*--target/s);
-  for (const args of [[], ['init'], ['autre'], ['doctor', '--target'], ['init', '--target', ''],
+  for (const args of [[], ['init', '--target'], ['autre'], ['doctor', '--target'], ['init', '--target', ''],
     command('init', dir, '--yes'), command('doctor', dir, '--dry-run'),
     command('init', dir, '--target', dir)]) {
     assert.match(run(args, 2), /Usage/);
@@ -650,4 +650,18 @@ test('DX-A03 — le manifeste détaillé est facultatif, le diff reste visible',
   assert.doesNotMatch(normal, /"sha256"/);
   assert.match(verbose, /"sha256"/);
   assert.match(verbose, /AGENTS.md, octet 9/);
+});
+
+test('Les cinq commandes utilisent la cible courante via le binaire npm', t => {
+  const dir = fixture(t, {'notes.txt': 'personnel'});
+  const before = snapshot(dir);
+  for (const args of [['toolbox'], ['init', '--dry-run'], ['doctor'], ['bootstrap'], ['uninstall', '--dry-run']]) {
+    const r = spawnSync(process.execPath, [join(kit, 'src/cli.mjs'), ...args], {
+      cwd: dir, input: '', encoding: 'utf8', timeout: 10000
+    });
+    assert.ifError(r.error);
+    assert.match(r.stdout + r.stderr, /Cible /);
+    assert.ok((r.stdout + r.stderr).includes(dir));
+    assert.deepEqual(snapshot(dir), before);
+  }
 });

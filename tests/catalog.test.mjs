@@ -155,7 +155,7 @@ test('C01/C20 — vrai CLI sans projet et sans permission d’écriture, options
     assert.match(listed.stdout, /^none\b.*Core seul.*\n$/);
     assert.equal(listed.stderr, '');
     assert.doesNotMatch(listed.stdout, /atelier|superpowers/i);
-    assert.match(run('--help').stdout, /node src\/cli.ts catalog\n/);
+    assert.match(run('--help').stdout, /ai-kit catalog\n/);
     for (const args of [['catalog','--target','PRIVATE'], ['catalog','--agent','PRIVATE'], ['catalog','PRIVATE'],
       ['init','--target','PRIVATE','--method'], ['doctor','--target','PRIVATE','--method','superpowers']]) {
       const invalid = run(...args);

@@ -26,9 +26,9 @@ Après qualification complète du skill générique et validation humaine, le se
 
 ### Stabilisation de la Preview après Anna
 
-La première recette sur projet existant ouvre une phase de stabilisation à partir de `06f8158`. Le registre conserve les preuves et leurs limites. Les identifiants REC-001 à REC-052 servent au suivi, y compris pour les observations positives. [Registre](REGISTRE-RECETTE-MANUELLE.md) · [Backlog](backlog-correctifs-v1-preview.md) · [Contexte de reprise](contexte-stabilisation-v1-preview.md)
+La première recette sur projet existant ouvre une phase de stabilisation à partir de `06f8158`. Le registre conserve les preuves et leurs limites. Les identifiants REC-001 à REC-055 servent au suivi, y compris pour les observations positives. [Registre](REGISTRE-RECETTE-MANUELLE.md) · [Backlog](backlog-correctifs-v1-preview.md) · [Contexte de reprise](contexte-stabilisation-v1-preview.md)
 
-L’ordre proposé est A (installation et Quick Start), B (bootstrap), C (UX), D (contexte), avec E pour la qualification transverse. L’étape autorisée pour A est le diagnostic et le design. L’implémentation demande un accord explicite. [Brief A](brief-codex-correctif-a.md)
+L’ordre proposé est A (installation et Quick Start), B (bootstrap), C (UX), D (contexte), avec E pour la qualification transverse. Le correctif A fournit un lanceur utilisateur Linux lié au runtime compatible, une cible courante et un Quick Start. **Correctif A terminé le 29 novembre 2026** après validation dans un nouveau terminal sur le poste Linux du développeur. [Recette et limites](REGISTRE-RECETTE-MANUELLE.md) [Brief A](brief-codex-correctif-a.md)
 
 Avant de reprendre les lots fonctionnels, exercer le parcours corrigé sur un projet neuf, puis vérifier la non-régression sur Anna et soumettre les résultats et limites à validation humaine.
 

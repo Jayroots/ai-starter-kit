@@ -1,5 +1,11 @@
 # Registre de recette manuelle
 
+## Correctif A — recette Linux validée le 29 novembre 2026
+
+Le développeur a ouvert un nouveau terminal indépendant avec Node 20.19.5 actif. La commande résout vers `~/.local/bin/ai-kit`. Depuis son projet, il a lancé `ai-kit toolbox` sans changer de version via nvm ni fournir `--target`. L’annulation a laissé le projet intact. Après exécution, `node -v` indiquait toujours 20.19.5. Le développeur confirme également le fonctionnement de `ai-kit doctor` et de `ai-kit --help`.
+
+Lors du test isolé complémentaire, le CLI utilisait Node 22.20.0 et son processus enfant lancé par la commande `node` utilisait 20.19.5. La qualification porte sur Linux. La borne déclarée 22.18.0, macOS et Windows restent non qualifiés.
+
 ## Anna — première recette V1 Preview, 28 novembre 2026
 
 Sur le kit `06f8158`, la toolbox a appliqué le Core après confirmation. Sous OpenCode 2.4.1, le bootstrap a abouti avec `--standalone` et une nouvelle session a lu le contexte. La recette Memory reste partielle après épuisement du quota. Le développeur confirme le retrait du Core. Les sorties finales de contrôle et une mesure comparable du gain de temps ou de tokens restent à recueillir. [Bilan détaillé](recette-v1-preview-anna.md) · [52 observations et critères de clôture](backlog-correctifs-v1-preview.md)
