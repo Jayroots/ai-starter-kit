@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, symlinkSync, rmSync, mkdirSync } from 'node:fs';
+import { chmodSync, mkdtempSync, writeFileSync, readFileSync, symlinkSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -77,4 +77,42 @@ test('bootstrap en lecture seule sur installation historique du lot 01', t => {
   const result = spawnSync(process.execPath,['src/cli.ts','bootstrap','--target',dir],{encoding:'utf8'});
   assert.equal(result.status,0,result.stderr + result.stdout);
   assert.deepEqual(readFileSync(join(dir,'.ai-starter-kit/manifest.json')),readFileSync('tests/fixtures/lot01/manifest.json'));
+});
+
+test('lancement natif et commande manuelle transmettent les mêmes arguments et environnement', t => {
+  const root = fixture(t);
+  const dir = join(root, "projet d'Anna $(false)");
+  mkdirSync(dir);
+  const env = {...process.env, PATH: root, OPENCODE_CONFIG_CONTENT: ''};
+  const cli = (...args) => spawnSync(process.execPath, ['src/cli.ts', ...args, '--target', dir],
+    {env, input:'oui\n', encoding:'utf8'});
+  assert.equal(cli('init').status, 0);
+  writeFileSync(join(dir,'package.json'), '{"dependencies":{"vite":"5"}}');
+  writeFileSync(join(dir,'vite.config.ts'), '');
+  const script = "import {runBootstrap} from './src/bootstrap.ts'; process.exitCode=runBootstrap(process.argv[1], true)";
+  const direct = (overrides = {}) => spawnSync(process.execPath,['--input-type=module','-e',script,dir],
+    {env:{...env,...overrides}, encoding:'utf8'});
+  assert.equal(direct().status, 127);
+  const binary = join(root,'opencode');
+  writeFileSync(binary, '#!' + process.execPath + '\nconsole.log(JSON.stringify([process.argv.slice(2),process.cwd(),process.env.PATH,process.env.OPENCODE_CONFIG_CONTENT]));process.exit(42)', {mode:0o700});
+  assert.equal(direct({OPENCODE_CONFIG_CONTENT:'personal'}).status, 1);
+  const result = direct();
+  assert.equal(result.status, 42, result.stderr);
+  const recorded = JSON.parse(result.stdout.trim().split('\n').at(-1));
+  const [args,cwd,path,config] = recorded;
+  assert.equal(cwd,dir);
+  assert.equal(path,root);
+  assert.equal(args.length,3);
+  assert.deepEqual(args.slice(0,2),['--standalone','--prompt']);
+  assert.match(args[2],/vite[^\n]*package.json[^\n]*vite.config.ts/);
+  assert.equal(args[2].match(/^- vite /gm)?.length,1);
+  assert.ok(readFileSync(join(JSON.parse(config).skills[0],'project-bootstrap/SKILL.md'),'utf8').includes('name: project-bootstrap'));
+  const preparation = cli('bootstrap').stdout;
+  const manual = spawnSync('/bin/sh',['-c',preparation.slice(preparation.indexOf('cd '))],{env, encoding:'utf8'});
+  assert.equal(manual.status,42,manual.stderr);
+  assert.deepEqual(JSON.parse(manual.stdout),recorded);
+  writeFileSync(binary, '#!/bin/sh\nkill -TERM "$$"\n');
+  assert.equal(direct().status,143);
+  chmodSync(binary,0o600);
+  assert.equal(direct().status,126);
 });

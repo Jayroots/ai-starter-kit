@@ -150,3 +150,20 @@ Recette pilotée sous Linux, Node 22.20.0, pseudo-terminal de 42 colonnes et `NO
 | Java/Spring Boot, avancé | Java, Maven et Spring Boot confirmés. La correction conserve le besoin de structuration. |
 
 Arborescences et ctime des entrées identiques avant et après. La trace système de ces parcours et de deux annulations contient uniquement des notifications de signaux, sans appel réseau. Ctrl+C et Ctrl+D au menu initial ont rendu 0 avec le message d’annulation. Aucune séquence de couleur dans les trois transcriptions. La lisibilité, le confort des corrections et la vitesse perçue attendent une appréciation humaine.
+
+## Correctif B — recette Anna sous Linux
+
+Le 29 novembre 2026, le développeur confirme le lancement direct d’OpenCode depuis la toolbox dans le projet Anna. Le parcours de recette cible OpenCode 2.4.1.
+
+| Contrôle manuel | Résultat rapporté |
+|---|---|
+| Service partagé actif puis inactif | Le lancement automatique fonctionne dans les deux cas. |
+| Skill du bootstrap | OpenCode découvre et appelle effectivement `project-bootstrap`. Le skill reste isolé entre les sessions. |
+| Écriture du contexte | Le développeur valide la proposition avant l’écriture. |
+| Runtime du projet | Anna conserve Node 20. |
+
+**Prérequis de lancement.** Dans le shell du projet, `command -v opencode` doit trouver l’exécutable. Sur le poste de recette, le développeur a rendu son installation NVM accessible par un lien symbolique dans `~/.local/bin`. Cet ajustement est local au poste et le Starter Kit conserve le PATH du projet.
+
+La qualification porte sur le parcours Anna sous Linux. Les autres plateformes et versions d’OpenCode, dont 2.4.2 pour ce parcours, restent à qualifier. Le cas d’un skill indisponible pendant une session modèle reste ouvert (REC-027).
+
+Vérification automatisée du correctif B sous Linux et Node 22.20.0 : `npm run check` réussi, TypeScript et 99 tests sur 99 (référence A de 98). Un exécutable de test compare les arguments, le répertoire et l’environnement des deux parcours et exerce les sorties 42, 126, 127 et 143.

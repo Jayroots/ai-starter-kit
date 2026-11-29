@@ -167,11 +167,11 @@ test('Sur projet existant, refuser puis accepter le bloc personnel avec bootstra
   for (const input of [answers(...coreChoices, '10', 'non'), answers(...coreChoices, '10') + 'oui']) {
     const out = survey(dir, input);
     assert.match(out, /Confirmer l’ajout du bloc[\s\S]*Opération annulée/);
-    assert.doesNotMatch(out, /Installation terminée|Préparer le bootstrap maintenant/);
+    assert.doesNotMatch(out, /Installation terminée|Votre prochaine action/);
   }
   const output = run(args, answers(...coreChoices, '8', '10', 'oui'));
   assert.match(output, /Installation terminée. AGENTS.md modifié/);
-  assert.doesNotMatch(output, /Préparer le bootstrap maintenant/);
+  assert.doesNotMatch(output, /Votre prochaine action/);
   assert.ok(readFileSync(join(dir, 'AGENTS.md'), 'utf8').startsWith(personal));
   assert.equal(readFileSync(join(dir, 'opencode.json'), 'utf8'), '{}');
   assert.match(run(['doctor', '--target', dir]), /intact \(bloc\)/);

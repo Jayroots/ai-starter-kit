@@ -1,20 +1,32 @@
-import { plan } from './installer.ts';
+import { spawnSync } from 'node:child_process';
+import { constants } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { plan } from './installer.ts';
 import { stat } from './inspect-file.ts';
-import { detectProjectFacts } from './project-facts.ts';
+import { detectProjectFacts, technologies } from './project-facts.ts';
 
-export function bootstrapSummary(target: string) {
+function quote(value: string) {
+  return "'" + value.replaceAll("'", "'\\''") + "'";
+}
+
+export function bootstrapResume(target: string) {
+  return target === process.cwd() ? 'ai-kit bootstrap' : 'ai-kit bootstrap --target ' + quote(target);
+}
+
+export function runBootstrap(target: string, launch = false) {
+  const core = plan('doctor', target);
+  if (core.blocked || !core.state.manifest) {
+    console.log(core.text);
+    if (!core.blocked) console.log('Depuis la cible, installer le Core avec ai-kit init');
+    return 1;
+  }
   const facts = detectProjectFacts(target);
   const types = { new: 'neuf apparent', existing: 'existant', unknown: 'indéterminé' };
-  const lines = [`Cible ${JSON.stringify(target)} — projet ${types[facts.projectType]}.`];
-  for (const tech of facts.technologies) {
-    lines.push(`- ${tech.id}${tech.declaredVersion ? ' (déclaré : ' + tech.declaredVersion + ')' : ''} — ${tech.source}`);
-  }
-  if (!facts.technologies.length) lines.push('Aucune technologie reconnue à la racine.');
-  lines.push(...facts.warnings);
-  const prompt = ['Utilise le skill project-bootstrap pour proposer le contexte de ce projet. Attends ma validation avant toute écriture.',
-    'Synthèse locale (à vérifier) :', ...lines.slice(1)].join(' ');
+  const summary = ['Projet ' + types[facts.projectType] + '.', ...technologies(facts).map(x => '- ' + x.label)];
+  if (!facts.technologies.length) summary.push('Aucune technologie reconnue à la racine.');
+  summary.push(...facts.warnings);
+  console.log('Cible ' + JSON.stringify(target) + '\n' + summary.join('\n'));
   for (const parent of ['.agents', '.opencode', '.claude']) {
     let current = target;
     for (const part of [parent, 'skills', 'project-bootstrap']) {
@@ -27,24 +39,30 @@ export function bootstrapSummary(target: string) {
     }
   }
   const directory = fileURLToPath(new URL('../templates/skills/', import.meta.url));
-  lines.push('Depuis la cible, ouvrir OpenCode avec le skill du clone (shell Unix) :');
-  if (!process.env.OPENCODE_CONFIG_CONTENT) {
-    const config = JSON.stringify({ skills: [directory] }).replaceAll("'", "'\\''");
-    lines.push(`OPENCODE_CONFIG_CONTENT='${config}' opencode --prompt '${prompt.replaceAll("'", "'\\''")}'`);
-  } else {
-    lines.push('La session a déjà une configuration explicite. Y ajouter ce chemin de skills : ' + JSON.stringify(directory));
-    lines.push(prompt);
+  if (!stat(join(directory, 'project-bootstrap', 'SKILL.md'))?.isFile()) throw new Error('Skill project-bootstrap absent du clone.');
+  const prompt = ['Appelle le skill project-bootstrap. Si indisponible, signale-le et arrête l’analyse.',
+    'Propose le contexte et attends ma validation avant toute écriture.', 'Synthèse locale à vérifier :', ...summary].join('\n');
+  if (process.env.OPENCODE_CONFIG_CONTENT) {
+    console.log('Configuration de session existante. Ajouter ce chemin à skills : ' + JSON.stringify(directory));
+    console.log('Depuis la cible, avec cette configuration : opencode --standalone --prompt ' + quote(prompt));
+    return launch ? 1 : 0;
   }
-  return lines.join('\n');
-}
-
-export function runBootstrap(target: string) {
-  const core = plan('doctor', target);
-  if (core.blocked || !core.state.manifest) {
-    console.log(core.text);
-    if (!core.blocked) console.log('Installer le Core dans la cible avec ai-kit init --target .');
-    return 1;
+  const config = JSON.stringify({skills: [directory]});
+  if (!launch) {
+    const cd = target === process.cwd() ? '' : 'cd ' + quote(target) + ' && ';
+    console.log(cd + 'OPENCODE_CONFIG_CONTENT=' + quote(config) + ' opencode --standalone --prompt ' + quote(prompt));
+    return 0;
   }
-  console.log(bootstrapSummary(target));
-  return 0;
+  const child = spawnSync('opencode', ['--standalone', '--prompt', prompt], {
+    cwd: target, stdio: 'inherit', shell: false, env: {...process.env, OPENCODE_CONFIG_CONTENT: config},
+  });
+  if (child.error) {
+    const code = (child.error as NodeJS.ErrnoException).code;
+    console.error('Ouverture impossible (' + code + '). Vérifier command -v opencode dans le terminal du projet.');
+    console.error('Toolbox appliquée. Pour reprendre : ' + bootstrapResume(target));
+    return code === 'ENOENT' ? 127 : code === 'EACCES' ? 126 : 1;
+  }
+  const status = child.status ?? (child.signal ? 128 + constants.signals[child.signal] : 1);
+  if (status) console.error('Session interrompue (code ' + status + '). Toolbox appliquée. Pour reprendre : ' + bootstrapResume(target));
+  return status;
 }

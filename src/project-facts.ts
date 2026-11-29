@@ -97,3 +97,13 @@ export function detectProjectFacts(input: string): ProjectFacts {
   }
   return { projectType, technologies, warnings };
 }
+
+export function technologies(facts: ProjectFacts) {
+  const grouped = new Map<string, string[]>();
+  for (const {id, source, declaredVersion} of facts.technologies) {
+    const sources = grouped.get(id) ?? [];
+    sources.push((declaredVersion ? declaredVersion + ' dans ' : '') + source);
+    grouped.set(id, sources);
+  }
+  return [...grouped].map(([id, sources]) => ({id, label: id + ' — ' + sources.join(', ')}));
+}

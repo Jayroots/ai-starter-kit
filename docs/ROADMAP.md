@@ -30,6 +30,8 @@ La première recette sur projet existant ouvre une phase de stabilisation à par
 
 L’ordre proposé est A (installation et Quick Start), B (bootstrap), C (UX), D (contexte), avec E pour la qualification transverse. Le correctif A fournit un lanceur utilisateur Linux lié au runtime compatible, une cible courante et un Quick Start. **Correctif A terminé le 29 novembre 2026** après validation dans un nouveau terminal sur le poste Linux du développeur. [Recette et limites](REGISTRE-RECETTE-MANUELLE.md) [Brief A](brief-codex-correctif-a.md)
 
+**Correctif B validé sur Anna sous Linux le 29 novembre 2026.** Lancement interactif, activation du skill, accord avant écriture et isolation entre sessions confirmés avec et sans service partagé. Anna conserve Node 20. Les réserves de qualification figurent dans la [recette Anna](REGISTRE-RECETTE-MANUELLE.md#correctif-b--recette-anna-sous-linux).
+
 Avant de reprendre les lots fonctionnels, exercer le parcours corrigé sur un projet neuf, puis vérifier la non-régression sur Anna et soumettre les résultats et limites à validation humaine.
 
 ## V1 complète — enrichissement progressif

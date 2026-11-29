@@ -1,11 +1,11 @@
 import { createInterface } from 'node:readline';
 import { Transform } from 'node:stream';
 import { productionCatalog, qualifiedHost, type ApprovedMethod } from './catalog.ts';
-import { runBootstrap } from './bootstrap.ts';
+import { bootstrapResume, runBootstrap } from './bootstrap.ts';
 import { runPlan } from './installer-dialog.ts';
 import { plan } from './installer.ts';
 import { targetPath } from './paths.ts';
-import { detectProjectFacts, type ProjectFacts } from './project-facts.ts';
+import { technologies, detectProjectFacts, type ProjectFacts } from './project-facts.ts';
 import { needLabels, recommend, type Preferences } from './recommendations.ts';
 
 function paint(code: string, text: string) {
@@ -60,16 +60,6 @@ function numbered(labels: readonly string[]) {
 
 function keys<K extends string>(labels: Record<K, string>) {
   return Object.keys(labels) as K[];
-}
-
-function technologies(facts: ProjectFacts) {
-  const grouped = new Map<string, string[]>();
-  for (const {id, source, declaredVersion} of facts.technologies) {
-    const sources = grouped.get(id) ?? [];
-    sources.push((declaredVersion ? declaredVersion + ' dans ' : '') + source);
-    grouped.set(id, sources);
-  }
-  return [...grouped].map(([id, sources]) => ({id, label: id + ' — ' + sources.join(', ')}));
 }
 
 async function questionnaire(target: string, facts: ProjectFacts, catalog: ApprovedMethod[], installed: string | null, diagnosticOnly: boolean) {
@@ -265,9 +255,15 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
         if (outcome === 'blocked') return 1;
         if (outcome === 'cancelled' || !result.useBootstrap) return 0;
         try {
-          if (await one(['Plus tard', 'Préparer le bootstrap'], 'Préparer le bootstrap maintenant ?', 0) === 1) {
-            return runBootstrap(target);
-          }
+          console.log('OpenCode peut analyser ce projet et proposer un document de contexte. Vous pourrez le corriger avant toute écriture.');
+          const manual = 'Afficher la commande manuelle';
+          const later = 'Plus tard';
+          const launch = 'Lancer OpenCode et analyser mon projet';
+          const options = interactive ? [launch, manual, later] : [later, manual];
+          const choice = options[await one(options, 'Votre prochaine action', options.indexOf(later))];
+          if (choice === launch) return 'launch';
+          if (choice === manual) return runBootstrap(target);
+          console.log('Pour reprendre : ' + bootstrapResume(target));
         } catch (error) {
           if (error !== cancelled) throw error;
         }
@@ -316,7 +312,8 @@ export async function runToolbox(input: string) {
     const facts = detectProjectFacts(target);
     for (const warning of facts.warnings) console.log(paint('33', 'À vérifier — ' + warning));
     const installed = !diagnosticOnly && core.state.manifest ? core.installation.method?.id ?? 'none' : null;
-    return await questionnaire(target, facts, productionCatalog(), installed, diagnosticOnly);
+    const outcome = await questionnaire(target, facts, productionCatalog(), installed, diagnosticOnly);
+    return outcome === 'launch' ? runBootstrap(target, true) : outcome;
   } catch (error) {
     console.error('Vérifiez le diagnostic depuis la cible avec ai-kit doctor --target .');
     if (error instanceof Error && !('code' in error)) {

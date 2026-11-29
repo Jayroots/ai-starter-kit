@@ -72,3 +72,12 @@ Les 52 références historiques sont conservées, y compris résultats positifs 
 
 ## Séquence proposée
 A installation/README → B bootstrap → C UX → D contexte. E prépare les mesures dès A et qualifie transversalement. Recette projet neuf puis non-régression Anna avant validation Preview. Reprendre ensuite 04B catalogue, MCP, AST/cartographie, compatibilité. Pas de multi-agents ni de génération automatique de skills dans ce correctif.
+
+**Clôture du correctif B sur le parcours Anna sous Linux.**
+
+- REC-021, REC-025, REC-026, REC-031 à REC-033 clôturées sur ce périmètre. La recette confirme le lancement direct, la découverte et l’appel du skill avec et sans service partagé. Le test automatisé vérifie également la commande manuelle et ses arguments. REC-055, déjà clôturée pour A, est reconfirmée sous Node 20.
+- REC-022 clôturée par test automatisé sur cible fictive (une entrée Vite, deux sources).
+- REC-019, REC-020, REC-023 et REC-024 implémentées. L’appréciation des libellés, du choix facultatif et des indications selon le répertoire courant ne figure pas dans le retour de recette.
+- REC-027 reste ouverte pour le cas où le modèle ne trouve pas le skill. La recette Anna couvre son activation réussie.
+
+Périmètre et résultats détaillés dans la [recette Anna](REGISTRE-RECETTE-MANUELLE.md#correctif-b--recette-anna-sous-linux).
