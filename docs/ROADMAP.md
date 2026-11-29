@@ -4,7 +4,7 @@ Les numéros ci-dessous repartent de zéro pour le nouveau dépôt. L'ancien dé
 
 ## V1 Preview — utilisable fin novembre 2026 (objectif)
 
-**État au 28 novembre 2026.** Le socle fonctionnel des lots 01 à 03C est réalisé. Lots 01 et 02 validés et committés. L’audit 03A est conservé au commit `3cffc81`. L’architecture 03A bis est validée. Le jalon catalogue/rendu 03B.1 a été validé au commit `74477b1`. Le 03B.2 a livré le cycle Core avec manifeste v3. La production propose uniquement `none`. Le pilote natif 03B.3a est validé dans son périmètre sans modèle (C21 partiel). Le 03B.3b est terminé après six sessions. Le refus du skill est observé, C21 reste partiel. [Bilan du pilote](REVUE-LOT-03B.3b.md) La prise en main manuelle précède le dimensionnement du 03B.3c. La campagne de 36 sessions est reportée. Le suivi du pilote 03B.3c figure au registre. [Registre manuel](REGISTRE-RECETTE-MANUELLE.md) · [Dossier de décision](DESIGN-LOT-03A-BIS.md) · [Revue 03B.1](REVUE-LOT-03B.1.md) · [Revue 03B.2](REVUE-LOT-03B.2.md)
+**État au 29 novembre 2026.** Le socle fonctionnel des lots 01 à 03C est réalisé. Lots 01 et 02 validés et committés. L’audit 03A est conservé au commit `3cffc81`. L’architecture 03A bis est validée. Le jalon catalogue/rendu 03B.1 a été validé au commit `74477b1`. Le 03B.2 a livré le cycle Core avec manifeste v3. La production propose uniquement `none`. Le pilote natif 03B.3a est validé dans son périmètre sans modèle (C21 partiel). Le 03B.3b est terminé après six sessions. Le refus du skill est observé, C21 reste partiel. [Bilan du pilote](REVUE-LOT-03B.3b.md) La prise en main manuelle précède le dimensionnement du 03B.3c. La campagne de 36 sessions est reportée. Le suivi du pilote 03B.3c figure au registre. [Registre manuel](REGISTRE-RECETTE-MANUELLE.md) · [Dossier de décision](DESIGN-LOT-03A-BIS.md) · [Revue 03B.1](REVUE-LOT-03B.1.md) · [Revue 03B.2](REVUE-LOT-03B.2.md)
 
 La finalisation éditoriale du README V1 est prévue en fin de V1 : guide rapide, schémas, arborescence, aperçus du terminal et dépannage.
 
@@ -34,11 +34,22 @@ L’ordre proposé est A (installation et Quick Start), B (bootstrap), C (UX), D
 
 **Correctif D — contexte projet.** D.1 validé sur les scénarios architecture et outils de test. D.2 validé, recette de création clôturée sous OpenCode sur copie anonymisée d’Anna. D.3 terminé sur les deux scénarios. Le contexte court a été découvert spontanément en architecture. Clôture de D proposée à la revue humaine. [Comparaison A/B/C](REGISTRE-RECETTE-MANUELLE.md#d3--comparaison-abc-sur-anna) [Recette D.2](REGISTRE-RECETTE-MANUELLE.md#d2--recette-opencode-sur-copie-anonymisée) E conserve la qualification des méthodes persistantes et REC-027. [Mesures D.1 et recette D.2](backlog-correctifs-v1-preview.md#correctif-d--contexte-projet)
 
-Avant de reprendre les lots fonctionnels, exercer le parcours corrigé sur un projet neuf, puis vérifier la non-régression sur Anna et soumettre les résultats et limites à validation humaine.
+**Décision de stabilisation du 29 novembre.** Le développeur confirme A à D sur Anna. E.1 a qualifié la persistance des méthodes et traité REC-027 sur fixture Linux. La validation humaine de ce résultat précède E.2. [Preuves E.1](REGISTRE-RECETTE-MANUELLE.md#e1--qualification-des-méthodes-et-rec-027)
+
+| Étape | Périmètre |
+|---|---|
+| E.2 | Recette projet neuf et non-régression Anna après validation humaine de E.1 |
+| E.3 | Validation humaine de la V1 Preview |
+| F | Priorité après validation Preview : enrichissement du catalogue, Ponytail, Matt Pocock et skills complémentaires à Superpowers |
+| G | Skills spécialisés par technologie et besoin |
+| H | Contribution des experts internes |
+| I | Intégrations MCP |
+| J | Étude Graphify, CodeGraph et AST |
+| K | Support d’autres assistants |
 
 ## V1 complète — enrichissement progressif
 
-La création et la qualification des skills techniques sont reportées au 04B, à engager après validation de la Preview. Son ordre précis vis-à-vis des travaux indépendants reste à confirmer.
+Les anciens numéros ci-dessous conservent les dossiers techniques et leurs critères de passage. La séquence F à K ci-dessus fixe les priorités après la Preview.
 
 | Lot | Objectif et livrable | Critère de passage | Hors lot |
 |---|---|---|---|
@@ -63,7 +74,7 @@ Le lot 05 historique se répartit entre bootstrap, observabilité et cartographi
 
 ## V2 — Orientation seulement, à préciser plus tard
 
-But potentiel : coordonner plusieurs rôles/agents pour des tâches où le mono-agent atteint ses limites. Les cas possibles (analyse, développement, revue indépendante) ne sont pas des fonctionnalités approuvées. Mesurer le coût en tokens, la qualité et les risques de coordination avant de concevoir. Étudier séparation des responsabilités, contrats d'entrée/sortie, contrôle des accès, validation humaine, traçabilité, concurrence et isolation des écritures.
+La V2 réserve l’orchestration multi-agents, la génération de skills par IA et l’automatisation de workflows complexes à une étude ultérieure. But potentiel : coordonner plusieurs rôles/agents pour des tâches où le mono-agent atteint ses limites. Les cas possibles (analyse, développement, revue indépendante) ne sont pas des fonctionnalités approuvées. Mesurer le coût en tokens, la qualité et les risques de coordination avant de concevoir. Étudier séparation des responsabilités, contrats d'entrée/sortie, contrôle des accès, validation humaine, traçabilité, concurrence et isolation des écritures.
 
 Ne créer en V1 ni orchestrateur, ni protocole inter-agent, ni gestionnaire de rôles, ni abstraction de bus. Les ressources Markdown, le catalogue et la séparation plan/application sont des points d'évolution suffisants pour commencer. Le design V2 sera établi après retour V1 et réception des besoins complémentaires.
 

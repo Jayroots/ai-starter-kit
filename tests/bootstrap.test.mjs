@@ -105,6 +105,7 @@ test('lancement natif et commande manuelle transmettent les mêmes arguments et 
   assert.equal(args.length,3);
   assert.deepEqual(args.slice(0,2),['--standalone','--prompt']);
   assert.match(args[2],/vite[^\n]*package.json[^\n]*vite.config.ts/);
+  assert.match(args[2],/Si l’appel échoue,.*sans proposer de contexte ni écrire.*ai-kit bootstrap depuis le projet.*commande affichée/);
   assert.equal(args[2].match(/^- vite /gm)?.length,1);
   assert.ok(readFileSync(join(JSON.parse(config).skills[0],'project-bootstrap/SKILL.md'),'utf8').includes('name: project-bootstrap'));
   const preparation = cli('bootstrap').stdout;

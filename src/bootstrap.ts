@@ -43,8 +43,9 @@ export function runBootstrap(target: string, launch = false) {
   }
   const directory = fileURLToPath(new URL('../templates/skills/', import.meta.url));
   if (!stat(join(directory, 'project-bootstrap', 'SKILL.md'))?.isFile()) throw new Error('Skill project-bootstrap absent du clone.');
-  const prompt = ['Appelle le skill project-bootstrap. Si indisponible, signale-le et arrête l’analyse.',
-    'Propose le contexte et attends ma validation avant toute écriture.', 'Synthèse locale à vérifier :', ...summary].join('\n');
+  const prompt = ['Appelle le skill project-bootstrap.',
+    'Si l’appel échoue, indique que le bootstrap est interrompu et termine sans proposer de contexte ni écrire. Pour reprendre, indique de relancer ai-kit bootstrap depuis le projet puis d’exécuter la commande affichée.',
+    'Si l’appel réussit, propose le contexte et attends ma validation avant toute écriture.', 'Synthèse locale à vérifier :', ...summary].join('\n');
   if (process.env.OPENCODE_CONFIG_CONTENT) {
     console.log('Configuration de session existante. Ajouter ce chemin à skills : ' + JSON.stringify(directory));
     console.log('Depuis la cible, avec cette configuration : opencode --standalone --prompt ' + quote(prompt));

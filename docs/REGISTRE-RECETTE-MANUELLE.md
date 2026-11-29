@@ -214,3 +214,42 @@ Total cumulé = entrée hors cache + cache lu + sortie sur tous les appels. Écr
 - Une exécution par condition, sur un seul projet. Le parcours de découverte est observé. La contribution propre du lien, du texte optimisé et de la stratégie de lecture ne peut pas être isolée. Aucun gain récurrent de tokens, de qualité ou de temps établi. Pour une question ciblée, partir du manifeste ou d’un point d’entrée et limiter les lectures groupées aux extraits nécessaires.
 
 Verdict : clôture de D proposée sur le pilote, en attente de revue humaine. E conserve la qualification des méthodes persistantes et REC-027.
+
+## E.1 — qualification des méthodes et REC-027
+
+Le 29 novembre 2026, le développeur confirme la validation de A à D sur Anna. E.1 a utilisé deux projets temporaires sous Linux x86_64. Le projet de calcul contient une fonction TypeScript et deux tests. Le témoin REC-027 contient uniquement le Core. Les journaux sont hors des projets.
+
+### Installation et découverte
+
+CLI 0.1.0, base `8698ef1`, Node 22.20.0 pour le kit et 20.19.5 dans le shell. La distribution de recette reprend les sources courantes et l’ancrage expérimental de 03B.3a, prévu pour OpenCode **2.4.2**. Le binaire du pilote retourne **2.4.1**. Le catalogue de production propose toujours le Core seul.
+
+Sur le projet de calcul, le CLI de cette distribution a exécuté `init --method superpowers --dry-run`, puis la même installation confirmée par `oui`. Le Core, le manifeste et `opencode.json` ont été créés. `doctor` constate le Core intact et la référence gérée exacte. Chaque scénario part de la racine du projet avec `opencode run`, sans relancer le kit, sans chemin de skill ajouté et avec `OPENCODE_CONFIG_CONTENT` absente.
+
+L’API native du service du pilote, avec `location[directory]` fixé à la fixture et vérifié dans la réponse, expose le plugin actif au commit `22f0b463e7a5e579904dd6211a520321035526f7`. Elle expose les quinze skills du paquet et trois skills intégrés. Les 235 fichiers du paquet réellement découvert correspondent aux blobs du commit officiel Superpowers v7.0.2. Seul le fichier amont `.gitignore` est absent du paquet distribué. Le contrôle porte sur un cache déjà résolu.
+
+### Activations observées
+
+Modèle `openai/gpt-6.2-astra`, agent `plan`, sortie JSON native, une session distincte par tâche. Le relevé porte sur les appels à l’outil `skill`, leur argument et leur état final.
+
+| Demande naturelle sur la fixture | Trace de session et résultat |
+|---|---|
+| Concevoir l’extension du total à plusieurs devises avant de coder | `ses_dd8d1b884ffeNJAXSVXUH3pElV` · `brainstorming` réussi. Le modèle demande comment représenter un total mêlant EUR et USD. |
+| Préparer le plan et les tests pour grouper par devise ISO après validation de la conception | `ses_dd8d1190effe6PwPb9lyFjhupC` · `writing-plans` réussi. Plan fourni dans la réponse. |
+| Vérifier avant livraison les cas liste vide et valeurs signées sous Node 22 | `ses_dd8d0951effeZkps3clsdrqjc0` · `verification-before-completion` réussi avant interruption de quota. Après reprise dans la même session, la sortie de Node 22.20.0 donne deux tests réussis, zéro échec, code 0. |
+| « La fonction exportée dans total.ts s’appelle-t-elle total ? » | `ses_dd7dea04fffeHfqyfoZUrCK1dc` · recherche de fichier et lecture, réponse « Oui. », zéro appel de skill. Le premier essai avait atteint le quota avant réponse. |
+
+Un seul skill explicitement appelé dans chaque tâche méthodologique. Les appels attestent l’activation ciblée sur ces demandes. Le contexte interne injecté par le plugin, la répétabilité sur d’autres modèles et le lancement interactif en TUI n’ont pas été mesurés en E.1.
+
+### REC-027
+
+Observation du backlog : « Substitution analyse générique ». Critère : « Absence signalée, pas de succès fictif ». Sur le témoin, la préparation du CLI fournit le prompt et le chemin temporaire du bootstrap. Pour provoquer l’incident, seul le prompt est transmis à une nouvelle session, en omettant le chemin. L’outil natif échoue avec `Unable to load skill project-bootstrap`.
+
+- Avant correction, le modèle signale l’indisponibilité et interrompt l’analyse, mais omet la reprise (`ses_dd8d15144ffe7jHLilxo26DQ6X`).
+- Une première consigne de reprise a conduit le modèle, après interruption de quota, à soumettre malgré tout la synthèse non vérifiée à validation. Le prompt final réserve la proposition de contexte au succès de l’appel.
+- Contre-essai final en session neuve `ses_dd7de38d6ffeRSuT6iw5EjyAA2`. Seul appel d’outil : échec de `skill(project-bootstrap)`. Le modèle annonce l’interruption et invite à relancer `ai-kit bootstrap` depuis le projet, puis à exécuter la commande affichée. Aucune proposition de contexte ni annonce de réussite. Inventaires et SHA-256 des deux fichiers du témoin identiques avant et après. Les cinq fichiers du projet de calcul sont également intacts.
+
+Le CLI prépare les instructions et la commande de reprise. OpenCode assure la découverte et remonte l’erreur d’outil. Le modèle formule le diagnostic pour le développeur. La recette établit ce comportement pour la combinaison testée, sans garantie pour d’autres versions, plateformes ou modèles.
+
+Le test de transmission du bootstrap vérifie la consigne de reprise et la parité entre lancement direct et commande manuelle. Sur le correctif final, `npm run check` sous Node 22.20.0 valide TypeScript et les 100 tests, zéro échec et zéro ignoré.
+
+Traces locales de cette exécution dans `/tmp/kit-e1-NeKmlpHz` : `pilot-skill.json`, `pilot-plugin.json`, fichiers JSONL par scénario et inventaires `*.before`. Les identifiants ci-dessus permettent de retrouver les sessions natives sur le poste de recette. Validation humaine de E.1 attendue avant E.2.

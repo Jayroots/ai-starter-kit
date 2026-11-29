@@ -30,7 +30,7 @@ Les 52 références historiques sont conservées, y compris résultats positifs 
 | REC-024 | Action suivante mal identifiable | B | Prochaine action explicite |
 | REC-025 | Lancement normal sans skill | B | Parcours bootstrap correct et guidé |
 | REC-026 | Skill absent sans standalone | B | Découverte réelle sur version ciblée |
-| REC-027 | Substitution analyse générique | B | Absence signalée, pas de succès fictif |
+| REC-027 | Substitution analyse générique | E.1 (issue de B) | Absence signalée, pas de succès fictif. Vérifié sur fixture après correction de la consigne de reprise. |
 | REC-028 | Fiabilité du contexte | D | Constats sourcés, inconnues explicites |
 | REC-029 | Coquilles SKILL.md | D | Texte relu |
 | REC-030 | Consultation contexte future | D | Mécanisme explicite à concevoir et tester |
@@ -110,3 +110,7 @@ Les totaux additionnent entrée hors cache, cache lu et sortie sur la tâche. Ra
 Recette locale sur deux copies anonymisées d’Anna. La création a produit 515 octets et sept lignes, contre 4 276 octets pour le contexte d’origine. L’actualisation du contexte antérieur anonymisé a conservé à l’identique une contribution ajoutée pour la recette. Les étapes de proposition, refus du lien et acceptation séparée ont été exercées avec des accords simulés. Les empreintes du Core et le diagnostic sont restés intacts sur les deux copies. Cette recette porte sur l’application locale des instructions. La recette OpenCode a ensuite confirmé sur une copie isolée l’attente de l’accord humain, l’écriture exacte du texte approuvé et la proposition distincte du lien README. Réserve REC-035 : le modèle recopie encore trois versions du manifeste. [Recette de création et contrôles](REGISTRE-RECETTE-MANUELLE.md#d2--recette-opencode-sur-copie-anonymisée)
 
 **D.3 terminé, clôture de D proposée à la revue humaine.** Le contexte optimisé a été lu spontanément pour l’architecture (REC-030, 039, 043). Pour les tests, le manifeste et une recherche ciblée ont suffi. Sur les deux tâches, l’exactitude est comparable entre A, B et C. REC-041 : aucun gain récurrent de consommation démontré. Les méthodes persistantes et REC-027 restent en E. [Mesures A/B/C, cache et limites](REGISTRE-RECETTE-MANUELLE.md#d3--comparaison-abc-sur-anna)
+
+## E.1 — qualification sur fixture Linux
+
+A à D validés sur Anna selon le retour du développeur. E.1 vérifie la découverte persistante des quinze skills et trois activations ciblées sous OpenCode 2.4.1. La question fermée a abouti sans appel de skill. REC-027 est résolue sur le scénario testé. Le CLI fournit la consigne de reprise, l’hôte expose l’erreur et le modèle la restitue. Validation humaine de E.1 attendue avant E.2. [Versions, traces et limites](REGISTRE-RECETTE-MANUELLE.md#e1--qualification-des-méthodes-et-rec-027)
