@@ -253,3 +253,67 @@ Le CLI prépare les instructions et la commande de reprise. OpenCode assure la d
 Le test de transmission du bootstrap vérifie la consigne de reprise et la parité entre lancement direct et commande manuelle. Sur le correctif final, `npm run check` sous Node 22.20.0 valide TypeScript et les 100 tests, zéro échec et zéro ignoré.
 
 Traces locales de cette exécution dans `/tmp/kit-e1-NeKmlpHz` : `pilot-skill.json`, `pilot-plugin.json`, fichiers JSONL par scénario et inventaires `*.before`. Les identifiants ci-dessus permettent de retrouver les sessions natives sur le poste de recette. Validation humaine de E.1 attendue avant E.2.
+
+## E.2 — recette finale sur projet neuf
+
+E.1 validé par le développeur. Recette du 29 novembre 2026 sur Linux x86_64, CLI 0.1.0 à `c0eddb6`. Deux parcours en mode numéroté avec le vrai lanceur `ai-kit toolbox`, depuis la cible. La distribution courante propose `none`. La copie de recette ajoute uniquement l’ancrage expérimental déjà utilisé en E.1. Son lanceur, ses données OpenCode et ses caches sont temporaires.
+
+| Parcours | Résultat vérifié |
+|---|---|
+| Production, répertoire vide | Aucune technologie confirmée. Rust saisi par le développeur figure dans les technologies envisagées. Le besoin de structuration est signalé comme non couvert. Superpowers apparaît pour information. Application confirmée du Core, choix « Plus tard ». La préparation indique « Projet neuf apparent » et « Aucune technologie reconnue à la racine ». Aucun document de contexte créé. Répertoire vide après retrait. |
+| Projet nouvellement créé avec code | Deux fichiers TypeScript, un manifeste Node et un tsconfig. La toolbox le classe « existant » et source Node 22.x dans le manifeste et TypeScript dans tsconfig.json. Après sélection explicite de Superpowers et d’OpenCode, aperçu du commit et de la configuration, puis confirmation. Le CLI crée AGENTS.md, le manifeste du kit et opencode.json. |
+| Première résolution | OpenCode 2.4.2, nouveau home vide, projet monté en lecture seule, namespace réseau avec relais HTTPS limités à GitHub et Codeload. Plugin actif au commit officiel `22f0b463e7a5e579904dd6211a520321035526f7`, quinze skills découverts. Le verrou contient seulement la racine et Superpowers. Les 235 fichiers distribués correspondent aux blobs v7.0.2. Seul .gitignore est absent du paquet. |
+| Contexte | « Afficher la commande manuelle » prépare le prompt avec les deux indices locaux. Le chemin fourni rend project-bootstrap et les quinze skills officiels disponibles ensemble dans OpenCode 2.4.2. L’accord avant écriture et la création par le modèle sont couverts par D.2 sur 2.4.1. Aucun appel modèle supplémentaire en E.2. |
+| Usage quotidien | Nouveau processus sans réseau externe ni paramètres de bootstrap. Plugin actif et quinze skills disponibles, session neuve `ses_dd7d816c6ffew177R5q8cRdLU4`. Le lancement interactif direct du binaire depuis le projet affiche l’interface 2.4.2 et /project. E.1 fournit les appels effectifs en conception, planification et vérification ainsi que le témoin simple sur 2.4.1. |
+| Diagnostic et seconde application | Doctor constate le Core intact et la référence gérée exacte. La même sélection dans la toolbox affiche « Aucune modification ». Noms, types, modes, dates de modification et SHA-256 identiques. |
+| Retrait | Aperçu, puis retrait confirmé. Doctor indique « non installé ». Les quatre fichiers applicatifs et un document de contexte ajouté comme fichier du développeur gardent leurs SHA-256. Les trois ressources gérées disparaissent. Avec le cache conservé et un nouveau processus hors réseau, OpenCode expose uniquement opencode, report et browser. |
+
+**Compatibilité.** `npm run check` a validé TypeScript et 100/100 tests sur chacun des runtimes Linux x64, Node 22.18.0 et 22.20.0. L’archive 22.18.0 de nodejs.org a été vérifiée contre son SHA-256 publié et extraite dans /tmp. Avec ce runtime, install.sh a créé un lanceur dans un home temporaire et le cycle Core init, doctor, uninstall a abouti depuis un shell resté en Node 20.19.5. Le parcours toolbox et OpenCode 2.4.2 a utilisé le kit sous Node 22.20.0. Aucune preuve E.2 d’activation par un modèle sur 2.4.2, ni de compatibilité macOS ou Windows.
+
+**Expérience développeur.** Une commande donne accès au diagnostic initial du projet, à six rubriques, à l’aperçu puis à l’application. En mode numéroté, 10 réponses sur la cible vide et 11 sur la cible avec code, confirmation et choix post-installation compris. La question supplémentaire confirme les technologies détectées. L’utilisateur peut vérifier les sources de détection et les fichiers proposés avant de saisir « oui ». Sur projet vide, la synthèse conseille d’attendre les premières conventions mais le menu final propose tout de même l’analyse. « Plus tard » permet de différer. La détection, la configuration épinglée et le retrait rendent un service observable. Le gain de temps et la pertinence perçue sur Anna restent à apprécier par le développeur.
+
+**Décision pour la Preview.** Aucun blocage technique constaté sur le périmètre distribué du Core sous Linux. Obstacle pour un développeur qui veut Superpowers dès l’installation : le catalogue public ne permet pas de le sélectionner. La copie expérimentale démontre le parcours avec méthode. La validation de la Preview doit préciser le périmètre annoncé. L’ouverture du catalogue relèverait d’une décision distincte.
+
+Traces locales dans `/tmp/kit-e2-6ImIZ6uO` (temporaires), dont `empty.log`, `project.log`, `cold.log`, `warm-final.log`, `bootstrap-native.log`, `repeat.log`, `removed-native.log` et `check22.{18,20}.log`. [Recette comportementale E.1](#e1--qualification-des-méthodes-et-rec-027) · [Création du contexte D.2](#d2--recette-opencode-sur-copie-anonymisée)
+
+### Anna — procédure manuelle E.2
+
+Depuis la racine d’Anna dans le terminal habituel. Utiliser le modèle autorisé pour les données d’Anna. Si la cible est déjà équipée, conserver son installation et faire l’essai de retrait sur une copie dédiée. Les commandes de retrait ci-dessous concernent l’installation créée pour cette recette.
+
+1. **État initial.** Relever la version Node, les fichiers déjà modifiés, le diagnostic et le catalogue. Garder ce relevé pour la comparaison finale.
+
+   ```sh
+   node -v
+   command -v ai-kit opencode
+   opencode --version
+   git status --short --untracked-files=all
+   ai-kit doctor
+   ai-kit catalog
+   ```
+
+2. **Installer et actualiser.** Lancer `ai-kit toolbox`. Confirmer les indices réellement présents (sur le pilote, Node.js, React 18, Vite 5, JavaScript), choisir « comprendre l’existant », OpenCode et le cadre de travail réel. En production, attendre le Core seul. Si une distribution de recette approuvée liste Superpowers et que son essai est souhaité, sélectionner explicitement cette méthode et vérifier la référence avant confirmation. Relire l’aperçu, puis saisir `oui`. Choisir « Lancer OpenCode et analyser mon projet ». Demander une actualisation du contexte existant, vérifier qu’une correction personnelle est préservée et valider le texte avant écriture. Tout lien README proposé demande un accord distinct. Si le lancement a été différé, utiliser `ai-kit bootstrap` et exécuter la commande affichée.
+
+3. **Travailler en session neuve.** Fermer la session de bootstrap et lancer les commandes ci-dessous. Dans OpenCode, demander « Comment organiserais-tu l’ajout d’une nouvelle page de jeu ? » et consulter les appels d’outils. Avec Superpowers sélectionné, relever le skill appelé. Avec le Core seul, vérifier la pertinence de la réponse et l’absence de dépendance au kit. Quitter OpenCode.
+
+   ```sh
+   ai-kit doctor
+   git status --short --untracked-files=all
+   git diff
+   opencode
+   ```
+
+4. **Retirer et comparer.** Fermer les sessions qui utilisent le projet. Pour le contexte au chemin standard, enregistrer son empreinte avant retrait (adapter le chemin si le projet utilise un autre document). Examiner le plan, confirmer par `oui` si seuls les éléments attendus sont retirés, puis comparer au relevé initial. Le contexte validé et toute modification personnelle convenue doivent subsister.
+
+   ```sh
+   empreinte_contexte=$(mktemp)
+   sha256sum docs/ai-project-context.md > "$empreinte_contexte"
+   ai-kit uninstall --dry-run
+   ai-kit uninstall
+   ai-kit doctor
+   sha256sum -c "$empreinte_contexte"
+   git status --short --untracked-files=all
+   git diff
+   node -v
+   ```
+
+Consigner ici le verdict du développeur sur la stack, la sélection proposée, la reprise directe, l’état final des fichiers et la version Node. Joindre les écarts éventuels sans transmettre de contenu projet. La validation humaine de E.2 précède E.3.

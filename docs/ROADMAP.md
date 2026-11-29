@@ -34,12 +34,12 @@ L’ordre proposé est A (installation et Quick Start), B (bootstrap), C (UX), D
 
 **Correctif D — contexte projet.** D.1 validé sur les scénarios architecture et outils de test. D.2 validé, recette de création clôturée sous OpenCode sur copie anonymisée d’Anna. D.3 terminé sur les deux scénarios. Le contexte court a été découvert spontanément en architecture. Clôture de D proposée à la revue humaine. [Comparaison A/B/C](REGISTRE-RECETTE-MANUELLE.md#d3--comparaison-abc-sur-anna) [Recette D.2](REGISTRE-RECETTE-MANUELLE.md#d2--recette-opencode-sur-copie-anonymisée) E conserve la qualification des méthodes persistantes et REC-027. [Mesures D.1 et recette D.2](backlog-correctifs-v1-preview.md#correctif-d--contexte-projet)
 
-**Décision de stabilisation du 29 novembre.** Le développeur confirme A à D sur Anna. E.1 a qualifié la persistance des méthodes et traité REC-027 sur fixture Linux. La validation humaine de ce résultat précède E.2. [Preuves E.1](REGISTRE-RECETTE-MANUELLE.md#e1--qualification-des-méthodes-et-rec-027)
+**Décision de stabilisation du 29 novembre.** Le développeur confirme A à D sur Anna. E.1 a qualifié la persistance des méthodes et traité REC-027 sur fixture Linux. E.1 est validé par le développeur. [Preuves E.1](REGISTRE-RECETTE-MANUELLE.md#e1--qualification-des-méthodes-et-rec-027)
 
 | Étape | Périmètre |
 |---|---|
-| E.2 | Recette projet neuf et non-régression Anna après validation humaine de E.1 |
-| E.3 | Validation humaine de la V1 Preview |
+| E.2 | Recette automatisée terminée sur projet neuf Linux. Non-régression manuelle Anna en attente. [Résultats et procédure](REGISTRE-RECETTE-MANUELLE.md#e2--recette-finale-sur-projet-neuf) |
+| E.3 | Validation de la V1 Preview après retour Anna, décision sur le périmètre distribué et validation humaine de E.2 |
 | F | Priorité après validation Preview : enrichissement du catalogue, Ponytail, Matt Pocock et skills complémentaires à Superpowers |
 | G | Skills spécialisés par technologie et besoin |
 | H | Contribution des experts internes |

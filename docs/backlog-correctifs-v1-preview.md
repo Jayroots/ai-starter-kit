@@ -114,3 +114,9 @@ Recette locale sur deux copies anonymisées d’Anna. La création a produit 515
 ## E.1 — qualification sur fixture Linux
 
 A à D validés sur Anna selon le retour du développeur. E.1 vérifie la découverte persistante des quinze skills et trois activations ciblées sous OpenCode 2.4.1. La question fermée a abouti sans appel de skill. REC-027 est résolue sur le scénario testé. Le CLI fournit la consigne de reprise, l’hôte expose l’erreur et le modèle la restitue. Validation humaine de E.1 attendue avant E.2. [Versions, traces et limites](REGISTRE-RECETTE-MANUELLE.md#e1--qualification-des-méthodes-et-rec-027)
+
+## E.2 — recette finale sur projet neuf
+
+E.1 validé. REC-010 est expliqué et vérifié : le catalogue de production expose le Core seul. Une distribution de recette approuvée permet la sélection effective de Superpowers depuis la toolbox, sa résolution à froid et son retrait propre. Cette restriction bloque la promesse d’un Superpowers installable en production. Aucun changement du catalogue en E.2.
+
+Sur Linux x86_64, la borne Node 22.18.0 passe la suite et le cycle Core. OpenCode 2.4.2 passe la résolution à froid, la découverte des quinze skills et le lancement direct. L’activation par le modèle est attestée sur 2.4.1 en E.1. Sur cible vide, le choix « Plus tard » répond à la proposition d’analyse encore affichée après installation. Point non bloquant. Avant E.3, recueillir le retour Anna sur la préservation des fichiers, le contexte, Node et l’usage quotidien, puis faire valider E.2 et le périmètre annoncé. [Bilan et commandes Anna](REGISTRE-RECETTE-MANUELLE.md#e2--recette-finale-sur-projet-neuf)
