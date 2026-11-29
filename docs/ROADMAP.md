@@ -32,7 +32,7 @@ L’ordre proposé est A (installation et Quick Start), B (bootstrap), C (UX), D
 
 **Correctif B validé sur Anna sous Linux le 29 novembre 2026.** Lancement interactif, activation du skill, accord avant écriture et isolation entre sessions confirmés avec et sans service partagé. Anna conserve Node 20. Les réserves de qualification figurent dans la [recette Anna](REGISTRE-RECETTE-MANUELLE.md#correctif-b--recette-anna-sous-linux).
 
-**Correctif D — contexte projet.** D.1 validé sur les scénarios architecture et outils de test. D.2 validé, recette de création clôturée sous OpenCode sur copie anonymisée d’Anna. D.3 reste en attente d’un lancement distinct. [Recette D.2](REGISTRE-RECETTE-MANUELLE.md#d2--recette-opencode-sur-copie-anonymisée) E conserve la qualification transverse, dont REC-027. [Mesures D.1 et recette D.2](backlog-correctifs-v1-preview.md#correctif-d--contexte-projet)
+**Correctif D — contexte projet.** D.1 validé sur les scénarios architecture et outils de test. D.2 validé, recette de création clôturée sous OpenCode sur copie anonymisée d’Anna. D.3 terminé sur les deux scénarios. Le contexte court a été découvert spontanément en architecture. Clôture de D proposée à la revue humaine. [Comparaison A/B/C](REGISTRE-RECETTE-MANUELLE.md#d3--comparaison-abc-sur-anna) [Recette D.2](REGISTRE-RECETTE-MANUELLE.md#d2--recette-opencode-sur-copie-anonymisée) E conserve la qualification des méthodes persistantes et REC-027. [Mesures D.1 et recette D.2](backlog-correctifs-v1-preview.md#correctif-d--contexte-projet)
 
 Avant de reprendre les lots fonctionnels, exercer le parcours corrigé sur un projet neuf, puis vérifier la non-régression sur Anna et soumettre les résultats et limites à validation humaine.
 

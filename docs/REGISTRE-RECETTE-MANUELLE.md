@@ -190,4 +190,27 @@ Le 29 novembre 2026, la préparation `ai-kit bootstrap` et la session OpenCode 2
 | Qualité | 930 octets contre 4 276 dans le contexte initial d’Anna. Entrée HTML, montage React, composants communs et routeur vérifiés dans les sources. Aucune donnée personnelle relevée. Le texte recopie trois versions déclarées dans `package.json` malgré le renvoi au manifeste. |
 | Core | Empreintes de `AGENTS.md` et du manifeste inchangées. Le diagnostic final indique un Core intact. |
 
-L’implémentation D.2 est validée et sa recette de création est clôturée sur ce pilote. L’actualisation avec préservation d’une correction humaine relève de la recette locale précédente. La taille documentaire ne mesure pas le coût d’une tâche. D.3 reste en attente.
+L’implémentation D.2 est validée et sa recette de création est clôturée sur ce pilote. L’actualisation avec préservation d’une correction humaine relève de la recette locale précédente. La taille documentaire ne mesure pas le coût d’une tâche.
+
+## D.3 — comparaison A/B/C sur Anna
+
+Le 29 novembre 2026, les quatre sessions A/B de D.1 ont été réutilisées. C reprend la même copie anonymisée, avec le contexte de 930 octets réellement produit en D.2 et le lien proposé dans le README. B contient l’ancien contexte anonymisé de 4 001 octets. La comparaison des arbres de travail B/C retrouve uniquement ces deux fichiers différents. Les fichiers du projet Anna correspondent au relevé D.1.
+
+Deux lancements directs depuis la racine dédiée de C, journaux hors projet, sans configuration temporaire de bootstrap. Les traces natives confirment six sessions distinctes réussies, un prompt par session, le répertoire de la variante, OpenCode 2.4.1, l’agent `plan` et le modèle `openai/gpt-6.2-astra` (variante par défaut). Les prompts étaient « Explique-moi l'architecture de ce projet. » et « Quels outils de test sont actuellement utilisés ? ».
+
+| Tâche | Variante | Entrée hors cache | Cache lu | Sortie | Total cumulé | Appels modèle / outils | Sorties outils (octets) | Durée |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Architecture | A | 10 254 | 22 144 | 624 | 33 022 | 4 / 9 | 6 627 | 23,7 s |
+| Architecture | B | 21 985 | 22 016 | 638 | 44 639 | 4 / 7 | 43 167 | 21,2 s |
+| Architecture | C | 10 350 | 22 016 | 713 | 33 079 | 4 / 10 | 7 342 | 24,8 s |
+| Outils de test | A | 8 905 | 13 952 | 184 | 23 041 | 3 / 5 | 2 556 | 8,8 s |
+| Outils de test | B | 8 956 | 13 952 | 187 | 23 095 | 3 / 5 | 2 700 | 11,5 s |
+| Outils de test | C | 15 204 | 7 040 | 143 | 22 387 | 3 / 3 | 1 123 | 9,7 s |
+
+Total cumulé = entrée hors cache + cache lu + sortie sur tous les appels. Écriture de cache et raisonnement déclarés à zéro. Volume = octets UTF-8 du texte rendu par les outils, recherches et listes comprises. Durée = premier message à fin de session. Le coût facturé reste inconnu.
+
+- Architecture : les trois réponses expliquent le montage React, la structure commune et les quatre routes, dont `/jeux`. B a listé `docs/` puis demandé neuf fichiers sources en une commande (40 480 octets). C a lu le README puis le contexte, vérifié les entrées et le routeur, et recherché des extraits de composants. C traite 11 560 tokens de moins que B et 57 de plus que A.
+- Tests : les trois réponses distinguent ESLint de l’absence de tests applicatifs configurés. B a trouvé une ligne du contexte par recherche. C a lu le manifeste et recherché les fichiers de test sans ouvrir le README ni le contexte. C traite 708 tokens de moins que B, avec 6 248 tokens d’entrée hors cache de plus.
+- Une exécution par condition, sur un seul projet. Le parcours de découverte est observé. La contribution propre du lien, du texte optimisé et de la stratégie de lecture ne peut pas être isolée. Aucun gain récurrent de tokens, de qualité ou de temps établi. Pour une question ciblée, partir du manifeste ou d’un point d’entrée et limiter les lectures groupées aux extraits nécessaires.
+
+Verdict : clôture de D proposée sur le pilote, en attente de revue humaine. E conserve la qualification des méthodes persistantes et REC-027.
