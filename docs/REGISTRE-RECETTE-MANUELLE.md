@@ -167,3 +167,13 @@ Le 29 novembre 2026, le développeur confirme le lancement direct d’OpenCode d
 La qualification porte sur le parcours Anna sous Linux. Les autres plateformes et versions d’OpenCode, dont 2.4.2 pour ce parcours, restent à qualifier. Le cas d’un skill indisponible pendant une session modèle reste ouvert (REC-027).
 
 Vérification automatisée du correctif B sous Linux et Node 22.20.0 : `npm run check` réussi, TypeScript et 99 tests sur 99 (référence A de 98). Un exécutable de test compare les arguments, le répertoire et l’environnement des deux parcours et exerce les sorties 42, 126, 127 et 143.
+
+## Correctif C — 29 novembre 2026
+
+Essais pilotés en pseudo-terminal sur cibles temporaires. Clack a permis de cocher un besoin, consulter le détail du nouveau fichier et confirmer son installation. Ctrl+C a annulé une autre session. En mode numéroté, la modification de deux besoins puis le refus de l’installation ont préservé la cible. Les rendus sans couleurs ont été contrôlés dans les deux modes.
+
+**Recette humaine sur Anna en attente.** Consigner ici le terminal, le thème, la largeur, les observations REC acceptées et les éventuelles reprises. [Exemples de rendu et instructions](recette-correctif-c.md)
+
+Sous Node 22.20.0, `npm run check` a validé TypeScript et 100 tests (99 existants et un test de consultation du contenu suivie d’un refus). Une session Clack en couleur a également exercé la correction des cases précochées, le réaffichage de la synthèse et Ctrl+C.
+
+Dernière itération visuelle de C. Sur fixture React/Vite en pseudo-terminal, Entrée depuis la synthèse ouvre l’aperçu et Entrée à la confirmation refuse l’écriture dans les deux modes. Après `oui`, le lancement présélectionné a transmis le prompt de validation du contexte à un substitut local d’OpenCode. Les contrôles couvrent Clack en couleur, Clack sous `NO_COLOR=1` et le menu numéroté sous `TERM=dumb`. Les extraits du carnet correspondent à cette itération. L’appréciation sur terminal clair et sombre reste ouverte.

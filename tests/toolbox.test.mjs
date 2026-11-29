@@ -94,11 +94,13 @@ test('Saisie bornée, contrôles refusés et texte libre sans interprétation', 
 
 test('Annuler, EOF précoce et dernière ligne inachevée ne terminent pas le questionnaire', t => {
   const dir = fixture(t);
-  for (const input of ['annuler\n', '1\n', '1\n\n\n\n\n1\n1\n1', '1\n\n\n\n\n1\n1\n\n']) {
+  for (const input of ['annuler\n', '1\n', '1\n\n\n\n\n1\n1\n1']) {
     const out = survey(dir, input);
     assert.match(out, /Questionnaire annulé/);
     assert.doesNotMatch(out, /Questionnaire terminé/);
   }
+  const atConfirmation = survey(dir, '1\n\n\n\n\n1\n1\n\n');
+  assert.match(atConfirmation, /Votre choix \[Entrée = 10\][\s\S]*Saisir oui[\s\S]*Opération annulée/);
 });
 
 test('SIGINT ferme le questionnaire et préserve la cible', {timeout:5000}, async t => {
@@ -175,4 +177,16 @@ test('Sur projet existant, refuser puis accepter le bloc personnel avec bootstra
   assert.ok(readFileSync(join(dir, 'AGENTS.md'), 'utf8').startsWith(personal));
   assert.equal(readFileSync(join(dir, 'opencode.json'), 'utf8'), '{}');
   assert.match(run(['doctor', '--target', dir]), /intact \(bloc\)/);
+});
+
+test('Aperçu compact, lecture du contenu exact puis refus sans écriture', t => {
+  const dir = fixture(t);
+  const output = survey(dir, answers(...coreChoices, '10', 'détail', 'non'));
+  const template = readFileSync('templates/AGENTS.md', 'utf8');
+  const [before, after] = output.split('Saisir oui pour confirmer [non] > ');
+  assert.match(before, /AI STARTER KIT · V1 Preview/);
+  assert.match(before, /Aucun fichier modifié par ce questionnaire/);
+  assert.ok(!before.includes(template));
+  assert.ok(after.includes(template));
+  assert.match(output, /Opération annulée/);
 });

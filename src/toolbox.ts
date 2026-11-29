@@ -8,20 +8,11 @@ import { targetPath } from './paths.ts';
 import { technologies, detectProjectFacts, type ProjectFacts } from './project-facts.ts';
 import { needLabels, recommend, type Preferences } from './recommendations.ts';
 
-function paint(code: string, text: string) {
-  const color = process.stdin.isTTY && process.stdout.isTTY && process.stdout.hasColors() &&
-    process.env.TERM !== 'dumb' && process.env.NO_COLOR === undefined;
-  return color ? `\x1b[${code}m${text}\x1b[0m` : text;
-}
-
-function step(index: number, title: string) {
-  const bar = '━'.repeat(index) + '─'.repeat(6 - index);
-  console.log('\n' + paint('1;36', `${bar}  ${index}/6`) + ' · ' + title);
-}
+import { step, style } from './ui.ts';
 
 function menuOptions(labels: readonly string[]) {
   return labels.map((label, value) => ({
-    value, label: paint('22', label), hint: paint('22;30;46', ' ❯ '),
+    value, label: style('option', label), hint: style('active', '❯'),
   }));
 }
 
@@ -80,10 +71,10 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
   if (!ui) process.stdin.setEncoding('utf8').pipe(bounded);
   if (!ui) console.log('Saisissez les numéros ou « annuler » pour quitter.');
   if (ui) {
-    const navigate = paint('36', '↑/↓ : naviguer');
-    const confirm = 'Entrée : valider';
+    const navigate = style('key', '↑/↓') + ' : naviguer';
+    const confirm = style('key', 'Entrée') + ' : valider';
     ui.SELECT_INSTRUCTIONS.splice(0, ui.SELECT_INSTRUCTIONS.length, navigate, confirm);
-    ui.MULTISELECT_INSTRUCTIONS.splice(0, ui.MULTISELECT_INSTRUCTIONS.length, navigate, 'Espace : cocher/décocher', confirm);
+    ui.MULTISELECT_INSTRUCTIONS.splice(0, ui.MULTISELECT_INSTRUCTIONS.length, navigate, style('key', 'Espace') + ' : cocher/décocher', confirm);
     console.log('Ctrl+C pour quitter');
   }
 
@@ -110,9 +101,9 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
   }
 
   async function one(labels: readonly string[], prompt: string, defaultIndex?: number) {
-    if (ui) return selected<number>(await ui.select({message: prompt, showInstructions: true, initialValue: defaultIndex,
+    if (ui) return selected<number>(await ui.select({message: 'Choix simple · ' + prompt, showInstructions: true, initialValue: defaultIndex,
       options: menuOptions(labels), signal: abort.signal}));
-    console.log(numbered(labels));
+    console.log('Choix simple · un numéro\n' + numbered(labels));
     while (true) {
       const answer = await ask(prompt + (defaultIndex === undefined ? '' : ` [Entrée = ${defaultIndex + 1}]`));
       if (!answer && defaultIndex !== undefined) return defaultIndex;
@@ -124,12 +115,10 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
 
   async function several(labels: readonly string[], prompt: string, initial: number[] = []) {
     if (ui) {
-      const values = selected<number[]>(await ui.multiselect({message: prompt, showInstructions: true, initialValues: initial, required: false,
-      options: menuOptions(labels), signal: abort.signal}));
-      console.log(paint('32', `✓ ${values.length} sélection(s)`));
-      return values;
+      return selected<number[]>(await ui.multiselect({message: 'Choix multiple · ' + prompt, showInstructions: true, initialValues: initial, required: false,
+        options: menuOptions(labels), signal: abort.signal}));
     }
-    console.log(numbered(labels));
+    console.log('Choix multiple · numéros séparés par des virgules\n' + numbered(labels));
     while (true) {
       const answer = await ask(prompt + (initial.length ? ' [Entrée = ' + initial.map(i => i + 1).join(',') + ', 0 = aucune]' : ' [Entrée = passer]'));
       if (!answer) return initial;
@@ -161,7 +150,6 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
   }
   async function project() {
     step(2, 'Projet et technologies');
-    console.log('Projet apparent — ' + types[facts.projectType] + ' (indices locaux).');
     const typeOptions = keys(types);
     const typeIndex = await one(Object.values(types), 'Confirmer ou corriger le type', typeOptions.indexOf(choices.projectType));
     choices.projectType = typeOptions[typeIndex]!;
@@ -170,8 +158,8 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
       console.log('Indices détectés — version déclarée si connue et source locale');
       const selected = await several(detected.map(t => t.label), 'Technologies à retenir', detected.flatMap((t,i) => confirmed.includes(t.id) ? [i] : []));
       confirmed = selected.map(i => detected[i]!.id);
-    } else console.log('Aucune technologie reconnue.');
-    declared = await ask((choices.projectType === 'new' ? 'Technologies envisagées' : paint('34', '◆') + ' Technologies à ajouter ou à corriger') + ' (facultatif)', declared);
+    }
+    declared = await ask((choices.projectType === 'new' ? 'Technologies envisagées' : style('active', '◆') + ' Technologies à ajouter ou à corriger') + ' (facultatif)', declared);
   }
   async function needs() {
     step(3, 'Besoins prioritaires');
@@ -183,7 +171,7 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
   }
   let methodIndex = 0;
   async function method() {
-    step(4, 'Préférence méthodologique');
+    step(4, 'Façon de travailler');
     if (!reviewing && level !== 2) console.log(catalog.length ? 'Une méthode propose des étapes pour organiser votre travail.' :
       'La distribution propose actuellement le Core seul. Les méthodes expérimentales sont présentées pour information.');
     const index = await one(['Me laisser guider', 'Core uniquement', 'Découvrir les méthodes expérimentales',
@@ -192,7 +180,7 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
     choices.preference = (['guided','core','experimental'] as const)[index] ?? `method:${catalog[index - 3]!.id}`;
   }
   async function assistant() {
-    step(5, 'Assistant utilisé\nOpenCode est l’assistant de référence qualifié techniquement.');
+    step(5, 'Assistant utilisé\nLe lancement du bootstrap a été testé avec OpenCode sur Linux.');
     choices.assistant = keys(assistants)[await one(Object.values(assistants), 'Votre assistant', reviewing ? keys(assistants).indexOf(choices.assistant) : undefined)]!;
   }
   async function environment() {
@@ -220,8 +208,9 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
       group.push(`Assistant — ${assistants[choices.assistant]} · ${levels[level]} · ${environments[choices.environment]}`);
       group = groups[1]!;
       group.push('Installation observée — ' + (diagnosticOnly ? 'Installation non vérifiée.' : installed === null ? 'Core absent.' : 'Core déjà installé (méthode enregistrée : ' + installed + ').'));
-      group.push('✓ Disponible en production — ' + ['Core', ...catalog.map(m => m.id)].join(', '));
+      group.push('Installable — ' + ['Core', ...catalog.map(m => m.id)].join(', '));
       group.push('◆ Recommandation — ' + (result.method ? 'Core + ' + result.method.id : 'Core seul') + '. ' + result.reason);
+      group.push('Core · consignes dans AGENTS.md pour guider votre assistant.');
       if (!diagnosticOnly) group.push(result.bootstrap);
       if (result.information) group.push('◇ Pour information — ' + result.information);
       group = groups[2]!;
@@ -229,29 +218,28 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
       for (const warning of [...facts.warnings, ...result.warnings]) group.push('À vérifier — ' + warning);
       group = groups[3]!;
       if (diagnosticOnly) group.push('Depuis la cible : ai-kit doctor --target .');
-      else if (result.commands.length) {
-        group.push(installed === null ? 'Depuis la cible, examiner d’abord l’aperçu.' : 'Depuis la cible');
-        for (const command of result.commands) group.push('  ' + command);
-      } else group.push('Aucune commande nécessaire pour votre sélection.');
+      else group.push(style('active', 'Appliquer ma toolbox') + ' ouvre l’aperçu avant confirmation.');
+      group.unshift('Aucun fichier modifié par ce questionnaire.');
       const titles = ['Mon projet', 'Ma toolbox recommandée', 'Besoins non couverts et avertissements', 'Prochaines étapes'];
       previousGroups = groups.map((items,i) => {
         const content = items.join('\n') || 'Aucun.';
-        if (!ui || previousGroups[i] !== content) console.log('\n' + paint(i === 2 ? '1;33' : i === 1 ? '1;32' : '1;36', titles[i]!) + '\n' + content);
+        if ((items.length || previousGroups[i] && previousGroups[i] !== content) && (!ui || previousGroups[i] !== content)) console.log('\n' + style(i === 2 ? 'warning' : 'title', '▌ ' + titles[i]!) + '\n' + content);
         return content;
       });
       const sectionsMenu = ['Projet et technologies', 'Besoins', 'Méthode', 'Assistant', 'Environnement', 'Maîtrise de l’IA'];
       const toggle = (choices.bootstrap ? 'Écarter' : 'Inclure') + ' le bootstrap';
-      const applyOption = diagnosticOnly ? [] : ['Appliquer ma toolbox'];
+      const applyOption = diagnosticOnly ? [] : [style('active', 'Appliquer ma toolbox')];
       let review: number;
       if (ui) {
-        const action = await one(['Terminer sans installation', 'Modifier mes réponses', 'Personnaliser les ressources', 'Annuler', ...applyOption], 'Votre choix');
-        if (action === 3) throw cancelled;
-        if (action === 1) review = 1 + await one(sectionsMenu, 'Rubrique à modifier');
-        else if (action === 2) review = await one(['Choisir la méthode', toggle], 'Ressources') === 0 ? 3 : 7;
-        else review = action === 4 ? 9 : 0;
-      } else review = await one(['Terminer sans installation', ...sectionsMenu, toggle, 'Annuler', ...applyOption], 'Votre choix');
+        const actions = [...applyOption, 'Terminer sans installation', 'Modifier mes réponses', 'Personnaliser les ressources', 'Annuler'];
+        const action = actions[await one(actions, 'Votre choix', 0)];
+        if (action === 'Annuler') throw cancelled;
+        if (action === 'Modifier mes réponses') review = 1 + await one(sectionsMenu, 'Rubrique à modifier');
+        else if (action === 'Personnaliser les ressources') review = await one(['Choisir la méthode', toggle], 'Ressources') === 0 ? 3 : 7;
+        else review = action === applyOption[0] ? 9 : 0;
+      } else review = await one(['Terminer sans installation', ...sectionsMenu, toggle, 'Annuler', ...applyOption], 'Votre choix', diagnosticOnly ? 0 : 9);
       if (review === 9) {
-        const outcome = await runPlan(plan('init', target, result.method?.id ?? 'none'), readAnswer);
+        const outcome = await runPlan(plan('init', target, result.method?.id ?? 'none', false, false), readAnswer);
         if (outcome === 'blocked') return 1;
         if (outcome === 'cancelled' || !result.useBootstrap) return 0;
         try {
@@ -259,8 +247,9 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
           const manual = 'Afficher la commande manuelle';
           const later = 'Plus tard';
           const launch = 'Lancer OpenCode et analyser mon projet';
-          const options = interactive ? [launch, manual, later] : [later, manual];
-          const choice = options[await one(options, 'Votre prochaine action', options.indexOf(later))];
+          const terminal = process.stdin.isTTY && process.stdout.isTTY;
+          const options = ui ? [launch, manual, later] : [later, manual, ...(terminal ? [launch] : [])];
+          const choice = options[await one(options, 'Votre prochaine action', options.indexOf(terminal ? launch : later))];
           if (choice === launch) return 'launch';
           if (choice === manual) return runBootstrap(target);
           console.log('Pour reprendre : ' + bootstrapResume(target));
@@ -270,6 +259,7 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
         return 0;
       }
       if (review === 0) {
+        if (!diagnosticOnly && result.commands.length) console.log('Commandes pour reprendre depuis la cible\n' + result.commands.join('\n'));
         console.log('Questionnaire terminé. Aucune modification.');
         return 0;
       }
@@ -296,7 +286,7 @@ function terminalText(line: string) {
 }
 
 export async function runToolbox(input: string) {
-  console.log(paint('1;30;46', ' AI STARTER KIT ') + ' · Toolbox locale');
+  console.log(style('identity', ' AI STARTER KIT ') + style('secondary', '· V1 Preview'));
   const target = targetPath(input);
   try {
     const core = plan('doctor', target);
@@ -304,13 +294,16 @@ export async function runToolbox(input: string) {
     const diagnostic = core.blocked || core.installation.method ? core.text : core.text.split('\n', 1)[0]!;
     console.log(diagnostic.split('\n').map(terminalText).join('\n'));
     const diagnosticOnly = core.status === 'invalide : manifeste inconnu ou altéré';
-    if (diagnosticOnly) console.log(paint('33', 'Mode diagnostic — installation suspendue.'));
+    if (diagnosticOnly) console.log(style('warning', 'Mode diagnostic — installation suspendue.'));
     if (core.blocked && !diagnosticOnly) {
       console.log('Depuis la cible, examiner ai-kit doctor --target . et résoudre le problème avec le propriétaire.');
       return 1;
     }
     const facts = detectProjectFacts(target);
-    for (const warning of facts.warnings) console.log(paint('33', 'À vérifier — ' + warning));
+    console.log('Choisissez les consignes et les outils utiles à votre projet.');
+    const badges = technologies(facts).map(t => style('badge', ' ' + t.id + ' '));
+    console.log('Projet ' + types[facts.projectType] + ' · ' + (badges.join(' ') || 'Aucune technologie reconnue.') + '\n');
+    for (const warning of facts.warnings) console.log(style('warning', 'À vérifier — ' + warning));
     const installed = !diagnosticOnly && core.state.manifest ? core.installation.method?.id ?? 'none' : null;
     const outcome = await questionnaire(target, facts, productionCatalog(), installed, diagnosticOnly);
     return outcome === 'launch' ? runBootstrap(target, true) : outcome;

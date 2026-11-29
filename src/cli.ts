@@ -84,7 +84,7 @@ async function main(args: string[]) {
   }
   const { plan } = await import('./installer.ts');
   const { runPlan } = await import('./installer-dialog.ts');
-  const preview = plan(options.op, target, options.method, options.verbose);
+  const preview = plan(options.op, target, options.method, options.verbose, options.verbose || options.dry);
   const input = answers();
   try {
     const result = await runPlan(preview, async () => (await input.next()).value, options.dry);

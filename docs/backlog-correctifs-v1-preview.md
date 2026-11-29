@@ -81,3 +81,13 @@ A installation/README → B bootstrap → C UX → D contexte. E prépare les me
 - REC-027 reste ouverte pour le cas où le modèle ne trouve pas le skill. La recette Anna couvre son activation réussie.
 
 Périmètre et résultats détaillés dans la [recette Anna](REGISTRE-RECETTE-MANUELLE.md#correctif-b--recette-anna-sous-linux).
+
+## Correctif C — implémenté, recette visuelle humaine ouverte
+
+| Observations | Changement livré |
+|---|---|
+| REC-007 à REC-009, REC-011 | Identité V1 Preview, navigation et progression, rôle du Core, formulation du parcours testé avec OpenCode |
+| REC-012 à REC-015 | Projet et ressources en synthèse, action d’application mise en avant, commandes de reprise en sortie, distinction entre installation et bootstrap facultatif |
+| REC-016 à REC-018 | Chemins relatifs groupés, contenu du nouveau fichier consultable avant accord, refus par défaut |
+
+Les essais en pseudo-terminal vérifient le fonctionnement de ces écrans. Les onze observations attendent la validation visuelle humaine sur Anna. [Extraits et protocole](recette-correctif-c.md)

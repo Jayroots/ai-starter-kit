@@ -1,0 +1,66 @@
+[1;30;46m AI STARTER KIT [0m[90m· V1 Preview[0m
+Cible "/tmp/kit-c-yb28k8tz" — non installé
+Choisissez les consignes et les outils utiles à votre projet.
+Projet existant · [30;47m nodejs [0m [30;47m react [0m [30;47m vite [0m
+
+Ctrl+C pour quitter
+
+[1;30;46m 1/6 [0m  [1;36mMaîtrise des assistants IA[0m
+[36m◆[39m  Choix simple · Votre niveau
+[32m●[39m [22;39mDébutant — je découvre les assistants IA[0m [2m([36m❯[0m)[22m
+[2m○[22m [2m[22;39mIntermédiaire — je code déjà avec leur aide[0m[22m
+[2m○[22m [2m[22;39mAvancé — je maîtrise assistants, skills et outils[0m[22m
+[1;36m↑/↓[0m : naviguer • [1;36mEntrée[0m : valider
+
+[1;30;46m 3/6 [0m  [1;36mBesoins prioritaires[0m
+[36m◆[39m  Choix multiple · Vos priorités
+[36m◻[39m [22;39mComprendre un projet existant[0m [2m([36m❯[0m)[22m
+[2m◻[22m [2m[22;39mStructurer mes développements[0m[22m
+[2m◻[22m [2m[22;39mAméliorer la qualité du code[0m[22m
+[2m◻[22m [2m[22;39mCorriger des bugs et écrire des tests[0m[22m
+[2m◻[22m [2m[22;39mDévelopper de nouvelles fonctionnalités[0m[22m
+[2m◻[22m [2m[22;39mAutre besoin[0m[22m
+[1;36m↑/↓[0m : naviguer • [1;36mEspace[0m : cocher/décocher • [1;36mEntrée[0m : valider
+
+Synthèse de votre toolbox
+
+[1;36m▌ Mon projet[0m
+Projet — existant (confirmé)
+Technologies confirmées — nodejs, react, vite
+Besoins prioritaires — Comprendre un projet existant
+Assistant — OpenCode · Débutant · Personnel
+
+[1;36m▌ Ma toolbox recommandée[0m
+Installation observée — Core absent.
+Installable — Core
+◆ Recommandation — Core seul. Le Core fournit les instructions de base, indépendantes de l’assistant.
+Core · consignes dans AGENTS.md pour guider votre assistant.
+Bootstrap facultatif pour documenter les conventions du projet, après installation du Core.
+
+[1;36m▌ Prochaines étapes[0m
+Aucun fichier modifié par ce questionnaire.
+[36mAppliquer ma toolbox[0m ouvre l’aperçu avant confirmation.
+[36m◆[39m  Choix simple · Votre choix
+[32m●[39m [22;39m[36mAppliquer ma toolbox[0m[0m [2m([36m❯[0m)[22m
+[2m○[22m [2m[22;39mTerminer sans installation[0m[22m
+[2m○[22m [2m[22;39mModifier mes réponses[0m[22m
+[2m○[22m [2m[22;39mPersonnaliser les ressources[0m[22m
+[2m○[22m [2m[22;39mAnnuler[0m[22m
+[1;36m↑/↓[0m : naviguer • [1;36mEntrée[0m : valider
+
+[1;36mAperçu de l’installation[0m
+Cible "/tmp/kit-c-yb28k8tz" — non installé
+Méthode : none (Core seul).
+Fichiers à créer
+  .ai-starter-kit/manifest.json
+  AGENTS.md
+Contenu exact de AGENTS.md · saisir « détail » pour le lire.
+Saisir oui pour confirmer [non] > oui
+[32mInstallation terminée. AGENTS.md créé, manifeste créé.[0m
+Vous pouvez lancer votre assistant depuis la cible.
+OpenCode peut analyser ce projet et proposer un document de contexte. Vous pourrez le corriger avant toute écriture.
+[36m◆[39m  Choix simple · Votre prochaine action
+[32m●[39m [22;39mLancer OpenCode et analyser mon projet[0m [2m([36m❯[0m)[22m
+[2m○[22m [2m[22;39mAfficher la commande manuelle[0m[22m
+[2m○[22m [2m[22;39mPlus tard[0m[22m
+[1;36m↑/↓[0m : naviguer • [1;36mEntrée[0m : valider

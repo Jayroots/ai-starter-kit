@@ -113,7 +113,7 @@ function planNative(target: string, method: ApprovedMethod | undefined, installe
   return {native, observed, rendered, nativeFile, blocked, lines};
 }
 
-export function plan(op: Command, target: string, selection?: string, verbose = false) {
+export function plan(op: Command, target: string, selection?: string, verbose = false, showContent = true) {
   const methods = distributedMethods();
   const selected = methods.find(method => method.id === selection);
   if (selection && selection !== 'none' && !selected) throw new Error('Méthode inconnue ou non approuvée. Consulter catalog pour les choix disponibles.');
@@ -155,8 +155,11 @@ export function plan(op: Command, target: string, selection?: string, verbose = 
       'Remplacement avec temporaires privés dans ' + directory + '/.');
   }
   if (install && !blocked) {
-    lines.push(`Créer ${directory}/ et ${manifest}.`);
-    if (resource.mode === 'file') lines.push('Créer AGENTS.md. Contenu exact de AGENTS.md', resource.bytes.toString());
+    lines.push('Fichiers à créer', `  ${manifest}`);
+    if (resource.mode === 'file') {
+      lines.push('  AGENTS.md');
+      if (showContent) lines.push('Contenu exact de AGENTS.md', resource.bytes.toString());
+    }
   }
   if (remove && !blocked) {
     lines.push(`Créer le verrou temporaire ${lock}.`);

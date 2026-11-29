@@ -1,7 +1,10 @@
 import { apply, type plan } from './installer.ts';
 
+import { style } from './ui.ts';
+
 export async function runPlan(preview: ReturnType<typeof plan>, readAnswer: () => Promise<string | void>, dry = false) {
-  console.log(preview.text);
+  if (preview.action && !preview.blocked) console.log(style('title', preview.action === 'install' ? 'Aperçu de l’installation' : 'Aperçu du retrait'));
+  console.log(preview.blocked ? style('warning', preview.text) : preview.text);
   if (preview.blocked) return 'blocked';
   if (!preview.action || dry) return 'done';
   if (preview.manualConsent) {
@@ -15,8 +18,16 @@ export async function runPlan(preview: ReturnType<typeof plan>, readAnswer: () =
     const change = preview.action === 'install' ? 'l’ajout' : 'le retrait';
     process.stdout.write(`Confirmer ${change} du bloc dans AGENTS.md ? `);
   }
+  const canInspect = preview.resource.mode === 'file' && preview.action === 'install';
+  if (canInspect) console.log('Contenu exact de AGENTS.md · saisir « détail » pour le lire.');
   process.stdout.write('Saisir oui pour confirmer [non] > ');
-  const accepted = await readAnswer() === 'oui';
+  let answer = await readAnswer();
+  while (canInspect && answer === 'détail') {
+    console.log(preview.resource.bytes.toString());
+    process.stdout.write('Saisir oui pour confirmer [non] > ');
+    answer = await readAnswer();
+  }
+  const accepted = answer === 'oui';
   if (!accepted) {
     console.log('Opération annulée.');
     return 'cancelled';
@@ -24,7 +35,7 @@ export async function runPlan(preview: ReturnType<typeof plan>, readAnswer: () =
   try {
     apply(preview);
   } catch (error) {
-    console.error('Application interrompue. Consulter doctor avant toute nouvelle tentative.');
+    console.error(style('warning', 'Application interrompue. Consulter doctor avant toute nouvelle tentative.'));
     throw error;
   }
   const summary = [];
@@ -34,9 +45,9 @@ export async function runPlan(preview: ReturnType<typeof plan>, readAnswer: () =
   summary.push(install ? 'manifeste créé' : 'manifeste retiré');
   if (preview.installation.native === 'created') summary.push(install ? 'opencode.json créé' : 'opencode.json retiré');
   if (preview.installation.native === 'manual') summary.push('configuration personnelle conservée');
-  console.log((install ? 'Installation terminée. ' : 'Retrait terminé. ') + summary.join(', ') + '.');
+  console.log(style('success', (install ? 'Installation terminée. ' : 'Retrait terminé. ') + summary.join(', ') + '.'));
   if (preview.action === 'install') {
-    console.log('Ouvrir un terminal dans la cible indiquée pour lancer votre assistant.'
+    console.log('Vous pouvez lancer votre assistant depuis la cible.'
       + (preview.installation.method ? ' Pour OpenCode, exécuter opencode après vérification de la configuration.' : ''));
   }
   return 'done';

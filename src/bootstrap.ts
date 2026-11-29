@@ -6,6 +6,8 @@ import { plan } from './installer.ts';
 import { stat } from './inspect-file.ts';
 import { detectProjectFacts, technologies } from './project-facts.ts';
 
+import { style } from './ui.ts';
+
 function quote(value: string) {
   return "'" + value.replaceAll("'", "'\\''") + "'";
 }
@@ -21,6 +23,7 @@ export function runBootstrap(target: string, launch = false) {
     if (!core.blocked) console.log('Depuis la cible, installer le Core avec ai-kit init');
     return 1;
   }
+  console.log(style('title', 'Préparation du bootstrap'));
   const facts = detectProjectFacts(target);
   const types = { new: 'neuf apparent', existing: 'existant', unknown: 'indéterminé' };
   const summary = ['Projet ' + types[facts.projectType] + '.', ...technologies(facts).map(x => '- ' + x.label)];
@@ -49,10 +52,12 @@ export function runBootstrap(target: string, launch = false) {
   }
   const config = JSON.stringify({skills: [directory]});
   if (!launch) {
+    console.log('Pour démarrer l’analyse, exécutez cette commande :');
     const cd = target === process.cwd() ? '' : 'cd ' + quote(target) + ' && ';
     console.log(cd + 'OPENCODE_CONFIG_CONTENT=' + quote(config) + ' opencode --standalone --prompt ' + quote(prompt));
     return 0;
   }
+  console.log(style('active', 'Lancement d’OpenCode pour analyser le projet…'));
   const child = spawnSync('opencode', ['--standalone', '--prompt', prompt], {
     cwd: target, stdio: 'inherit', shell: false, env: {...process.env, OPENCODE_CONFIG_CONTENT: config},
   });
