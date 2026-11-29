@@ -24,9 +24,9 @@ Pour retirer la commande de votre machine, exécutez `./install.sh --uninstall` 
 
 ## État au 28 novembre 2026
 
-Les lots 01 à 03C ont livré le socle local. La distribution de production propose le Core seul (`none`) avec aperçu, installation, diagnostic et retrait. Le kit privilégie les distributions officielles intégrales. Une adaptation demande une limite démontrée, une comparaison et une validation humaine.
+Les lots 01 à 03C ont livré le socle local. La distribution de production propose le Core seul (`none`) ou Core + Superpowers pour OpenCode avec aperçu, installation, diagnostic et retrait. Le kit privilégie les distributions officielles intégrales. Une adaptation demande une limite démontrée, une comparaison et une validation humaine.
 
-La **V1 Preview**, visée pour fin novembre 2026, reste à livrer. Le POC technique Graphify est clos avec réserves. Le bootstrap standard est disponible pour recette. Le questionnaire local permet d’appliquer la toolbox sélectionnée. Le comparatif de cartographie en 05C est indépendant.
+La **V1 Preview est validée sous Linux x86_64** depuis le 29 novembre 2026. Elle inclut Superpowers dans son catalogue normal. Le POC technique Graphify est clos avec réserves. Le bootstrap standard est disponible pour recette. Le questionnaire local permet d’appliquer la toolbox sélectionnée. Le comparatif de cartographie en 05C est indépendant.
 
 La **V1 complète** ajoutera progressivement l’observation des tokens et du contexte, des méthodes et skills approuvés, les contributions internes, des MCP d’entreprise et la qualification d’un second assistant. La qualification complète, le bilan et la finalisation éditoriale de ce README sont prévus en fin de V1. [Roadmap](docs/ROADMAP.md)
 
@@ -56,7 +56,7 @@ Pour préparer la navigation clavier, exécuter **dans le clone du kit** `npm ci
 
 Utiliser ↑ et ↓ pour naviguer, Espace pour cocher et Entrée pour confirmer. Les technologies détectées sont précochées. « Modifier mes réponses » reprend les valeurs précédentes. « Personnaliser les ressources » permet de revoir la méthode ou le bootstrap. « Terminer sans installation » affiche les commandes disponibles pour reprendre plus tard. « Appliquer ma toolbox » affiche l’aperçu de l’installateur. Pour un nouvel AGENTS.md, saisir `détail` pour lire son contenu avant de décider. Entrée refuse l’écriture. Saisir `oui` pour confirmer, y compris pour l’ajout du bloc dans un AGENTS.md personnel. Si le Core est déjà intact avec la même sélection, le CLI le signale sans le réinstaller. Avec des flux redirigés, un terminal minimal ou Clack absent, le dialogue propose les numéros. Sur un manifeste inconnu, le questionnaire reste consultable en mode diagnostic et indique uniquement la commande `doctor` pour la suite.
 
-En production, la base proposée est le Core seul. La synthèse explique les besoins couverts par le bootstrap et ceux qui restent sans ressource dédiée. Choisir « Découvrir les méthodes expérimentales » pour situer Superpowers. Si le bootstrap est retenu pour OpenCode, choisir « Lancer OpenCode et analyser mon projet » après application pour ouvrir la session dans la cible. Dans un terminal, Entrée ouvre l’aperçu depuis la synthèse. Au stade de la confirmation, Entrée refuse et seul `oui` autorise l’écriture. Après installation, le lancement d’OpenCode est présélectionné. Avec des flux redirigés, le choix par défaut reste « Plus tard ». « Afficher la commande manuelle » reste disponible, y compris avec des flux redirigés. Les commandes de la synthèse restent disponibles pour un usage manuel. En cas de divergence, examiner `ai-kit doctor --target .`. [Recette sur trois projets fictifs](docs/REVUE-LOT-06A.1.md)
+En production, la base proposée est le Core seul. La synthèse explique les besoins couverts par le bootstrap et ceux qui restent sans ressource dédiée. Choisir « superpowers — OpenCode 2.4.2 » pour installer la méthode ou « Core uniquement » pour la décliner. Si le bootstrap est retenu pour OpenCode, choisir « Lancer OpenCode et analyser mon projet » après application pour ouvrir la session dans la cible. Dans un terminal, Entrée ouvre l’aperçu depuis la synthèse. Au stade de la confirmation, Entrée refuse et seul `oui` autorise l’écriture. Après installation, le lancement d’OpenCode est présélectionné. Avec des flux redirigés, le choix par défaut reste « Plus tard ». « Afficher la commande manuelle » reste disponible, y compris avec des flux redirigés. Les commandes de la synthèse restent disponibles pour un usage manuel. En cas de divergence, examiner `ai-kit doctor --target .`. [Recette sur trois projets fictifs](docs/REVUE-LOT-06A.1.md)
 
 ### Préparer ou actualiser le contexte d’un projet
 
@@ -73,11 +73,15 @@ Depuis le clone, sans projet cible ni assistant installé :
 ```console
 $ node src/cli.ts catalog
 none — Core seul (par défaut)
+superpowers — https://github.com/obra/superpowers v7.0.2 @ 22f0b463e7a5e579904dd6211a520321035526f7 (MIT)
+  native-plugin · paquet superpowers · projet opencode · dialecte v2
+  Audit reviewed-static · exécute du code dans l’hôte · première résolution potentiellement en réseau.
 ```
 
-Le CLI lit les sélections approuvées par la distribution. La liste de production est actuellement vide. `none` signifie que le kit installe uniquement le Core. Les méthodes personnelles ou globales restent sous le contrôle du développeur.
+Le CLI lit les sélections approuvées par la distribution. `none` signifie que le kit installe uniquement le Core. Les méthodes personnelles ou globales restent sous le contrôle du développeur.
 
-Le candidat est le plugin Superpowers officiel intégral **v7.0.2**, licence MIT, commit `22f0b463e7a5e579904dd6211a520321035526f7`. Le jalon 03B.1 vérifie le texte de sa référence pour le dialecte candidat OpenCode V2. L’inscription en production exige une décision humaine sur le code exécuté dans l’hôte et les contraintes de résolution. La première résolution peut utiliser le réseau. Les essais sous OpenCode 2.4.2 ont apporté des observations partielles sur le comportement. Superpowers reste expérimental. La recette Anna sous OpenCode 2.4.1 a été interrompue par le quota avant les contrôles finaux. La copie locale est reportée. [Audit statique](catalog/methods/superpowers/AUDIT-03A-BIS.md) · [Pilote comportemental](docs/REVUE-LOT-03B.3b.md) · [Registre Anna](docs/REGISTRE-RECETTE-MANUELLE.md)
+Superpowers officiel v7.0.2 (MIT) est épinglé au commit `22f0b463e7a5e579904dd6211a520321035526f7`. OpenCode exécute le plugin dans son processus. La première résolution peut utiliser le réseau. Sur Linux x86_64, la découverte persistante a été vérifiée sur 2.4.2 et l’activation par le modèle sur 2.4.1. Node 22.18.0 et 22.20.0 ont passé la suite. macOS et Windows restent à qualifier. [Registre de recette](docs/REGISTRE-RECETTE-MANUELLE.md)
+
 
 ### Choisir ou conserver une méthode
 
@@ -164,7 +168,7 @@ Le plafond est de **1 Mio** pour `AGENTS.md`, bloc compris, et de **64 Kio** pou
 
 Tous les octets personnels restent en place autour de la plage gérée. L’ajout utilise CRLF si toutes les fins de ligne existantes sont CRLF, et LF dans les autres cas, notamment les fichiers mixtes. Si la dernière ligne est inachevée, la plage commence par un séparateur. Un fichier vide ou réduit au BOM reçoit directement le marqueur. La fin de ligne du marqueur final appartient au bloc. Un CR personnel terminal est distingué dans le manifeste pour détecter un LF devenu ambigu. Le retrait exige une paire unique de marqueurs, sur des lignes dédiées, avec les octets attendus. Des marqueurs dans un exemple Markdown constituent aussi une collision.
 
-Sous Linux, une racine en mode 775 permet le parcours Core seul. Le raccordement OpenCode refuse un projet dont le groupe peut modifier les entrées de la racine. Vérifier les membres du groupe et les conditions de partage avec le propriétaire. Le kit conserve les permissions. [Recette 775](docs/REGISTRE-RECETTE-MANUELLE.md#permissions-linux)
+Si `ai-kit catalog` affiche « Lecture du descripteur refusée », vérifier les permissions du clone du kit, de `catalog/methods/superpowers`, de ses dossiers parents dans le clone et de `descriptor.json`. Une distribution accessible en écriture au groupe est refusée. Sur le projet cible, une racine Linux en mode 775 permet le parcours Core seul. Le raccordement OpenCode refuse un projet dont le groupe peut modifier les entrées de la racine. Vérifier les membres du groupe et les conditions de partage avec le propriétaire. Le kit conserve les permissions. [Recette 775](docs/REGISTRE-RECETTE-MANUELLE.md#permissions-linux)
 
 Sous Linux, le remplacement conserve les bits de permissions ordinaires et exige un nouveau fichier de même propriétaire et groupe. Les bits spéciaux sont refusés. L’inode et les horodatages changent au remplacement. La conservation des ACL, attributs étendus et autres métadonnées n’est pas garantie. Windows et macOS restent à tester.
 

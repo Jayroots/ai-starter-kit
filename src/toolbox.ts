@@ -173,11 +173,11 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
   async function method() {
     step(4, 'Façon de travailler');
     if (!reviewing && level !== 2) console.log(catalog.length ? 'Une méthode propose des étapes pour organiser votre travail.' :
-      'La distribution propose actuellement le Core seul. Les méthodes expérimentales sont présentées pour information.');
-    const index = await one(['Me laisser guider', 'Core uniquement', 'Découvrir les méthodes expérimentales',
+      'La distribution propose actuellement le Core seul.');
+    const index = await one(['Me laisser guider', 'Core uniquement',
       ...catalog.map(m => m.id + ' — OpenCode ' + qualifiedHost(m))], 'Votre préférence', methodIndex);
     methodIndex = index;
-    choices.preference = (['guided','core','experimental'] as const)[index] ?? `method:${catalog[index - 3]!.id}`;
+    choices.preference = (['guided','core'] as const)[index] ?? `method:${catalog[index - 2]!.id}`;
   }
   async function assistant() {
     step(5, 'Assistant utilisé\nLe lancement du bootstrap a été testé avec OpenCode sur Linux.');
@@ -212,7 +212,6 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
       group.push('◆ Recommandation — ' + (result.method ? 'Core + ' + result.method.id : 'Core seul') + '. ' + result.reason);
       group.push('Core · consignes dans AGENTS.md pour guider votre assistant.');
       if (!diagnosticOnly) group.push(result.bootstrap);
-      if (result.information) group.push('◇ Pour information — ' + result.information);
       group = groups[2]!;
       if (result.uncovered.length) group.push('Non couverts par une ressource dédiée — ' + result.uncovered.map(needText).join(' · '));
       for (const warning of [...facts.warnings, ...result.warnings]) group.push('À vérifier — ' + warning);

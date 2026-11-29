@@ -6,7 +6,12 @@ import { fileURLToPath } from 'node:url';
 
 type Approval = Readonly<{id: string, repository: string, sha256: string, qualifiedHost?: string}>;
 // Seule une décision humaine peut ajouter une entrée à cette liste distribuée.
-const productionApprovals: readonly Approval[] = [];
+const productionApprovals: readonly Approval[] = [{
+  id: 'superpowers',
+  repository: 'https://github.com/obra/superpowers',
+  sha256: 'b000dde6f1ead17db45b57f344dccddda436eca12fed0022dd4cb064818d868d',
+  qualifiedHost: '2.4.2',
+}];
 const maxDescriptorBytes = 4096;
 const nativeSecurity = Object.freeze({executesHostCode: true, firstResolutionMayUseNetwork: true});
 
@@ -139,7 +144,7 @@ export function productionCatalog() {
 
 export function describeMethod({id, upstream, integration, audit}: ApprovedMethod) {
   return [`${id} — ${upstream.repository} ${upstream.release} @ ${upstream.commit} (${upstream.license})`,
-    `  ${integration.mechanism} · paquet ${integration.package} · projet ${integration.agent} · dialecte candidat ${integration.configDialect}`,
+    `  ${integration.mechanism} · paquet ${integration.package} · projet ${integration.agent} · dialecte ${integration.configDialect}`,
     `  Audit ${audit} · exécute du code dans l’hôte · première résolution potentiellement en réseau.`].join('\n');
 }
 

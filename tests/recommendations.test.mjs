@@ -26,8 +26,6 @@ test('Méthode facultative selon le besoin, la préférence, l’assistant et le
     assert.equal(proposal(change, [atelier]).method, undefined);
   }
   assert.equal(proposal({preference:'method:superpowers'}).method, undefined);
-  assert.match(proposal({preference:'experimental'}).information, /Superpowers.*expérimental/);
-  assert.equal(proposal({preference:'core'}).information, undefined);
 });
 
 test('Étapes adaptées au Core, au projet et au refus du bootstrap', () => {

@@ -146,15 +146,14 @@ test('C01/C20 — vrai CLI sans projet et sans permission d’écriture, options
   writeFileSync(join(cwd, 'descriptor.json'), fixtureBytes);
   chmodSync(cwd, 0o555);
   try {
-    const run = (...args) => spawnSync(process.execPath, ['--permission', '--allow-fs-read=' + join(kit, 'src'),
-      '--allow-fs-read=' + join(kit, 'package.json'), join(kit, 'src/cli.ts'), ...args],
+    const run = (...args) => spawnSync(process.execPath, ['--permission', '--allow-fs-read=' + dirname(join(kit, 'src')), join(kit, 'src/cli.ts'), ...args],
       {cwd, env:{PATH:'', HOME:cwd}, encoding:'utf8', timeout:5000});
     const listed = run('catalog');
     assert.ifError(listed.error);
     assert.equal(listed.status, 0, listed.stderr);
-    assert.match(listed.stdout, /^none\b.*Core seul.*\n$/);
+    assert.match(listed.stdout, /^none\b.*Core seul.*\nsuperpowers —/);
     assert.equal(listed.stderr, '');
-    assert.doesNotMatch(listed.stdout, /atelier|superpowers/i);
+    assert.doesNotMatch(listed.stdout, /atelier/i);
     assert.match(run('--help').stdout, /ai-kit catalog\n/);
     for (const args of [['catalog','--target','PRIVATE'], ['catalog','--agent','PRIVATE'], ['catalog','PRIVATE'],
       ['init','--target','PRIVATE','--method'], ['doctor','--target','PRIVATE','--method','superpowers']]) {

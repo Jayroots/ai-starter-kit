@@ -13,7 +13,7 @@ export const needLabels = {
 export type Preferences = {
   projectType: ProjectFacts['projectType'];
   needs: (keyof typeof needLabels)[];
-  preference: 'guided' | 'core' | 'experimental' | `method:${string}`;
+  preference: 'guided' | 'core' | `method:${string}`;
   assistant: 'opencode' | 'other' | 'unknown';
   environment: 'personal' | 'professional' | 'restricted' | 'professional-restricted';
   bootstrap: boolean;
@@ -63,7 +63,5 @@ export function recommend(choices: Preferences, catalog: readonly ApprovedMethod
     commands.push('ai-kit bootstrap --target .');
   }
   const uncovered = needs.filter(need => !(need === 'structure' && method) && !(need === 'understand' && useBootstrap && projectType === 'existing'));
-  const information = preference === 'experimental' && !catalog.some(m => m.id === 'superpowers') ?
-    'Superpowers est un candidat expérimental, hors sélection de production.' : undefined;
-  return {method, reason, commands, warnings, bootstrap, useBootstrap, uncovered, information};
+  return {method, reason, commands, warnings, bootstrap, useBootstrap, uncovered};
 }

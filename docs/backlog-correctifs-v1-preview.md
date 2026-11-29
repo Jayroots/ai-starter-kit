@@ -120,3 +120,7 @@ A à D validés sur Anna selon le retour du développeur. E.1 vérifie la décou
 E.1 validé. REC-010 est expliqué et vérifié : le catalogue de production expose le Core seul. Une distribution de recette approuvée permet la sélection effective de Superpowers depuis la toolbox, sa résolution à froid et son retrait propre. Cette restriction bloque la promesse d’un Superpowers installable en production. Aucun changement du catalogue en E.2.
 
 Sur Linux x86_64, la borne Node 22.18.0 passe la suite et le cycle Core. OpenCode 2.4.2 passe la résolution à froid, la découverte des quinze skills et le lancement direct. L’activation par le modèle est attestée sur 2.4.1 en E.1. Sur cible vide, le choix « Plus tard » répond à la proposition d’analyse encore affichée après installation. Point non bloquant. Avant E.3, recueillir le retour Anna sur la préservation des fichiers, le contexte, Node et l’usage quotidien, puis faire valider E.2 et le périmètre annoncé. [Bilan et commandes Anna](REGISTRE-RECETTE-MANUELLE.md#e2--recette-finale-sur-projet-neuf)
+
+## E.3 — promotion de Superpowers
+
+E.2 validé humainement sur Anna et commité selon le développeur. REC-010 résolue dans la distribution normale. Le questionnaire permet de choisir Superpowers ou le Core uniquement. Les filtres d’assistant et de réseau, l’aperçu et la confirmation restent applicables. Le développeur confirme sur Anna la sélection, l’installation et l’activation spontanée en nouvelle session OpenCode. E.3 clôturé et V1 Preview validée sous Linux x86_64 le 29 novembre 2026.

@@ -317,3 +317,20 @@ Depuis la racine d’Anna dans le terminal habituel. Utiliser le modèle autoris
    ```
 
 Consigner ici le verdict du développeur sur la stack, la sélection proposée, la reprise directe, l’état final des fichiers et la version Node. Joindre les écarts éventuels sans transmettre de contenu projet. La validation humaine de E.2 précède E.3.
+
+## E.3 — distribution normale et validation finale Anna
+
+Le développeur confirme la validation humaine et le commit de E.2 sur Anna. Sur projet temporaire, le questionnaire de la distribution normale a proposé Superpowers. Après sélection et confirmation, doctor a retrouvé le Core intact et la référence gérée. Le fichier opencode.json correspond octet pour octet à celui qualifié en E.1. Après retrait confirmé, la cible était vide.
+
+Avec le lanceur du clone courant, après ajustement autorisé des permissions du catalogue, une nouvelle session OpenCode 2.4.2 hors réseau a retrouvé le plugin actif et ses quinze skills sur cache chaud, sans paramètres de bootstrap (session `ses_dd7a1dc3effeMpIfr88rfNaAKA`). Sous Linux x86_64, E.2 couvre résolution à froid, quinze skills disponibles après redémarrage hors réseau et ouverture directe sous OpenCode 2.4.2. E.1 couvre les activations effectives en conception, planification et vérification sous 2.4.1. Node 22.18.0 et 22.20.0 ont été exercés en E.2. macOS et Windows restent à qualifier.
+
+Sur le clone courant sous Node 22.20.0, `npm run check` a validé TypeScript et les 100 tests, zéro échec et zéro ignoré.
+
+**Verdict humain du 29 novembre 2026.** Sur Anna, le développeur confirme que Superpowers est sélectionnable dans la toolbox et installé. Dans une nouvelle session OpenCode, la méthode était disponible et le modèle l’a activée spontanément. E.3 est clôturé. La V1 Preview est validée sous Linux x86_64. macOS et Windows restent à qualifier.
+
+**Procédure de confirmation sur Anna.** Depuis la racine d’Anna, ou une copie dédiée si une installation est déjà utilisée :
+
+1. Exécuter `git status --short`, `ai-kit doctor` et `ai-kit catalog`. Vérifier la présence de none et superpowers v7.0.2.
+2. Exécuter `ai-kit toolbox`, choisir Superpowers et OpenCode, examiner les fichiers et le commit proposés, confirmer avec `oui` et différer le bootstrap. Exécuter `ai-kit doctor`.
+3. Dans un nouveau terminal depuis le projet, lancer `opencode` et demander avec le modèle autorisé « Comment organiserais-tu l’ajout d’une page de jeu ? ». Relever l’appel de skill dans la trace.
+4. Fermer l’hôte. Pour l’installation créée pendant cet essai, examiner `ai-kit uninstall --dry-run`, puis confirmer `ai-kit uninstall`. Comparer `git status --short` au relevé initial et vérifier la conservation du contexte.

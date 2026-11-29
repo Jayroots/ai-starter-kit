@@ -4,7 +4,7 @@ Les numéros ci-dessous repartent de zéro pour le nouveau dépôt. L'ancien dé
 
 ## V1 Preview — utilisable fin novembre 2026 (objectif)
 
-**État au 29 novembre 2026.** Le socle fonctionnel des lots 01 à 03C est réalisé. Lots 01 et 02 validés et committés. L’audit 03A est conservé au commit `3cffc81`. L’architecture 03A bis est validée. Le jalon catalogue/rendu 03B.1 a été validé au commit `74477b1`. Le 03B.2 a livré le cycle Core avec manifeste v3. La production propose uniquement `none`. Le pilote natif 03B.3a est validé dans son périmètre sans modèle (C21 partiel). Le 03B.3b est terminé après six sessions. Le refus du skill est observé, C21 reste partiel. [Bilan du pilote](REVUE-LOT-03B.3b.md) La prise en main manuelle précède le dimensionnement du 03B.3c. La campagne de 36 sessions est reportée. Le suivi du pilote 03B.3c figure au registre. [Registre manuel](REGISTRE-RECETTE-MANUELLE.md) · [Dossier de décision](DESIGN-LOT-03A-BIS.md) · [Revue 03B.1](REVUE-LOT-03B.1.md) · [Revue 03B.2](REVUE-LOT-03B.2.md)
+**État au 29 novembre 2026.** Le socle fonctionnel des lots 01 à 03C est réalisé. Lots 01 et 02 validés et committés. L’audit 03A est conservé au commit `3cffc81`. L’architecture 03A bis est validée. Le jalon catalogue/rendu 03B.1 a été validé au commit `74477b1`. Le 03B.2 a livré le cycle Core avec manifeste v3. À ce jalon, la production proposait uniquement `none`. Le pilote natif 03B.3a est validé dans son périmètre sans modèle (C21 partiel). Le 03B.3b est terminé après six sessions. Le refus du skill est observé, C21 reste partiel. [Bilan du pilote](REVUE-LOT-03B.3b.md) La prise en main manuelle précède le dimensionnement du 03B.3c. La campagne de 36 sessions est reportée. Le suivi du pilote 03B.3c figure au registre. [Registre manuel](REGISTRE-RECETTE-MANUELLE.md) · [Dossier de décision](DESIGN-LOT-03A-BIS.md) · [Revue 03B.1](REVUE-LOT-03B.1.md) · [Revue 03B.2](REVUE-LOT-03B.2.md)
 
 La finalisation éditoriale du README V1 est prévue en fin de V1 : guide rapide, schémas, arborescence, aperçus du terminal et dépannage.
 
@@ -20,7 +20,7 @@ La finalisation éditoriale du README V1 est prévue en fin de V1 : guide rapide
 | 06A.2 — Application de la toolbox | Raccorder la sélection à l’installateur, examiner l’état existant et confirmer les modifications. | Parcours exercé sur cibles temporaires neuve et existante, avec annulation, relance et préparation facultative du bootstrap. Application du Core confirmée sur Anna à `06f8158`. Recette sur projet neuf à conduire après stabilisation. | Création de skills et qualification du second assistant. |
 | Recette et prise en main Preview | Exercer le parcours court, du bootstrap à la sélection, et documenter son utilisation. | Parcours reproductible et limites observées consignées. | Campagne complète de qualification V1. |
 
-Superpowers reste expérimental. Graphify et CodeGraph sont candidats pour la cartographie AST. Le choix reste ouvert. Le témoin Zen a été interrompu par un HTTP 429 avant toute réponse. La recette comportementale reste ouverte sans bloquer 05A.2. [Bilan 05A.1](REVUE-LOT-05A.1.md) · [Registre de recette](REGISTRE-RECETTE-MANUELLE.md)
+Superpowers est promu en E.3. Graphify et CodeGraph sont candidats pour la cartographie AST. Le choix reste ouvert. Le témoin Zen a été interrompu par un HTTP 429 avant toute réponse. La recette comportementale reste ouverte sans bloquer 05A.2. [Bilan 05A.1](REVUE-LOT-05A.1.md) · [Registre de recette](REGISTRE-RECETTE-MANUELLE.md)
 
 Après qualification complète du skill générique et validation humaine, le seul parcours envisagé est une installation externe facultative documentée, suivie d’une construction explicite du graphe et de sa consultation par l’assistant. Pour 05A.2, le bootstrap fonctionne entièrement sans Graphify ni CodeGraph. Aucun outil de graphe installé par défaut et aucune abstraction ou interface générique de moteur de graphe à développer à ce stade. Tout raccordement spécifique de Graphify ou de CodeGraph est reporté après le mini-POC comparatif 05C.
 
@@ -38,8 +38,8 @@ L’ordre proposé est A (installation et Quick Start), B (bootstrap), C (UX), D
 
 | Étape | Périmètre |
 |---|---|
-| E.2 | Recette automatisée terminée sur projet neuf Linux. Non-régression manuelle Anna en attente. [Résultats et procédure](REGISTRE-RECETTE-MANUELLE.md#e2--recette-finale-sur-projet-neuf) |
-| E.3 | Validation de la V1 Preview après retour Anna, décision sur le périmètre distribué et validation humaine de E.2 |
+| E.2 | Recette automatisée terminée sur projet neuf Linux et validation humaine acquise sur Anna. [Résultats et procédure](REGISTRE-RECETTE-MANUELLE.md#e2--recette-finale-sur-projet-neuf) |
+| E.3 | Finalisation de la V1 Preview : Core seul ou Superpowers officiel dans la distribution normale. E.3 clôturé le 29 novembre 2026 après validation humaine sur Anna. V1 Preview validée sous Linux x86_64. |
 | F | Priorité après validation Preview : enrichissement du catalogue, Ponytail, Matt Pocock et skills complémentaires à Superpowers |
 | G | Skills spécialisés par technologie et besoin |
 | H | Contribution des experts internes |

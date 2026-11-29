@@ -60,12 +60,12 @@ test('React et Vite sourcés, correction partielle et besoin libre', t => {
   assert.doesNotMatch(out, /consignes privées|contexte personnel/);
 });
 
-test('Spring Boot, environnement restreint, confirmation des indices et candidat expérimental', t => {
+test('Spring Boot, environnement restreint, confirmation des indices et méthode filtrée', t => {
   const dir = fixture(t, {'src/main/java/Main.java':'', 'pom.xml':'<project><parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>3.4.0</version></parent></project>'});
   const out = survey(dir, answers('3','','','','1,2','3','1','3','1'));
   assert.match(out, /spring-boot.*3.4.0.*pom.xml/);
   assert.match(finalSummary(out), /Technologies confirmées.*java.*spring-boot/);
-  assert.match(out, /Superpowers.*expérimental/);
+  assert.match(out, /superpowers — OpenCode 2.4.2/);
   assert.doesNotMatch(out, /--method superpowers|Le Core est/);
 });
 

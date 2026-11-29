@@ -73,11 +73,11 @@ function fixture(t, qualified = true) {
   chmodSync(join(dist, 'catalog/methods/superpowers/descriptor.json'), 0o600);
   const source = join(dist, 'src/catalog.ts');
   const production = readFileSync(source, 'utf8');
-  const empty = 'const productionApprovals: readonly Approval[] = [];';
-  assert.equal(production.split(empty).length, 2, 'Une seule liste vide dans le module distribué.');
+  const declaration = /const productionApprovals: readonly Approval\[\] = \[[\s\S]*?\];/;
+  assert.match(production, declaration);
   const anchors = Object.entries(methods).map(([id, {repository, sha256}]) =>
     ({id, repository, sha256, ...(qualified ? {qualifiedHost: '2.0.7'} : {})}));
-  writeFileSync(source, production.replace(empty, empty.replace('= []', '= ' + JSON.stringify(anchors))));
+  writeFileSync(source, production.replace(declaration, 'const productionApprovals: readonly Approval[] = ' + JSON.stringify(anchors) + ';'));
   const env = {PATH: '', HOME: home, XDG_CACHE_HOME: join(home, 'cache'), XDG_CONFIG_HOME: join(home, 'config')};
   return {root, dist, target, home, env, cli: join(dist, 'src/cli.ts')};
 }
@@ -125,8 +125,8 @@ test('C01/C11/C20 — la distribution de recette approuvée et la production ont
   }
   const production = {...f, cli: join(repo, 'src/cli.ts')};
   put(f.target, 'catalog/methods/atelier/descriptor.json', readFileSync(join(repo, 'tests/fixtures/atelier/descriptor.json')));
-  assert.match(readonly(production, ['catalog']), /^none — Core seul \(par défaut\)\n$/);
-  for (const id of Object.keys(methods)) readonly(production, command(f, 'init', ...selection(id)), 1, 'oui\n');
+  assert.match(readonly(production, ['catalog']), /^none — Core seul \(par défaut\)\nsuperpowers —/);
+  readonly(production, command(f, 'init', ...selection('atelier')), 1, 'oui\n');
   assert.ok(!existsSync(join(repo, 'catalog/methods/atelier')));
   assert.match(run(f, ['--help']), /init[^\n]*--method/);
   for (const args of [
@@ -646,7 +646,7 @@ test('CORE-A02 — le CLI reconnaît et retire les v3 antérieures sans mettre �
 
 test('Toolbox — méthode de recette sélectionnable uniquement avec approbation qualifiée', t => {
   const f = fixture(t);
-  const input = '2\n\n\n2\n5\n1\n1\n1\n';
+  const input = '2\n\n\n2\n4\n1\n1\n1\n';
   const selected = readonly(f, command(f, 'toolbox'), 0, input);
   assert.match(selected, /ai-kit init --target \. --method atelier --dry-run/);
   assert.match(selected, /atelier.*2\.0\.7/);
