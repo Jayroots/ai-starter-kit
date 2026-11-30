@@ -652,6 +652,17 @@ test('DX-A03 — le manifeste détaillé est facultatif, le diff reste visible',
   assert.match(verbose, /AGENTS.md, octet 9/);
 });
 
+test('DX-A07 — avis ACL Windows limité au remplacement d’un AGENTS.md personnel', t => {
+  const attendu = process.platform === 'win32';
+  const personal = fixture(t, {'AGENTS.md': 'notes'});
+  assert.equal(run(command('init', personal, '--dry-run')).includes('ACL du répertoire parent'), attendu);
+  const vacant = fixture(t);
+  assert.equal(run(command('init', vacant, '--dry-run')).includes('ACL du répertoire parent'), false);
+  install(personal);
+  assert.equal(run(command('uninstall', personal, '--dry-run')).includes('ACL du répertoire parent'), attendu);
+  assert.equal(run(command('doctor', personal)).includes('ACL du répertoire parent'), false);
+});
+
 test('Les cinq commandes utilisent la cible courante via le binaire npm', t => {
   const dir = fixture(t, {'notes.txt': 'personnel'});
   const before = snapshot(dir);

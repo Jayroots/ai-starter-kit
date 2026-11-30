@@ -1,16 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { accessSync, closeSync, constants, fchmodSync, fstatSync, linkSync, lstatSync, mkdirSync,
   openSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { BigIntStats } from 'node:fs';
-import { targetPath } from './paths.ts';
+import { targetPath, distributionRoot, underHome } from './paths.ts';
 import { byteDiff, digest, hasMarker, locate, textIssue } from './resource.ts';
 import { descriptorIdentity, describeMethod, distributedMethods, qualifiedHost, type ApprovedMethod } from './catalog.ts';
 import { manualRemovalOpenCode, observeOpenCode, renderOpenCode } from './adapters/opencode/adapter.ts';
 import { buildInstallation, recognizeInstallation } from './manifest.ts';
 import type { Installation } from './manifest.ts';
-import { id, inspectFile, stamp, stat } from './inspect-file.ts';
+import { id, inspectFile, stamp, stat, unsafePosix } from './inspect-file.ts';
 import type { Entry } from './inspect-file.ts';
 
 const agents = 'AGENTS.md';
@@ -23,11 +23,11 @@ type Slots = { next: string, previous: string };
 function inspect(target: string, slots?: Slots, linked = false) {
   const parents: string[] = [];
   const root = targetPath(target, parents);
-  if (lstatSync(root).mode & 0o7002) throw new Error('Permissions dangereuses sur la cible.');
+  if (unsafePosix(lstatSync(root).mode, 0o7002)) throw new Error('Permissions dangereuses sur la cible.');
   const folder = join(root, directory);
   const dir = stat(folder);
   if (dir && !dir.isDirectory()) throw new Error('Destination réservée liée ou non répertoire.');
-  if (dir && dir.mode & 0o7002n) throw new Error('Permissions dangereuses sur le dossier réservé.');
+  if (dir && unsafePosix(dir.mode, 0o7002n)) throw new Error('Permissions dangereuses sur le dossier réservé.');
   const names = dir ? readdirSync(folder).sort() : [];
   const reserved = ['manifest.json', 'retrait.lock'];
   if (slots) reserved.push(slots.next, slots.previous);
@@ -49,13 +49,13 @@ function diagnosis(s: State, installed?: Installation) {
   if (s.lock) return { status: 'incomplet : retrait en cours ou interrompu' };
   if (s.dir && !s.manifest) return { status: 'incomplet ou dossier réservé personnel : manifeste absent' };
   if (s.manifest && !installed) return { status: 'invalide : manifeste inconnu ou altéré' };
-  if (s.manifest && s.manifest.mode & 0o7113) return { status: 'permissions dangereuses sur le manifeste' };
+  if (s.manifest && unsafePosix(s.manifest.mode, 0o7113)) return { status: 'permissions dangereuses sur le manifeste' };
   if (s.extras.length) return { status: 'conflit : contenu inconnu dans le dossier géré' };
   if (!s.agents) return { status: installed ? 'manquant : AGENTS.md' : 'non installé' };
   if (s.agents.links !== 1n) return { status: 'AGENTS.md à liens physiques multiples' };
   const bytes = s.agents.bytes;
   if (!bytes) return { status: 'AGENTS.md : taille excessive' };
-  if (s.agents.mode & 0o7002) return { status: 'permissions dangereuses sur AGENTS.md' };
+  if (unsafePosix(s.agents.mode, 0o7002)) return { status: 'permissions dangereuses sur AGENTS.md' };
   const resource = installed?.resource;
   if (resource?.mode === 'file') {
     return { status: digest(bytes) === resource.hash ? 'intact (fichier)' : 'divergent : AGENTS.md' };
@@ -153,6 +153,11 @@ export function plan(op: Command, target: string, selection?: string, verbose = 
     lines.push((install ? 'Ajouter' : 'Retirer') + ' uniquement le bloc dans AGENTS.md. Conserver le texte personnel.',
       byteDiff(offset, resource.bytes, install, state.agents!.bytes!),
       'Remplacement avec temporaires privés dans ' + directory + '/.');
+    if (process.platform === 'win32') {
+      // Le fichier publié est un nouveau fichier : les ACE explicites posées sur
+      // AGENTS.md ne survivent pas au remplacement, seules les ACL héritées restent.
+      lines.push('Sous Windows, le fichier remplacé hérite des ACL du répertoire parent : des autorisations spécifiques peuvent être perdues ou modifiées.');
+    }
   }
   if (install && !blocked) {
     lines.push('Fichiers à créer', `  ${manifest}`);
@@ -173,6 +178,13 @@ export function plan(op: Command, target: string, selection?: string, verbose = 
   if (!action || blocked) lines.push('Aucune modification.');
   if (state.dir && blocked) lines.push(`Conserver les ressources présentes et le dossier ${directory}/ pour diagnostic.`);
   for (const name of state.extras) lines.push('Conserver ' + JSON.stringify(directory + '/' + name));
+  if (op === 'doctor' && process.platform === 'win32') {
+    // Aucune lecture d'ACL NTFS : l'avis rappelle l'hypothèse de confiance, sans bloquer.
+    lines.push('Avis Windows : les ACL NTFS ne sont pas vérifiées. Utiliser uniquement des emplacements de confiance, non modifiables par des utilisateurs non autorisés.');
+    if (!underHome(resolve(target)) || !underHome(distributionRoot)) {
+      lines.push('Cible ou distribution hors du profil utilisateur : vérifier les droits d’accès avec le propriétaire.');
+    }
+  }
   return { target, state, status, action, blocked, resource, offset, installation, rendered, observed,
     nativeFile, manualConsent, text: lines.join('\n') } as const;
 }
