@@ -103,7 +103,9 @@ test('Annuler, EOF précoce et dernière ligne inachevée ne terminent pas le qu
   assert.match(atConfirmation, /Votre choix \[Entrée = 10\][\s\S]*Saisir oui[\s\S]*Opération annulée/);
 });
 
-test('SIGINT ferme le questionnaire et préserve la cible', {timeout:5000}, async t => {
+// Sous Windows, SIGINT émis via child.kill termine le processus sans être
+// interceptable : la fermeture propre sur Ctrl-C ne peut pas être testée ainsi.
+test('SIGINT ferme le questionnaire et préserve la cible', {skip: process.platform === 'win32' && 'SIGINT non interceptable via child.kill sous Windows', timeout: 5000}, async t => {
   const dir = fixture(t);
   const child = spawn(process.execPath, [cli,'toolbox','--target',dir], {stdio:'pipe'});
   t.after(() => child.kill());

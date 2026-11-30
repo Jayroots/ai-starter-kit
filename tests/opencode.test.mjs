@@ -4,6 +4,7 @@ import { chmodSync, linkSync, mkdirSync, mkdtempSync, readFileSync, renameSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { linkDirectory, win32 } from './project-fixture.mjs';
 import * as adapter from '../src/adapters/opencode/adapter.ts';
 
 const method = JSON.parse(readFileSync(new URL('../catalog/methods/superpowers/descriptor.json', import.meta.url)));
@@ -79,7 +80,11 @@ test('C07/C08 — entrées de découverte, homonymes et anciens skills', t => {
     const root = project(t);
     write(root, parent + '/java/SKILL.md', 'PRIVATE');
     assert.equal(observe(root).kind, 'absent');
-    symlinkSync('INEXISTANT', join(root, parent, 'ancien'));
+    // Entrée non régulière : lien symbolique pendant ailleurs sous POSIX ; sous
+    // Windows, un lien symbolique de fichier exige un privilège — une jonction
+    // déclenche le même refus fondé sur le type via lstat.
+    if (win32) linkDirectory(join(root, parent), join(root, parent, 'ancien'));
+    else symlinkSync('INEXISTANT', join(root, parent, 'ancien'));
     assert.equal(observe(root).kind, 'unsafe');
   }
   for (const [name, kind] of [['.opencode/plugin/superpowers.js', 'divergent'],
@@ -98,19 +103,25 @@ test('C13 — limites de taille, modes et liens des fichiers et répertoires de 
   assert.equal(observe(root).kind, 'unsafe');
   write(root, 'opencode.json', '{}');
   const path = join(root, 'opencode.json');
-  for (const mode of [0o755, 0o664, 0o4644]) {
+  // Les refus de mode POSIX ne s'appliquent pas sous Windows (bits sans
+  // signification sur NTFS) ; un lien symbolique de fichier y exige un privilège.
+  for (const mode of win32 ? [] : [0o755, 0o664, 0o4644]) {
     chmodSync(path, mode);
     assert.equal(observe(root).kind, 'unsafe');
   }
-  chmodSync(path, 0o600);
+  if (!win32) chmodSync(path, 0o600);
   linkSync(path, join(root, 'PRIVATE'));
   assert.equal(observe(root).kind, 'unsafe');
   rmSync(path);
-  symlinkSync('/PRIVATE', path);
-  assert.equal(observe(root).kind, 'unsafe');
-  assert.match(observe(root).reason, /opencode\.json/);
+  rmSync(join(root, 'PRIVATE'));
+  if (win32) write(root, 'opencode.json', '{}');
+  else symlinkSync('/PRIVATE', path);
+  if (!win32) {
+    assert.equal(observe(root).kind, 'unsafe');
+    assert.match(observe(root).reason, /opencode\.json/);
+  }
   rmSync(path);
-  symlinkSync('/PRIVATE', join(root, '.opencode'));
+  linkDirectory(join(root, 'PRIVATE'), join(root, '.opencode'));
   assert.equal(observe(root).kind, 'unsafe');
 });
 

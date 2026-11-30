@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import {assertModePreserved, linkDirectory, win32} from './project-fixture.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const meta = '.ai-starter-kit';
@@ -220,7 +221,7 @@ for (const [id, method] of Object.entries(methods)) {
     readonly(f, command(f, 'uninstall'), 0, 'non\n');
     remove(f);
     assert.equal(readFileSync(artefact, 'utf8'), 'produit du travail');
-    assert.equal(lstatSync(artefact).mode & 0o777, 0o640);
+    assertModePreserved(artefact, 0o640);
     assert.deepEqual(snapshot(f.target).filter(([p]) => !p.startsWith('docs')), initial);
   });
 }
@@ -253,7 +254,7 @@ test('C04/C07/C08 — projet Spring, double consentement, raccordement personnel
   assert.ok(removal.includes(methods.superpowers.reference));
   remove(f);
   assert.equal(readFileSync(personal, 'utf8'), nativeFile('superpowers'));
-  assert.equal(lstatSync(personal).mode & 0o777, 0o640);
+  assertModePreserved(personal, 0o640);
   assert.deepEqual(snapshot(f.target).filter(([p]) => p !== 'opencode.json'), initial.filter(([p]) => p !== 'opencode.json'));
 });
 
@@ -334,7 +335,7 @@ test('C10 — bloc Superpowers, variantes EOL, séparateurs et octets adjacents 
     writeFileSync(file, after + 'Ajout personnel');
     remove(f);
     assert.equal(read(f, 'AGENTS.md'), text + 'Ajout personnel');
-    assert.equal(lstatSync(file).mode & 0o777, 0o640);
+    assertModePreserved(file, 0o640);
   }
 });
 
@@ -363,20 +364,26 @@ test('C12 — un manifeste altéré ne délègue aucun droit de retrait', t => {
 
 test('C13 — entrées natives liées, spéciales, permissions dangereuses et lectures bornées', t => {
   const native = 'opencode.json';
+  // Sous Windows : un lien symbolique de fichier exige un privilège (variantes
+  // 1, 5), les bits de mode POSIX ne sont pas applicables (variantes 4, 6) et
+  // mkfifo n'existe pas (variante 7). Les menaces équivalentes restent couvertes
+  // par le lien physique, la jonction de répertoire et le dépassement de taille.
   const cases = [
-    f => symlinkSync(put(f.home, 'temoin', privateText), join(f.target, native)),
+    ...win32 ? [] : [f => symlinkSync(put(f.home, 'temoin', privateText), join(f.target, native))],
     f => linkSync(put(f.home, 'temoin', privateText), join(f.target, native)),
-    f => symlinkSync(f.home, join(f.target, '.opencode')),
-    f => {
-      put(f.target, '.opencode/plugins/notes.js', '');
-      chmodSync(join(f.target, '.opencode/plugins'), 0o777);
-    },
-    f => {
-      mkdirSync(join(f.target, '.opencode/plugins'), {recursive: true, mode: 0o700});
-      symlinkSync(put(f.home, 'temoin', privateText), join(f.target, '.opencode/plugins/superpowers.js'));
-    },
-    f => chmodSync(put(f.target, native, '{}'), 0o666),
-    f => assert.equal(spawnSync('mkfifo', [join(f.target, native)]).status, 0),
+    f => linkDirectory(f.home, join(f.target, '.opencode')),
+    ...win32 ? [] : [
+      f => {
+        put(f.target, '.opencode/plugins/notes.js', '');
+        chmodSync(join(f.target, '.opencode/plugins'), 0o777);
+      },
+      f => {
+        mkdirSync(join(f.target, '.opencode/plugins'), {recursive: true, mode: 0o700});
+        symlinkSync(put(f.home, 'temoin', privateText), join(f.target, '.opencode/plugins/superpowers.js'));
+      },
+      f => chmodSync(put(f.target, native, '{}'), 0o666),
+      f => assert.equal(spawnSync('mkfifo', [join(f.target, native)]).status, 0),
+    ],
     f => put(f.target, native, '{}'.padEnd(1024 * 1024 + 1))
   ];
   for (const setup of cases) {
@@ -392,7 +399,10 @@ test('C13 — entrées natives liées, spéciales, permissions dangereuses et le
 });
 
 async function atPrompt(t, f, args) {
-  const child = spawn(process.execPath, [f.cli, ...args], {cwd:f.target, env:f.env, timeout:15000});
+  // La cible est transmise explicitement : lancer depuis la racine du montage
+  // d'essai pour pouvoir renommer la cible pendant l'aperçu (impossible sous
+  // Windows si un processus y a son répertoire courant).
+  const child = spawn(process.execPath, [f.cli, ...args], {cwd: f.root, env: f.env, timeout: 15000});
   t.after(() => { if (child.exitCode === null) child.kill(); });
   let output = '';
   child.stderr.setEncoding('utf8').on('data', chunk => { output += chunk; });
@@ -511,7 +521,10 @@ test('C15 — interruptions de la réservation au manifeste v3, avant et après 
     ['openSync', manifest, 'after', 'installed', 'complete'],
     ['writeFileSync', manifest, 'after', 'installed', 'complete', 'final']
   ];
-  for (const [op, path, when, agents, native, state] of steps) {
+  // Sous Windows, /proc est absent : les états « après écriture par
+  // descripteur » (opencode.json et manifeste) ne sont pas injectables ; les
+  // pas openSync correspondants couvrent les mêmes frontières.
+  for (const [op, path, when, agents, native, state] of win32 ? steps.filter(s => s[0] !== 'writeFileSync') : steps) {
     const f = fixture(t);
     put(f.target, 'AGENTS.md', 'Notes', 0o640);
     run(f, command(f, 'init', ...selection('superpowers')), 70, 'oui\n', interruptAt(f, path, op, when));
@@ -617,7 +630,10 @@ test('C19 — strace suit tous les processus et appels réseau de catalog, aper�
   t.diagnostic(`${invocations} commandes tracées, un execve Node par commande, aucun appel réseau ni processus enfant.`);
 });
 
-test('DX-A06 — cible 775 acceptée avec le Core, diagnostic précis avant raccordement OpenCode', t => {
+// Sous Windows, les bits de mode POSIX n'existent pas sur NTFS : la garantie
+// « racine inscriptible au groupe » n'est pas exprimable sans lecture d'ACL.
+test('DX-A06 — cible 775 acceptée avec le Core, diagnostic précis avant raccordement OpenCode',
+  {skip: win32 && 'bits de mode POSIX sans signification sur NTFS'}, t => {
   const f = fixture(t);
   for (const mode of [0o755, 0o775]) {
     chmodSync(f.target, mode);

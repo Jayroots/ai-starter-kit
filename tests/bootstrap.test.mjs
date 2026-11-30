@@ -25,7 +25,11 @@ test('faits sourcés sur cibles vides, inconnues, React et Spring', t => {
   assert.ok(['java','maven','spring-boot'].every(id=>facts().technologies.some(x=>x.id===id)));
   writeFileSync(join(dir,'package.json'),'{');
   assert.ok(facts().warnings.length);
-  symlinkSync('/dev/null',join(dir,'build.gradle'));
+  // Entrée marqueur non régulière : lien symbolique sous POSIX ; sous Windows,
+  // un lien symbolique de fichier exige un privilège — un répertoire déclenche
+  // le même refus fondé sur le type (project-facts : marker.isFile()).
+  if (process.platform === 'win32') mkdirSync(join(dir,'build.gradle'));
+  else symlinkSync('/dev/null',join(dir,'build.gradle'));
   assert.throws(facts);
 });
 test('bootstrap explicite, répétable et contexte personnel conservé au retrait', t => {
@@ -79,7 +83,12 @@ test('bootstrap en lecture seule sur installation historique du lot 01', t => {
   assert.deepEqual(readFileSync(join(dir,'.ai-starter-kit/manifest.json')),readFileSync('tests/fixtures/lot01/manifest.json'));
 });
 
-test('lancement natif et commande manuelle transmettent les mêmes arguments et environnement', t => {
+// Sous Windows, le lanceur natif et la commande manuelle imprimée par le kit
+// sont POSIX (exécution d'un script à shebang, /bin/sh, signaux) : ce
+// comportement Windows n'est pas défini à ce stade et fera l'objet d'un
+// incrément dédié (anomalie signalée dans le rapport W1.3).
+test('lancement natif et commande manuelle transmettent les mêmes arguments et environnement',
+  {skip: process.platform === 'win32' && 'lanceur natif et commande manuelle POSIX'}, t => {
   const root = fixture(t);
   const dir = join(root, "projet d'essai $(false)");
   mkdirSync(dir);
