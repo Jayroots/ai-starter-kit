@@ -681,13 +681,15 @@ test('DX-A03 — le manifeste détaillé est facultatif, le diff reste visible',
 
 test('DX-A07 — avis ACL Windows limité au remplacement d’un AGENTS.md personnel', t => {
   const attendu = process.platform === 'win32';
+  // a7f0eee a reformulé l'avis : « Vérifier ses ACL avant et après remplacement ».
+  const avis = 'Vérifier ses ACL';
   const personal = fixture(t, {'AGENTS.md': 'notes'});
-  assert.equal(run(command('init', personal, '--dry-run')).includes('ACL du répertoire parent'), attendu);
+  assert.equal(run(command('init', personal, '--dry-run')).includes(avis), attendu);
   const vacant = fixture(t);
-  assert.equal(run(command('init', vacant, '--dry-run')).includes('ACL du répertoire parent'), false);
+  assert.equal(run(command('init', vacant, '--dry-run')).includes(avis), false);
   install(personal);
-  assert.equal(run(command('uninstall', personal, '--dry-run')).includes('ACL du répertoire parent'), attendu);
-  assert.equal(run(command('doctor', personal)).includes('ACL du répertoire parent'), false);
+  assert.equal(run(command('uninstall', personal, '--dry-run')).includes(avis), attendu);
+  assert.equal(run(command('doctor', personal)).includes(avis), false);
 });
 
 test('Les cinq commandes utilisent la cible courante via le binaire npm', t => {
@@ -717,4 +719,38 @@ test('un changement de mode observé après aperçu suspend la publication', t =
     assert.deepEqual(readdirSync(dir), ['AGENTS.md']);
     assert.equal(readFileSync(file, 'utf8'), 'personnel');
   } finally { chmodSync(file, 0o600); }
+});
+
+test('une dérive isolée de l\'horodatage NTFS n\'invalide pas le plan Windows',
+  {skip: !win32 && 'la neutralisation du ChangeTime différé ne concerne que Windows'}, t => {
+  const dir = fixture(t, {'AGENTS.md':'personnel'});
+  const preview = plan('init', dir);
+  // Flush différé du ChangeTime NTFS simulé : seul l'horodatage de l'entrée
+  // diffère entre l'aperçu et l'application, sans autre modification.
+  const derive = {...preview, state: {...preview.state,
+    agents: {...preview.state.agents, changed: preview.state.agents.changed + 987654321n}}};
+  apply(derive);
+  assert.deepEqual(readdirSync(dir).sort(), ['.ai-starter-kit', 'AGENTS.md']);
+  assert.notEqual(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), 'personnel');
+});
+
+test('une modification de contenu entre aperçu et application suspend la publication', t => {
+  const dir = fixture(t, {'AGENTS.md':'personnel'});
+  const file = join(dir, 'AGENTS.md');
+  const preview = plan('init', dir);
+  writeFileSync(file, 'remplacé');
+  assert.throws(() => apply(preview), /Plan périmé/);
+  assert.deepEqual(readdirSync(dir), ['AGENTS.md']);
+  assert.equal(readFileSync(file, 'utf8'), 'remplacé');
+});
+
+test('une substitution de fichier entre aperçu et application suspend la publication', t => {
+  const dir = fixture(t, {'AGENTS.md':'personnel'});
+  const file = join(dir, 'AGENTS.md');
+  const preview = plan('init', dir);
+  unlinkSync(file);
+  writeFileSync(file, 'personnel'); // mêmes octets, identité (dev/ino) nouvelle
+  assert.throws(() => apply(preview), /Plan périmé/);
+  assert.deepEqual(readdirSync(dir), ['AGENTS.md']);
+  assert.equal(readFileSync(file, 'utf8'), 'personnel');
 });

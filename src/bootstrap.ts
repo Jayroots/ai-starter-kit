@@ -100,8 +100,11 @@ export function resumeCommand(command: 'doctor' | 'bootstrap --launch', target: 
     '\nGit Bash :\n' + resumeCommand(command, target, 'bash');
   if (shell === 'powershell') {
     // Le chemin reste une donnée PowerShell. Le relayer à un .cmd réinterpréterait les %.
-    return '& { Push-Location -LiteralPath ' + quotePowerShell(target) +
-      ' -ErrorAction Stop; try { ' + base + ' } finally { Pop-Location } }';
+    // Les cmdlets de localisation refusent un chemin portant un composant court 8.3
+    // (« Un objet n'existe pas à l'emplacement spécifié ») ; GetFullPath le développe
+    // en forme longue, sans I/O ni exigence d'existence.
+    return '& { Push-Location -LiteralPath ([IO.Path]::GetFullPath(' + quotePowerShell(target) +
+      ')) -ErrorAction Stop; try { ' + base + ' } finally { Pop-Location } }';
   }
   return base + ' --target ' + quote(path);
 }

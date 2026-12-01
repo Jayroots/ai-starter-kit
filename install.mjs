@@ -218,7 +218,15 @@ function launcherState(path) {
   return info ? {...file, state: 'managed', info} : {state: 'foreign'};
 }
 function verifyResource(path, expected, inspect) {
-  if (!isDeepStrictEqual(inspect(path), expected)) throw new Error(`Destination changée depuis l’aperçu : ${path}`);
+  const current = inspect(path);
+  // NTFS met à jour l'heure de changement d'état (ctimeNs) de façon différée :
+  // deux lectures du même fichier non modifié peuvent diverger. Sous Windows, la
+  // comparaison ignore ce champ ; l'identité, le mode et le contenu suffisent (le
+  // contrôle après remplacement neutralise déjà « changed » de la même manière).
+  // Limitation acceptée : une modification purement horodatée (utimes, sans
+  // autre changement) n'invalide plus le contrôle sous Windows.
+  const neutralise = f => process.platform === 'win32' && f && 'changed' in f ? {...f, changed: 0n} : f;
+  if (!isDeepStrictEqual(neutralise(current), neutralise(expected))) throw new Error(`Destination changée depuis l’aperçu : ${path}`);
 }
 
 // Déplacer d’abord le nom dans un répertoire privé. Si son identité a changé,

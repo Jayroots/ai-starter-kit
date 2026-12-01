@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, copyFileSync, mkdtempSync, writeFileSync, readFileSync, symlinkSync, rmSync, mkdirSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdtempSync, writeFileSync, readFileSync, statSync, symlinkSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -196,7 +196,7 @@ test('reprise depuis la cible courante et affichage des chemins avec contrôles'
     assert.doesNotMatch(resumeCommand('doctor', 'cible\n\x1b\u202e', shell), /[\n\x1b\u202e]/);
   }
   assert.match(resumeCommand('doctor', "d'essai", 'bash'), /--target 'd'\\''essai'/);
-  assert.match(resumeCommand('doctor', "d'essai", 'powershell'), /Push-Location -LiteralPath 'd''essai' -ErrorAction Stop/);
+  assert.match(resumeCommand('doctor', "d'essai", 'powershell'), /Push-Location -LiteralPath \(\[IO\.Path\]::GetFullPath\('d''essai'\)\) -ErrorAction Stop/);
 });
 
 test('la CLI réserve --launch au bootstrap explicite', t => {
@@ -273,7 +273,11 @@ public class Probe {
   assert.equal(native.status, 42, native.stderr);
   const values = () => readFileSync(log, 'utf8').trimEnd().split(/\r?\n/).map(x => Buffer.from(x,'base64').toString());
   const recorded = values();
-  assert.equal(recorded[0], target);
+  // La sonde compilée est un exécutable .NET : le runtime Windows restitue le
+  // répertoire courant sous sa forme longue, même quand le CLI transmet la forme
+  // courte 8.3 de TEMP. Comparer l'identité du répertoire plutôt que sa Graphie.
+  const identite = p => { const st = statSync(p, {bigint: true}); return st.dev + '/' + st.ino; };
+  assert.equal(identite(recorded[0]), identite(target));
   assert.ok(JSON.parse(recorded[1]).skills[0]);
   assert.deepEqual(recorded.slice(2, 4), ['--standalone', '--prompt']);
   assert.equal(recorded.length, 5);

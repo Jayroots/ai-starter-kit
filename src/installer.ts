@@ -10,7 +10,7 @@ import { descriptorIdentity, describeMethod, distributedMethods, qualifiedHost, 
 import { manualRemovalOpenCode, observeOpenCode, renderOpenCode } from './adapters/opencode/adapter.ts';
 import { buildInstallation, recognizeInstallation } from './manifest.ts';
 import type { Installation } from './manifest.ts';
-import { id, inspectFile, stamp, stat, unsafePosix } from './inspect-file.ts';
+import { id, inspectFile, stamp, stat, unsafePosix, win32 } from './inspect-file.ts';
 import type { Entry } from './inspect-file.ts';
 import { showPath } from './ui.ts';
 
@@ -203,6 +203,21 @@ function createFile(path: string, bytes: Buffer, personal?: Entry) {
   }
 }
 
+// Sous Windows, NTFS met à jour l'heure de changement d'état (ctimeNs) de façon
+// différée : deux lectures d'un même fichier non modifié peuvent diverger. Les
+// comparaisons d'état entre l'aperçu et l'application neutralisent donc ce champ
+// sur les seules entrées d'identité (agents, manifest, lock, next, previous) ;
+// l'identité (dev/ino), le mode, les liens et le contenu suffisent à détecter un
+// changement réel. Limitation acceptée : une modification purement horodatée
+// (utimes, sans autre changement) n'invalide plus le plan sous Windows.
+const sansHorodatage = (entry: Entry | null) => win32 && entry ? {...entry, changed: 0n} : entry;
+
+function comparable(state: State) {
+  if (!win32) return state;
+  return {...state, agents: sansHorodatage(state.agents), manifest: sansHorodatage(state.manifest),
+    lock: sansHorodatage(state.lock), next: sansHorodatage(state.next), previous: sansHorodatage(state.previous)};
+}
+
 export function apply(preview: ReturnType<typeof plan>) {
   const { target, action, resource, offset } = preview;
   if (!action || preview.blocked) return;
@@ -221,10 +236,12 @@ export function apply(preview: ReturnType<typeof plan>) {
     const before = preview.observed.snapshot;
     if (native === 'manual') return kind === preview.observed.kind && isDeepStrictEqual(snapshot, before);
     return snapshot.context === before.context && kind === (nativeFile ? 'exact' : 'absent') &&
-      isDeepStrictEqual(inspectFile(nativePath, 65536, false), nativeFile);
+      // Même neutralisation que l'état : le ChangeTime NTFS du fichier natif peut
+      // être actualisé de façon différée entre l'aperçu et l'application.
+      isDeepStrictEqual(sansHorodatage(inspectFile(nativePath, 65536, false)), sansHorodatage(nativeFile));
   }
   function verify() {
-    if (!isDeepStrictEqual(inspect(target, slots, expected.next?.links === 2n), expected) || !nativeUnchanged()) {
+    if (!isDeepStrictEqual(comparable(inspect(target, slots, expected.next?.links === 2n)), comparable(expected)) || !nativeUnchanged()) {
       throw new Error('Plan périmé : la cible a changé. Relancer doctor.');
     }
   }

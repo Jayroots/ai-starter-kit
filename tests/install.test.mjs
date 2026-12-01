@@ -337,10 +337,14 @@ test('C23 — lanceurs : exécution depuis un clone aux caractères spéciaux', 
   const env = testEnv(t);
   const weird = mkdtempSync(join(tmpdir(), "ai-kit été (dir) & %PC% ! 'q"));
   t.after(() => rmSync(weird, {recursive: true, force: true}));
-  cpSync(join(kit, 'src'), join(weird, 'src'), { recursive: true });
-  cpSync(join(kit, 'catalog'), join(weird, 'catalog'), { recursive: true });
-  cpSync(join(kit, 'templates'), join(weird, 'templates'), { recursive: true });
+  cpSync(join(kit, 'src'), join(weird, 'src'), { recursive: true, filter: () => true });
+  cpSync(join(kit, 'catalog'), join(weird, 'catalog'), { recursive: true, filter: () => true });
+  cpSync(join(kit, 'templates'), join(weird, 'templates'), { recursive: true, filter: () => true });
   cpSync(join(kit, 'package.json'), join(weird, 'package.json'));
+  // Node ≥ 22.17, nodejs/node#63970 (toujours ouvert en 22.x/24.x) : la voie
+  // rapide native de cpSync termine le processus ou échoue en silence sur des
+  // erreurs de système de fichiers (noms non ASCII, jonctions, ACL). L'ajout
+  // d'un filtre force l'implémentation JavaScript, fiable dans ces cas.
   // cpSync crée les répertoires avec l’umask courant, parfois inscriptibles au groupe.
   for (const dir of ['catalog', 'catalog/methods', 'catalog/methods/superpowers'])
     chmodSync(join(weird, dir), 0o755);
@@ -586,7 +590,10 @@ test('deux confirmations sur un tube, npm local simulé et fin de flux', t => {
     fs.writeFileSync('node_modules/@clack/prompts/index.js', '');
   `);
   const run = input => spawnSync(process.execPath, [join(clone, 'install.mjs'), '--runtime', runtime],
-    {env: env.value, input, encoding: 'utf8', timeout: 15000});
+    // Le poste de recette Windows multiplie la latence de chaque création de
+    // processus (agent de sécurité) : la suite complète consomme la marge du
+    // délai initial (mesuré ~11 s isolé). Aucun contrôle affaibli.
+    {env: env.value, input, encoding: 'utf8', timeout: 30000});
   for (const input of ['oui\n', 'oui\noui\n']) {
     const result = run(input);
     assert.equal(result.status, 0, result.stderr);

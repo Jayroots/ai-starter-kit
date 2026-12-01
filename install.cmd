@@ -14,7 +14,10 @@ set "search=%search% if ($dir -notmatch '^[A-Za-z]:[\\/]') {continue}; $p=[IO.Pa
 set "search=%search% if (-not [IO.File]::Exists($p) -or $p.StartsWith($cwd,[StringComparison]::OrdinalIgnoreCase)) {continue};"
 set "search=%search% $f=Get-Item -LiteralPath $p; while ($f -and -not ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) {"
 set "search=%search% if ($f -is [IO.FileInfo]) {$f=$f.Directory} else {$f=$f.Parent}}; if (-not $f) {$enc=[Console]::OutputEncoding;if ($enc.GetString($enc.GetBytes($p)) -ceq $p) {[Console]::WriteLine($p);break}}}"
-for /f "usebackq delims=" %%N in (`""%resolver%" -NoProfile -NonInteractive -Command "%search%""`) do set "boot=%%N"
+rem Le motif usebackq avec guillemets doubles n'est pas analysable par cmd.exe quand
+rem l'expansion %search% contient des parentheses. La forme canonique est de placer
+rem la commande entre apostrophes et d'echapper les guillemets frontieres avec ^.
+for /f "delims=" %%N in ('^""%resolver%" -NoProfile -NonInteractive -Command "%search%"^"') do set "boot=%%N"
 if not defined boot goto :missing
 goto :run
 :explicit

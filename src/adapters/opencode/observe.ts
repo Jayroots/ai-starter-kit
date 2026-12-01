@@ -75,7 +75,11 @@ function inspectConfig(bytes: Buffer, method: ApprovedMethod, reference: string)
 
 function metadata(st: BigIntStats, root = false) {
   // Les créations du CLI modifient les dates et le nombre de liens de la racine.
-  return [st.dev, st.ino, st.mode, st.uid, st.gid, ...(root ? [] : [st.nlink, st.ctimeNs])].join(':');
+  // Sous Windows, NTFS met à jour l'heure de changement d'état (ctimeNs) de
+  // façon différée : la même entrée relue peut diverger entre l'aperçu et
+  // l'application.
+  return [st.dev, st.ino, st.mode, st.uid, st.gid,
+    ...(root ? [] : [st.nlink, ...(win32 ? [] : [st.ctimeNs])])].join(':');
 }
 const hash = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
 
