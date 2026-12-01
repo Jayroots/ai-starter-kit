@@ -674,9 +674,8 @@ test('DX-A07 — avis ACL Windows limité au remplacement d’un AGENTS.md perso
 test('Les cinq commandes utilisent la cible courante via le binaire npm', t => {
   const dir = fixture(t, {'notes.txt': 'personnel'});
   const before = snapshot(dir);
-  // Le CLI imprime la cible via JSON.stringify : sous Windows les antislashs
-  // sont échappés dans la sortie, d'où la comparaison avec la forme JSON.
-  const shown = JSON.stringify(dir);
+  // La cible est affichée telle quelle, sans antislashs doublés sous Windows.
+  const shown = dir;
   for (const args of [['toolbox'], ['init', '--dry-run'], ['doctor'], ['bootstrap'], ['uninstall', '--dry-run']]) {
     const r = spawnSync(process.execPath, [join(kit, 'src/cli.mjs'), ...args], {
       cwd: dir, input: '', encoding: 'utf8', timeout: 10000

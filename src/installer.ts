@@ -10,8 +10,9 @@ import { descriptorIdentity, describeMethod, distributedMethods, qualifiedHost, 
 import { manualRemovalOpenCode, observeOpenCode, renderOpenCode } from './adapters/opencode/adapter.ts';
 import { buildInstallation, recognizeInstallation } from './manifest.ts';
 import type { Installation } from './manifest.ts';
-import { id, inspectFile, stamp, stat, unsafePosix } from './inspect-file.ts';
+import { id, inspectFile, stamp, stat, unsafePosix, win32 } from './inspect-file.ts';
 import type { Entry } from './inspect-file.ts';
+import { showPath } from './ui.ts';
 
 const agents = 'AGENTS.md';
 const directory = '.ai-starter-kit';
@@ -130,7 +131,7 @@ export function plan(op: Command, target: string, selection?: string, verbose = 
   const remove = op === 'uninstall' && intact;
   const action = install ? 'install' : remove ? 'remove' : null;
   let blocked = !(intact || vacant || (personal && op !== 'uninstall'));
-  const lines = [`Cible ${JSON.stringify(target)} — ${intact ? 'AGENTS.md ' : ''}${status}`];
+  const lines = [`Cible ${showPath(target)} — ${intact ? 'AGENTS.md ' : ''}${status}`];
   if (installed && selection && selection !== (installed.method?.id ?? 'none')) {
     blocked = true;
     lines.push('Changement de méthode refusé. Retirer d’abord l’installation intacte.');
@@ -198,10 +199,12 @@ function createFile(path: string, bytes: Buffer, personal?: Entry) {
       if (st.uid !== personal.uid || st.gid !== personal.gid) throw new Error('Propriétaire ou groupe non préservable.');
       fchmodSync(fd, personal.mode);
     }
-    return stamp(fstatSync(fd, {bigint: true}), bytes);
   } finally {
     closeSync(fd);
   }
+  // Empreinte prise avec la même variante de stat que inspect (lstat du chemin) :
+  // sous Windows, dev diffère entre fstat du descripteur ouvert et lstat du chemin.
+  return stamp(lstatSync(path, {bigint: true}), bytes);
 }
 
 export function apply(preview: ReturnType<typeof plan>) {
@@ -214,6 +217,16 @@ export function apply(preview: ReturnType<typeof plan>) {
   const nativePath = preview.rendered && join(target, preview.rendered.path);
   let nativeFile = preview.nativeFile;
   let slots: Slots | undefined;
+  // Sur Windows, les bits de mode ne portent aucune garantie (voir inspect-file) :
+  // la vérification garde l'identité, les liens, la date de création et le contenu.
+  const withoutPosixMode = (entry: Entry | null) => win32 && entry ? { ...entry, mode: 0 } : entry;
+  function sameState(current: State) {
+    const left = { ...current, agents: withoutPosixMode(current.agents), manifest: withoutPosixMode(current.manifest),
+      lock: withoutPosixMode(current.lock), next: withoutPosixMode(current.next), previous: withoutPosixMode(current.previous) };
+    const right = { ...expected, agents: withoutPosixMode(expected.agents), manifest: withoutPosixMode(expected.manifest),
+      lock: withoutPosixMode(expected.lock), next: withoutPosixMode(expected.next), previous: withoutPosixMode(expected.previous) };
+    return isDeepStrictEqual(left, right);
+  }
   function nativeUnchanged() {
     if (!method || !preview.observed || !nativePath) return true;
     const current = distributedMethods().find(item => item.id === method.id);
@@ -222,10 +235,10 @@ export function apply(preview: ReturnType<typeof plan>) {
     const before = preview.observed.snapshot;
     if (native === 'manual') return kind === preview.observed.kind && isDeepStrictEqual(snapshot, before);
     return snapshot.context === before.context && kind === (nativeFile ? 'exact' : 'absent') &&
-      isDeepStrictEqual(inspectFile(nativePath, 65536, false), nativeFile);
+      isDeepStrictEqual(withoutPosixMode(inspectFile(nativePath, 65536, false)), withoutPosixMode(nativeFile));
   }
   function verify() {
-    if (!isDeepStrictEqual(inspect(target, slots, expected.next?.links === 2n), expected) || !nativeUnchanged()) {
+    if (!sameState(inspect(target, slots, expected.next?.links === 2n)) || !nativeUnchanged()) {
       throw new Error('Plan périmé : la cible a changé. Relancer doctor.');
     }
   }

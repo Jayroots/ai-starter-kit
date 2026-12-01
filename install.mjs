@@ -135,7 +135,8 @@ export function recognizeManagedLauncher(content) {
   if (nl < 0) return null;
   const body = trimmed.slice(0, nl + 1);
   const last = trimmed.slice(nl + 1);
-  const m = /^(?:#|rem) sha256 ([0-9a-f]{64})$/.exec(last);
+  // Les lanceurs v1 reprennent le suffixe de mode de sha256sum : « *- » (binaire, Git Bash) ou «  - » (texte, Linux).
+  const m = /^(?:#|rem) sha256 ([0-9a-f]{64})(?: {2}-| \*-)?$/.exec(last);
   if (!m) return null;
   const digest = createHash('sha256').update(body, 'utf8').digest('hex');
   if (m[1] !== digest) return null;
@@ -368,18 +369,25 @@ function confirm(question) {
     new Promise((resolvePromise) => {
       process.stdout.write(q + ' [oui/non] ');
       let buffer = '';
+      // Libérer le stdin après la réponse : un flux TTY ou tube resté en lecture
+      // garde la boucle d'événements active et empêche la sortie du processus.
+      const finish = (answer) => {
+        process.stdin.removeListener('data', onData);
+        process.stdin.pause();
+        process.stdin.unref();
+        resolvePromise(answer);
+      };
       const onData = (chunk) => {
         buffer += chunk;
         if (!buffer.includes('\n') && !buffer.includes('\r')) return;
-        process.stdin.removeListener('data', onData);
-        const answer = buffer.trim();
-        resolvePromise(answer === 'oui');
+        finish(buffer.trim() === 'oui');
       };
       process.stdin.on('data', onData);
       process.stdin.once('end', () => {
         process.stdin.removeListener('data', onData);
-        resolvePromise(false);
+        finish(false);
       });
+      process.stdin.ref();
       process.stdin.resume();
     }));
 }
@@ -502,8 +510,8 @@ async function install(args) {
     if (!target) continue;
     const existing = launcherState(target);
     if (existing.state === 'foreign') {
-      console.error(`Destination étrangère : ${target}`);
-      console.error('Un fichier personnel occupe le nom du lanceur. Déplacez-le ou choisissez un autre dossier.');
+      console.error(`Impossible d'installer le lanceur : ${target} existe déjà et n'a pas été créé par ce kit.`);
+      console.error('Le kit ne remplace pas vos fichiers. Vérifiez son contenu, renommez-le ou déplacez-le, puis relancez l\'installateur.');
       process.exitCode = 1;
       return;
     }

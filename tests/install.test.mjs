@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync,
   writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -81,9 +82,13 @@ test('C05 — lanceur historique v1 reconnu', () => {
     'exec "$runtime" "$cli" "$@"',
   ].join('\n') + '\n';
   const digest = createHash('sha256').update(body, 'utf8').digest('hex');
+  // Suffixes de mode de sha256sum tels qu'écrits par l'installateur historique.
   const info = recognizeManagedLauncher(body + `# sha256 ${digest}\n`);
   assert.ok(info);
   assert.equal(info.version, 1);
+  assert.equal(recognizeManagedLauncher(body + `# sha256 ${digest} *-\n`).version, 1);
+  assert.equal(recognizeManagedLauncher(body + `# sha256 ${digest}  -\n`).version, 1);
+  assert.equal(recognizeManagedLauncher(body + `# sha256 ${'0'.repeat(64)} *-\n`), null);
 });
 
 test('C06 — fusion du PATH utilisateur : dédoublonnage et expansion', () => {
@@ -197,7 +202,7 @@ test('C13 — intégration : fichier personnel au nom du lanceur refusé', { ski
   writeFileSync(join(env.bin, 'ai-kit'), 'Mes notes\n');
   const result = runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout + result.stderr, /Destination étrangère/);
+  assert.match(result.stdout + result.stderr, /n'a pas été créé par ce kit/);
   assert.equal(readFileSync(join(env.bin, 'ai-kit'), 'utf8'), 'Mes notes\n');
 });
 
@@ -208,7 +213,7 @@ test('C14 — intégration : lanceur géré altéré refusé', { skip: !compatib
   writeFileSync(target, readFileSync(target, 'utf8').replace('exit 1', 'exit 7'));
   const result = runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout + result.stderr, /étrangère|modifié/);
+  assert.match(result.stdout + result.stderr, /n'a pas été créé par ce kit/);
 });
 
 test('C15 — intégration : mise à niveau du lanceur historique v1', { skip: !compatibleRuntime() }, t => {
@@ -225,6 +230,24 @@ test('C15 — intégration : mise à niveau du lanceur historique v1', { skip: !
   ].join('\n') + '\n';
   const digest = createHash('sha256').update(body).digest('hex');
   writeFileSync(join(env.bin, 'ai-kit'), body + `# sha256 ${digest}\n`);
+  const result = runInstaller(['--runtime', runtime, '--no-path'], env, 'oui\n');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /historique/);
+  assert.equal(recognizeManagedLauncher(readFileSync(join(env.bin, 'ai-kit'), 'utf8')).version, 2);
+});
+
+test('C15b — intégration : lanceur v1 réel (chemins Git Bash, suffixe sha256sum *-)', { skip: !compatibleRuntime() }, t => {
+  const env = testEnv(t);
+  const runtime = compatibleRuntime();
+  const body = [
+    '#!/bin/bash',
+    '# AI Starter Kit launcher v1',
+    "runtime='/c/Users/dev/.nvm/versions/node/v22.20.0/bin/node'",
+    "cli='/c/Users/dev/DEV/ai-starter-kit/src/cli.mjs'",
+    'exec "$runtime" "$cli" "$@"',
+  ].join('\n') + '\n';
+  const digest = createHash('sha256').update(body, 'utf8').digest('hex');
+  writeFileSync(join(env.bin, 'ai-kit'), body + `# sha256 ${digest} *-\n`);
   const result = runInstaller(['--runtime', runtime, '--no-path'], env, 'oui\n');
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /historique/);
@@ -263,6 +286,20 @@ test('C18 — intégration : annulation sans modification', { skip: !compatibleR
     assert.match(result.stdout, /annulée|Aucune modification/);
     assert.ok(!existsSync(join(env.bin, 'ai-kit')));
   }
+});
+
+test('C18b — intégration : sortie spontanée, stdin resté ouvert', { skip: !compatibleRuntime(), timeout: 120000 }, async t => {
+  const env = testEnv(t);
+  const child = spawn(process.execPath, [installer, '--runtime', compatibleRuntime(), '--no-path'],
+    { env: env.value, stdio: ['pipe', 'pipe', 'pipe'] });
+  t.after(() => child.kill());
+  let output = '';
+  child.stdout.setEncoding('utf8').on('data', data => { output += data; });
+  child.stderr.setEncoding('utf8').on('data', data => { output += data; });
+  child.stdin.write('oui\n');
+  const [code] = await once(child, 'exit');
+  assert.equal(code, 0, output);
+  assert.match(output, /Installation terminée/);
 });
 
 test('C19 — lanceurs : transmission des arguments et chemins avec espaces', { skip: !compatibleRuntime() }, t => {

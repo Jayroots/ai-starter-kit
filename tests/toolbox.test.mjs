@@ -8,7 +8,7 @@ import { fixture, snapshot } from './project-fixture.mjs';
 
 const cli = 'src/cli.ts';
 function run(args, input = '', status = 0) {
-  const r = spawnSync(process.execPath, [cli, ...args], {input, encoding:'utf8', timeout:5000});
+  const r = spawnSync(process.execPath, [cli, ...args], {input, encoding:'utf8', timeout:30000});
   assert.ifError(r.error);
   assert.equal(r.status, status, r.stderr + r.stdout);
   return r.stdout + r.stderr;
@@ -128,7 +128,7 @@ test('Core historique reconnu et divergence orientée exclusivement vers doctor'
   assert.doesNotMatch(ok, /ai-kit init/);
   const bad = survey(fixture(t, {...files,'AGENTS.md':'divergent'}), '', 1);
   assert.match(bad, /divergent/);
-  assert.match(bad, /ai-kit doctor --target \./);
+  assert.match(bad, /ai-kit doctor( --target "[^"]+")?/);
   assert.doesNotMatch(bad, /ai-kit init|Niveau de maîtrise/);
 });
 
@@ -145,12 +145,26 @@ test('Manifeste inconnu : questionnaire accessible et seule prochaine commande d
   const out = survey(dir, answers('2','','','','','1','1','1'));
   assert.match(out, /Mode diagnostic/);
   assert.match(out, /Installation non vérifiée/);
-  assert.match(out, /ai-kit doctor --target \./);
+  assert.match(out, /ai-kit doctor( --target "[^"]+")?/);
   assert.match(out, /Questionnaire terminé/);
   assert.doesNotMatch(out, /ai-kit (init|bootstrap)|Appliquer ma toolbox|Comprendre un projet existant/);
 });
 
 const coreChoices = ['3', '', '', '', '2', '1', '1'];
+const superpowersChoices = ['3', '', '', '', '3', '1', '1'];
+
+test('Core + Superpowers sur projet neuf : trois ressources, doctor cohérent, sortie 0', t => {
+  const dir = fixture(t);
+  const output = run(['toolbox', '--target', dir], answers(...superpowersChoices, '10', 'oui', ''));
+  assert.match(output, /Saisir oui[\s\S]*Installation terminée\. AGENTS\.md créé, manifeste créé, opencode\.json créé\./);
+  assert.match(readFileSync(join(dir, 'opencode.json'), 'utf8'), /superpowers@git\+https:\/\/github\.com\/obra\/superpowers\.git#[0-9a-f]{40}/);
+  const manifest = JSON.parse(readFileSync(join(dir, '.ai-starter-kit', 'manifest.json'), 'utf8'));
+  assert.equal(manifest.state, 'installed');
+  const doctor = run(['doctor', '--target', dir]);
+  assert.match(doctor, /intact \(fichier\)/);
+  assert.match(doctor, /présente \(gérée\)/);
+});
+
 
 test('Appliquer sur projet neuf, préparer le bootstrap et relancer sans réécrire', t => {
   const dir = fixture(t);

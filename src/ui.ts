@@ -15,3 +15,8 @@ export function step(index: number, title: string) {
   const badge = style('identity', ` ${index}/6 `);
   console.log('\n' + badge + '  ' + style('title', title));
 }
+
+// Chemin affiché tel quel : JSON.stringify doublerait les antislashs Windows.
+export function showPath(value: string) {
+  return '"' + value + '"';
+}
