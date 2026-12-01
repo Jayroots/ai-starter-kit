@@ -6,11 +6,19 @@ Le Starter Kit est destiné à un usage collaboratif interne à l’entreprise. 
 
 AI Starter Kit vous aide à choisir et à installer les instructions de votre assistant de développement. Vous voyez les changements proposés avant de les confirmer.
 
-**1. Installer la commande sur votre machine, une fois.** Depuis un clone stable, sous Linux, lancez la commande suivante. Le kit recherche Node 22.x (22.18.0 ou supérieur), notamment dans nvm. Il indique comment installer Node si nécessaire. Sur un clone neuf, confirmez la préparation des dépendances.
+**1. Installer la commande sur votre machine, une fois.** Depuis un clone stable, sous Linux, macOS ou Windows, lancez l’installateur depuis Git Bash ou un shell Unix :
 
 ```sh
 ./install.sh
 ```
+
+ou, sous Windows, depuis PowerShell ou l’invite de commandes :
+
+```bat
+install.cmd
+```
+
+Le kit recherche un Node 22.x (22.18.0 ou supérieur) : d’abord le `node` du PATH, puis les versions installées sous nvm (facultatif). Vous pouvez désigner explicitement un runtime avec `--runtime CHEMIN` ou la variable d’environnement `AI_KIT_NODE`. Si aucun runtime compatible n’est détecté, le kit affiche l’instruction d’installation officielle et ne modifie rien. Sur un clone neuf, confirmez la préparation des dépendances.
 
 **2. Installer les ressources dans un projet.** Ouvrez un nouveau terminal à la racine de votre projet. Gardez sa version habituelle de Node et lancez le questionnaire.
 
@@ -22,13 +30,13 @@ Vous pouvez annuler le questionnaire sans modifier le projet. Pour installer les
 
 **3. Vérifier ou retirer les ressources du projet.** Depuis ce même projet, utilisez `ai-kit doctor` pour vérifier l’installation. Pour la retirer, examinez `ai-kit uninstall --dry-run`, puis lancez `ai-kit uninstall` et confirmez le plan.
 
-Pour retirer la commande de votre machine, exécutez `./install.sh --uninstall` depuis le clone. Les projets conservent leurs ressources.
+Pour retirer la commande de votre machine, exécutez `./install.sh --uninstall` (ou `install.cmd --uninstall`) depuis le clone. La désinstallation retire uniquement les lanceurs du kit et, sous Windows, l’entrée PATH utilisateur qu’il a ajoutée ; elle ne touche ni vos runtimes Node ni les projets hôtes, qui conservent leurs ressources.
 
 ## État au 29 novembre 2026
 
 Les lots 01 à 03C ont livré le socle local. La distribution de production propose le Core seul (`none`) ou Core + Superpowers pour OpenCode avec aperçu, installation, diagnostic et retrait. Le kit privilégie les distributions officielles intégrales. Une adaptation demande une limite démontrée, une comparaison et une validation humaine.
 
-La **V1 Preview est validée sous Linux x86_64** depuis le 29 novembre 2026. Elle inclut Superpowers dans son catalogue normal. Le POC technique Graphify est clos avec réserves. Le bootstrap standard est disponible pour recette. Le questionnaire local permet d’appliquer la toolbox sélectionnée. Le comparatif de cartographie en 05C est indépendant.
+La **V1 Preview est validée sous Linux x86_64** depuis le 29 novembre 2026. Elle inclut Superpowers dans son catalogue normal. Le POC technique Graphify est clos avec réserves. Le bootstrap standard est disponible pour recette. Le questionnaire local permet d’appliquer la toolbox sélectionnée. Le comparatif de cartographie en 05C est indépendant. L’installateur multiplateforme (Windows, Linux, macOS anticipé) est implémenté et couvert par les tests automatisés sous Windows ; la recette humaine sous Git Bash et PowerShell et la non-régression Linux restent à qualifier.
 
 La **V1 complète** ajoutera progressivement l’observation des tokens et du contexte, des méthodes et skills approuvés, les contributions internes, des MCP d’entreprise et la qualification d’un second assistant. La qualification complète, le bilan et la finalisation éditoriale de ce README sont prévus en fin de V1. [Roadmap](docs/ROADMAP.md)
 
@@ -40,7 +48,7 @@ Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sa
 
 ### Dépanner la commande installée
 
-Le lanceur se trouve dans `~/.local/bin`. Ce dossier doit figurer dans le PATH de vos nouveaux terminaux avant toute ancienne commande npm homonyme. Vérifiez avec `type -a ai-kit`. Si le clone est déplacé ou si son Node disparaît, relancez `./install.sh` depuis le clone. Le lanceur conserve le PATH du projet.
+Les lanceurs se trouvent dans `~/.local/bin` (Linux, macOS, Git Bash) : `ai-kit` pour les shells Unix et `ai-kit.cmd` pour Windows. Ce dossier doit figurer dans le PATH de vos nouveaux terminaux avant toute ancienne commande npm homonyme. Vérifiez avec `type -a ai-kit` sous Unix, `where.exe ai-kit` sous Windows. Sous Windows, si l’ajout au PATH utilisateur a été accepté pendant l’installation, le système est notifié (WM_SETTINGCHANGE) mais les terminaux déjà ouverts ne sont pas actualisés : ouvrez un nouveau terminal ; avec `--no-path`, ou en cas de refus, utilisez le chemin complet du lanceur. Le lanceur conserve le PATH du projet et épingle le runtime détecté lors de l’installation : changer de version Node active (par exemple avec nvm) ne modifie pas le runtime du kit. Si le clone est déplacé ou si son Node disparaît, relancez l’installateur depuis le clone. Un lanceur modifié à la main ou un fichier personnel au même nom est refusé.
 
 ### Alternative npm
 

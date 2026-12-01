@@ -5,3 +5,6 @@ tests/fixtures/** -text
 # Contenu canonique LF : scripts shell et templates déployés dans les projets hôtes.
 *.sh text eol=lf
 templates/** text eol=lf
+
+# Contenu canonique CRLF : cmd.exe interprète mal les fins LF dans les fichiers batch.
+*.cmd text eol=crlf

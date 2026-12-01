@@ -36,6 +36,8 @@ L’ordre proposé est A (installation et Quick Start), B (bootstrap), C (UX), D
 
 **Décision de stabilisation du 29 novembre.** Le développeur confirme A à D sur le projet pilote. E.1 a qualifié la persistance des méthodes et traité REC-027 sur fixture Linux. E.1 est validé par le développeur. [Preuves E.1](REGISTRE-RECETTE-MANUELLE.md#e1--qualification-des-méthodes-et-rec-027)
 
+**W2 — Installation multiplateforme.** Design W2.1 validé puis implémenté (W2.2) : installateur commun `install.mjs`, points d'entrée `install.sh` (Linux, macOS, Git Bash) et `install.cmd` (Windows, PowerShell), lanceurs `ai-kit` et `ai-kit.cmd` dans `~/.local/bin`, réutilisation d'un Node 22.18.0+ existant (PATH puis nvm, nvm facultatif, `--runtime`/`AI_KIT_NODE` pour un chemin explicite), PATH utilisateur Windows modifié par consentement explicite via le registre HKCU sans `setx` ni droits administrateur, traçabilité par marqueur, désinstallation limitée aux éléments gérés. Tests automatisés (C01–C21) verts sous Windows avec Node 22.20.0. Recette humaine Git Bash/PowerShell (W3) et non-régression Linux (W4) restent à conduire. Le lancement natif d'OpenCode depuis Windows reste hors lot. Consolidation W2.2a : diffusion WM_SETTINGCHANGE native (PowerShell présent sur Windows, sans nouvelle dépendance), échappement des caractères interprétés par CMD/Bash dans les lanceurs, protections et traçabilité du marqueur PATH (liens, fichiers étrangers, repli sur échec partiel), amorçage de la désinstallation avec n'importe quel Node disponible.
+
 | Étape | Périmètre |
 |---|---|
 | E.2 | Recette automatisée terminée sur projet neuf Linux et validation humaine acquise sur le projet pilote. [Résultats et procédure](REGISTRE-RECETTE-MANUELLE.md#e2--recette-finale-sur-projet-neuf) |
