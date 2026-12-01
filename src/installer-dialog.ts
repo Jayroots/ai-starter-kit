@@ -27,7 +27,7 @@ export async function runPlan(preview: ReturnType<typeof plan>, readAnswer: () =
     process.stdout.write('Saisir oui pour confirmer [non] > ');
     answer = await readAnswer();
   }
-  const accepted = answer === 'oui';
+  const accepted = answer?.toLowerCase() === 'oui';
   if (!accepted) {
     console.log('Opération annulée.');
     return 'cancelled';

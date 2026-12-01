@@ -106,7 +106,8 @@ test('C07 — retrait du PATH : seule l\'entrée du kit disparaît', () => {
 
 test('C10 — intégration : installation complète sans Node PATH, runtime explicite', { skip: !compatibleRuntime() }, t => {
   const env = testEnv(t);
-  const result = runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
+  env.value.PATH = '';
+  const result = runInstaller(['--runtime', compatibleRuntime()], env, 'OuI\n');
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.ok(!existsSync(join(env.bin, 'ai-kit-path.json')));
   assert.ok(result.stdout.includes('Lanceur : ' + join(env.bin, process.platform === 'win32' ? 'ai-kit.cmd' : 'ai-kit')));
@@ -130,12 +131,21 @@ test('C11 — intégration : réinstallation idempotente', { skip: !compatibleRu
   runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   const before = readFileSync(join(env.bin, 'ai-kit'), 'utf8');
   const st = lstatSync(join(env.bin, 'ai-kit'), {bigint: true});
-  const result = runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
+  const result = runInstaller(['--runtime', compatibleRuntime()], env, '');
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /= /);
+  assert.match(result.stdout, /Installation déjà à jour/);
+  assert.doesNotMatch(result.stdout, /Appliquer ces modifications|Variables d’environnement Windows|export PATH=/);
   assert.equal(lstatSync(join(env.bin, 'ai-kit'), {bigint: true}).ctimeNs, st.ctimeNs);
   assert.equal(lstatSync(join(env.bin, 'ai-kit'), {bigint: true}).ino, st.ino);
   assert.equal(readFileSync(join(env.bin, 'ai-kit'), 'utf8'), before);
+
+  const otherBin = join(env.home, 'other');
+  mkdirSync(otherBin);
+  writeFileSync(join(otherBin, process.platform === 'win32' ? 'ai-kit.cmd' : 'ai-kit'), '', {mode: 0o755});
+  env.value.PATH = otherBin + delimiter + env.bin;
+  const shadowed = runInstaller(['--runtime', compatibleRuntime()], env, '');
+  assert.equal(shadowed.status, 0, shadowed.stdout + shadowed.stderr);
+  assert.match(shadowed.stdout, process.platform === 'win32' ? /Variables d’environnement Windows/ : /export PATH=/);
 });
 
 test('C12 — intégration : aucun Node compatible, aucune modification', t => {
@@ -234,7 +244,7 @@ test('C17 — intégration : fichier étranger protégé à la désinstallation'
 
 test('C18 — intégration : annulation sans modification', { skip: !compatibleRuntime() }, t => {
   const env = testEnv(t);
-  for (const input of ['', '\n', 'non\n', 'OUI\n', 'oui']) {
+  for (const input of ['', '\n', 'non\n', 'oui']) {
     const result = runInstaller(['--runtime', compatibleRuntime()], env, input);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.match(result.stdout, /annulée|Aucune modification/);

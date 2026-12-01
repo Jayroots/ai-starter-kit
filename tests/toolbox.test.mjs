@@ -155,11 +155,14 @@ const superpowersChoices = ['3', '', '', '', '3', '1', '1'];
 
 test('Core + Superpowers sur projet neuf : trois ressources, doctor cohérent, sortie 0', t => {
   const dir = fixture(t);
-  const output = run(['toolbox', '--target', dir], answers(...superpowersChoices, '10', 'oui', ''));
+  const output = run(['toolbox', '--target', dir], answers(...superpowersChoices, '10', 'OUI', ''));
   assert.match(output, /Saisir oui[\s\S]*Installation terminée\. AGENTS\.md créé, manifeste créé, opencode\.json créé\./);
   assert.match(readFileSync(join(dir, 'opencode.json'), 'utf8'), /superpowers@git\+https:\/\/github\.com\/obra\/superpowers\.git#[0-9a-f]{40}/);
   const manifest = JSON.parse(readFileSync(join(dir, '.ai-starter-kit', 'manifest.json'), 'utf8'));
   assert.equal(manifest.state, 'installed');
+  const changed = survey(dir, answers(...coreChoices, ''));
+  assert.match(changed, /ai-kit uninstall --dry-run/);
+  assert.doesNotMatch(changed, /Appliquer ma toolbox/);
   const doctor = run(['doctor', '--target', dir]);
   assert.match(doctor, /intact \(fichier\)/);
   assert.match(doctor, /présente \(gérée\)/);

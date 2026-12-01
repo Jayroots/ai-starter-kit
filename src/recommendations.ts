@@ -45,7 +45,8 @@ export function recommend(choices: Preferences, catalog: readonly ApprovedMethod
   if (restricted) warnings.push('Réseau restreint. Vérifiez les accès autorisés avant toute session avec un modèle.');
   if (assistant !== 'opencode') warnings.push('Le Core est indépendant de l’assistant. La compatibilité spécifique de votre assistant reste à vérifier.');
   if (method) warnings.push('La méthode exécute du code dans OpenCode. Vérifiez la version qualifiée et les conditions de première résolution.');
-  if (installed !== null && installed !== (method?.id ?? 'none')) warnings.push('La proposition diffère de la sélection installée. Celle-ci reste en place.');
+  const changeMethod = installed !== null && installed !== (method?.id ?? 'none');
+  if (changeMethod) warnings.push('La proposition diffère de la sélection installée. Celle-ci reste en place.');
 
   const commands: string[] = [];
   if (installed === null) {
@@ -63,5 +64,5 @@ export function recommend(choices: Preferences, catalog: readonly ApprovedMethod
     commands.push('ai-kit bootstrap --target .');
   }
   const uncovered = needs.filter(need => !(need === 'structure' && method) && !(need === 'understand' && useBootstrap && projectType === 'existing'));
-  return {method, reason, commands, warnings, bootstrap, useBootstrap, uncovered};
+  return {method, changeMethod, reason, commands, warnings, bootstrap, useBootstrap, uncovered};
 }

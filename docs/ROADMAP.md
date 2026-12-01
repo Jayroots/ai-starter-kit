@@ -40,6 +40,8 @@ L’ordre proposé est A (installation et Quick Start), B (bootstrap), C (UX), D
 
 **W4 — stabilisation avant merge.** Le développeur rapporte une recette Windows W3 largement réussie. W4 renforce la préservation des fichiers, le retrait du PATH et la résolution d’OpenCode. Le développeur a validé `ai-kit bootstrap --launch` pour partager le lancement natif avec la toolbox. Pour les nouvelles installations, le runtime reste épinglé et l’utilisateur ou l’IT configure le PATH. Seul le retrait des anciennes entrées tracées conserve un accès au registre Windows. La non-régression Linux et les validations Windows encore requises figurent au registre. [Recette W4](REGISTRE-RECETTE-MANUELLE.md#w4--stabilisation-avant-merge)
 
+La recette manuelle W4 est close sous Pop!_OS sur `9e6e64a`, du lanceur global au retrait des deux projets. Le prochain contrôle de plateforme porte sur Windows. macOS reste à qualifier. [Recette Linux sur Pop!_OS](REGISTRE-RECETTE-MANUELLE.md#clôture-linux-sur-pop_os)
+
 | Étape | Périmètre |
 |---|---|
 | E.2 | Recette automatisée terminée sur projet neuf Linux et validation humaine acquise sur le projet pilote. [Résultats et procédure](REGISTRE-RECETTE-MANUELLE.md#e2--recette-finale-sur-projet-neuf) |

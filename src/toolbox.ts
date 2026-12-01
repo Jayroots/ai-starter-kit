@@ -222,6 +222,7 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
       for (const warning of [...facts.warnings, ...result.warnings]) group.push('À vérifier — ' + warning);
       group = groups[3]!;
       if (diagnosticOnly) group.push('Depuis la cible : ' + doctorCommand(target));
+      else if (result.changeMethod) group.push('Pour conserver la méthode installée, modifiez votre sélection. Pour en changer, examinez ai-kit uninstall --dry-run depuis la cible, confirmez vous-même le retrait avec ai-kit uninstall, puis relancez ai-kit toolbox.');
       else group.push(style('active', 'Appliquer ma toolbox') + ' ouvre l’aperçu avant confirmation.');
       group.unshift('Aucun fichier modifié par ce questionnaire.');
       const titles = ['Mon projet', 'Ma toolbox recommandée', 'Besoins non couverts et avertissements', 'Prochaines étapes'];
@@ -232,7 +233,7 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
       });
       const sectionsMenu = ['Projet et technologies', 'Besoins', 'Méthode', 'Assistant', 'Environnement', 'Maîtrise de l’IA'];
       const toggle = (choices.bootstrap ? 'Écarter' : 'Inclure') + ' le bootstrap';
-      const applyOption = diagnosticOnly ? [] : [style('active', 'Appliquer ma toolbox')];
+      const applyOption = diagnosticOnly || result.changeMethod ? [] : [style('active', 'Appliquer ma toolbox')];
       let review: number;
       if (ui) {
         const actions = [...applyOption, 'Terminer sans installation', 'Modifier mes réponses', 'Personnaliser les ressources', 'Annuler'];
@@ -241,7 +242,7 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
         if (action === 'Modifier mes réponses') review = 1 + await one(sectionsMenu, 'Rubrique à modifier');
         else if (action === 'Personnaliser les ressources') review = await one(['Choisir la méthode', toggle], 'Ressources') === 0 ? 3 : 7;
         else review = action === applyOption[0] ? 9 : 0;
-      } else review = await one(['Terminer sans installation', ...sectionsMenu, toggle, 'Annuler', ...applyOption], 'Votre choix', diagnosticOnly ? 0 : 9);
+      } else review = await one(['Terminer sans installation', ...sectionsMenu, toggle, 'Annuler', ...applyOption], 'Votre choix', applyOption.length ? 9 : 0);
       if (review === 9) {
         const outcome = await runPlan(plan('init', target, result.method?.id ?? 'none', false, false), readAnswer);
         if (outcome === 'blocked') return 1;

@@ -383,7 +383,7 @@ const answers = inputLines();
 async function confirm(question) {
   process.stdout.write(question + ' [oui/non] ');
   const answer = await answers.next();
-  return !answer.done && answer.value === 'oui';
+  return !answer.done && answer.value?.toLowerCase() === 'oui';
 }
 
 function guidance() {
@@ -424,6 +424,24 @@ async function main() {
     return;
   }
   await install(args);
+}
+
+function launcherOnPath(target) {
+  const windows = process.platform === 'win32';
+  const names = windows
+    ? (process.env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean).map(ext => 'ai-kit' + ext)
+    : ['ai-kit'];
+  for (const dir of (process.env.PATH ?? '').split(delimiter)) {
+    for (const name of names) {
+      const file = join(windows ? dir.replace(/^"(.*)"$/, '$1') : dir, name);
+      try {
+        if (!statSync(file).isFile()) continue;
+        accessSync(file, constants.X_OK);
+        return relative(realpathSync(target), realpathSync(file)) === '';
+      } catch { /* Continuer la recherche si le candidat est inaccessible. */ }
+    }
+  }
+  return false;
 }
 
 async function install(args) {
@@ -531,31 +549,37 @@ async function install(args) {
     return;
   }
 
-  console.log('');
-  console.log('Modifications prévues :');
-  for (const {target, content, existing} of launchers) console.log(`  ${existing.content === content ? '=' : '+'} ${target}`);
-  console.log('');
-  const ok = await confirm('Appliquer ces modifications ?');
-  if (!ok) {
-    console.log('Installation annulée. Aucune modification effectuée.');
-    return;
-  }
-
-  verifyParents(bin, parents);
-  verifyResource(markerPath, marker, markerState);
-  for (const {target, existing} of launchers) verifyResource(target, existing, launcherState);
-  mkdirSync(bin, {recursive: true});
-  for (const {target, existing, content} of launchers) {
-    changeResource(target, existing, launcherState, content, target === bashTarget ? 0o755 : undefined);
-  }
-
-  console.log('');
-  console.log('Installation terminée.');
-  console.log(`Lanceur : ${cmdTarget || bashTarget}`);
-  if (cmdTarget) {
-    console.log(`Pour utiliser ai-kit par son nom, ajouter si nécessaire ${bin} au Path utilisateur dans les Variables d’environnement Windows, puis ouvrir un nouveau terminal.`);
+  if (launchers.every(({existing, content}) => existing.content === content)) {
+    console.log(depsReady ? 'Installation déjà à jour' : 'Installation terminée.');
   } else {
-    console.log(`Pour utiliser ai-kit par son nom, ajouter si nécessaire cette ligne au profil Bash ou Zsh :\nexport PATH=${bashQuote(bin)}:"$PATH"`);
+    console.log('');
+    console.log('Modifications prévues :');
+    for (const {target, content, existing} of launchers) console.log(`  ${existing.content === content ? '=' : '+'} ${target}`);
+    console.log('');
+    const ok = await confirm('Appliquer ces modifications ?');
+    if (!ok) {
+      console.log('Installation annulée. Aucune modification effectuée.');
+      return;
+    }
+
+    verifyParents(bin, parents);
+    verifyResource(markerPath, marker, markerState);
+    for (const {target, existing} of launchers) verifyResource(target, existing, launcherState);
+    mkdirSync(bin, {recursive: true});
+    for (const {target, existing, content} of launchers) {
+      changeResource(target, existing, launcherState, content, target === bashTarget ? 0o755 : undefined);
+    }
+
+    console.log('');
+    console.log('Installation terminée.');
+  }
+  console.log(`Lanceur : ${cmdTarget || bashTarget}`);
+  if (!launcherOnPath(cmdTarget || bashTarget)) {
+    if (cmdTarget) {
+      console.log(`Pour utiliser ai-kit par son nom, placer ${bin} avant toute commande ai-kit homonyme dans le Path utilisateur dans les Variables d’environnement Windows, puis ouvrir un nouveau terminal.`);
+    } else {
+      console.log(`Pour utiliser ai-kit par son nom, ajouter si nécessaire cette ligne au profil Bash ou Zsh :\nexport PATH=${bashQuote(bin)}:"$PATH"`);
+    }
   }
   console.log('Prochaine commande, depuis votre projet : ai-kit toolbox');
 }

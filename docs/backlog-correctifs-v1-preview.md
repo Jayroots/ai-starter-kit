@@ -144,3 +144,5 @@ Contre-revue du commit `b976d7b` par rapport à `main`. Les verdicts portent sur
 | W4-11 | Confirmé pour les limites | Contrôles de liens, de taille et d’empreinte déjà présents. Nouvelle vérification du nom et des parents du catalogue. Documentation de l’ouverture Windows et des ACL du temporaire. |
 | W4-12 | Restant à qualifier | Aucun constat portant cet identifiant dans le brief. |
 | W4-13 | Confirmé | Réinstallation sans réécriture, vérification de toutes les ressources avant retrait, confirmation et reprise sur erreur. |
+
+**Clôture Linux.** Le développeur a validé la recette Pop!_OS sur `9e6e64a`. Les ajustements issus de la recette masquent les instructions PATH quand le lanceur est accessible, évitent la confirmation de réinstallation à l’identique, acceptent `oui` quelle que soit la casse et orientent vers le retrait manuel en cas de changement de méthode. La qualification Windows W4 reste ouverte. [Recette Linux sur Pop!_OS](REGISTRE-RECETTE-MANUELLE.md#clôture-linux-sur-pop_os)
