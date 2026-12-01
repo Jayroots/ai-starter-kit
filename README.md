@@ -20,6 +20,8 @@ Depuis PowerShell ou l’invite de commandes Windows, utilisez le chemin du scri
 
 Le kit exige Node **22.x, de 22.18.0 inclus à 23.0.0 exclu**. Il recherche le runtime dans les répertoires absolus du PATH, puis sous nvm lorsque celui-ci est disponible. Vous pouvez désigner explicitement un runtime par son chemin absolu avec `--runtime CHEMIN` ou la variable d’environnement `AI_KIT_NODE`. Si aucun runtime compatible n’est détecté, le kit affiche l’instruction d’installation officielle et ne modifie rien. Sur un clone neuf, confirmez la préparation des dépendances.
 
+L’installateur affiche le chemin absolu du lanceur. Pour utiliser `ai-kit` par son nom, ajoutez si nécessaire son dossier au PATH de votre compte ou demandez à votre service informatique de le configurer. Sous Windows, ouvrez **Variables d’environnement → Variables utilisateur → Path**. Sous Linux ou macOS avec Bash ou Zsh, ajoutez la ligne `export PATH=…` affichée au profil de votre shell. Ouvrez ensuite un nouveau terminal.
+
 **2. Installer les ressources dans un projet.** Ouvrez un nouveau terminal à la racine de votre projet. Gardez sa version habituelle de Node et lancez le questionnaire.
 
 ```sh
@@ -30,7 +32,7 @@ Vous pouvez annuler le questionnaire sans modifier le projet. Pour installer les
 
 **3. Vérifier ou retirer les ressources du projet.** Depuis ce même projet, utilisez `ai-kit doctor` pour vérifier l’installation. Pour la retirer, examinez `ai-kit uninstall --dry-run`, puis lancez `ai-kit uninstall` et confirmez le plan.
 
-Pour retirer la commande de votre machine, exécutez `./install.sh --uninstall` (ou `.\install.cmd --uninstall` sous PowerShell) depuis le clone et confirmez l’aperçu du retrait. La désinstallation retire uniquement les lanceurs du kit et, sous Windows, l’entrée PATH utilisateur qu’il a ajoutée ; elle ne touche ni vos runtimes Node ni les projets hôtes, qui conservent leurs ressources.
+Pour retirer la commande de votre machine, exécutez `./install.sh --uninstall` (ou `.\install.cmd --uninstall` sous PowerShell) depuis le clone et confirmez l’aperçu du retrait. Le retrait supprime les lanceurs gérés. Une entrée PATH configurée par vous ou par l’IT reste sous votre responsabilité. Sous Windows, un ancien marqueur valide permet encore de retirer l’entrée exacte ajoutée par une version antérieure.
 
 ## État au 1er décembre 2026
 
@@ -48,7 +50,7 @@ Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sa
 
 ### Dépanner la commande installée
 
-Les lanceurs se trouvent dans `~/.local/bin` (Linux, macOS, Git Bash) : `ai-kit` pour les shells Unix et `ai-kit.cmd` pour Windows. Ce dossier doit figurer dans le PATH de vos nouveaux terminaux avant toute ancienne commande npm homonyme. Vérifiez avec `type -a ai-kit` sous Unix, `where.exe ai-kit` sous Windows. Sous Windows, si l’ajout au PATH utilisateur a été accepté pendant l’installation, le système est notifié (WM_SETTINGCHANGE) mais les terminaux déjà ouverts ne sont pas actualisés : ouvrez un nouveau terminal ; avec `--no-path`, ou en cas de refus, utilisez le chemin complet du lanceur. Le lanceur conserve le PATH du projet et épingle le runtime détecté lors de l’installation : changer de version Node active (par exemple avec nvm) ne modifie pas le runtime du kit. Si le clone est déplacé ou si son Node disparaît, relancez l’installateur depuis le clone. Un lanceur modifié à la main ou un fichier personnel au même nom est refusé.
+Les lanceurs se trouvent dans `~/.local/bin` (Linux, macOS, Git Bash) : `ai-kit` pour les shells Unix et `ai-kit.cmd` pour Windows. Ce dossier doit figurer dans le PATH de vos nouveaux terminaux avant toute ancienne commande npm homonyme. Vérifiez avec `type -a ai-kit` sous Unix, `where.exe ai-kit` sous Windows. Pour utiliser directement le lanceur par défaut depuis PowerShell, exécutez `& "$HOME/.local/bin/ai-kit.cmd" toolbox`. Sous Bash ou Zsh, utilisez `"$HOME/.local/bin/ai-kit" toolbox`. Le lanceur conserve le PATH du projet et épingle le runtime détecté lors de l’installation : changer de version Node active (par exemple avec nvm) ne modifie pas le runtime du kit. Si le clone est déplacé ou si son Node disparaît, relancez l’installateur depuis le clone. Un lanceur modifié à la main ou un fichier personnel au même nom est refusé.
 
 ### Alternative npm
 
@@ -186,7 +188,7 @@ Sous Linux, le remplacement conserve les bits de permissions ordinaires et exige
 
 Utiliser une distribution, un dossier de lanceurs et un projet dont les accès sont maîtrisés. Le kit ne mesure pas les ACL NTFS. Lors du remplacement d’un `AGENTS.md` personnel, le nouveau fichier est créé dans `.ai-starter-kit`, puis publié par lien physique. Les règles d’héritage à la création du temporaire déterminent ses ACL. Les autorisations explicites de l’original peuvent être perdues. [Droits de fichiers Windows](https://learn.microsoft.com/en-us/windows/win32/fileio/file-security-and-access-rights) · [Liens physiques NTFS](https://learn.microsoft.com/en-us/windows/win32/fileio/hard-links-and-junctions)
 
-**Concurrence.** L’installateur global revérifie les ressources après confirmation et publie le nouveau lanceur par lien exclusif. En cas d’interruption entre deux fichiers, examiner les sorties et les éventuels originaux dans `.ai-kit-*/original` avant de relancer. Le registre Windows offre ici des lectures et écritures séparées. Un autre éditeur peut intervenir entre les deux. Une divergence observée suspend le retour arrière. En cas d’échec au retrait du PATH, le marqueur reste disponible pour la reprise. Un marqueur historique ne précise pas si la valeur Path existait avant l’ajout. Dans ce cas, un retrait qui laisse une valeur vide la conserve.
+**Concurrence.** L’installateur global revérifie les ressources après confirmation et publie le nouveau lanceur par lien exclusif. En cas d’interruption entre deux fichiers, examiner les sorties et les éventuels originaux dans `.ai-kit-*/original` avant de relancer. Le retrait d’une ancienne entrée du PATH Windows utilise des lectures et écritures séparées. Un autre éditeur peut intervenir entre les deux. En cas d’échec au retrait du PATH, le marqueur reste disponible pour la reprise. Un marqueur historique ne précise pas si la valeur Path existait avant l’ajout. Dans ce cas, un retrait qui laisse une valeur vide la conserve.
 
 ### Interruption et reprise manuelle
 

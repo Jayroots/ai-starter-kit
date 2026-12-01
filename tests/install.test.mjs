@@ -9,10 +9,8 @@ import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import {
-  appendPathEntry, applyUserPathAdd, discoverRuntime, expandEnvRefs, findRuntimeCandidates,
-  isCompatibleVersion, launcherBashLines, launcherCmdLines, pathHasEntry,
-  planUserPath, readPathMarker, readUserPath, recognizeManagedLauncher, removePathEntry,
-  removeUserPathEntry, serializeLauncher, writeUserPath,
+  discoverRuntime, findRuntimeCandidates, isCompatibleVersion, launcherBashLines, launcherCmdLines,
+  readPathMarker, readUserPath, recognizeManagedLauncher, removeUserPathEntry, serializeLauncher,
 } from '../install.mjs';
 
 const kit = fileURLToPath(new URL('../', import.meta.url));
@@ -91,75 +89,28 @@ test('C05 — lanceur historique v1 reconnu', () => {
   assert.equal(recognizeManagedLauncher(body + `# sha256 ${'0'.repeat(64)} *-\n`), null);
 });
 
-test('C06 — fusion du PATH utilisateur : dédoublonnage et expansion', () => {
-  const env = { USERPROFILE: 'C:\\Users\\dev' };
-  const entry = '%USERPROFILE%\\.local\\bin';
-  const existing = '%USERPROFILE%\\AppData\\Local\\Microsoft\\WindowsApps;C:\\tools';
-  assert.equal(pathHasEntry(existing, entry, env), false);
-  const merged = appendPathEntry(existing, entry);
-  assert.equal(merged, `${existing};${entry}`);
-  assert.equal(pathHasEntry(merged, entry, env), true);
-  assert.equal(pathHasEntry(merged, 'c:\\users\\dev\\.local\\bin\\', env), true);
-  assert.equal(appendPathEntry('', entry), entry);
-  assert.equal(appendPathEntry('a;', entry), `a;;${entry}`);
-});
-
 test('C07 — retrait du PATH : seule l\'entrée du kit disparaît', () => {
-  const env = { USERPROFILE: 'C:\\Users\\dev' };
-  const entry = '%USERPROFILE%\\.local\\bin';
-  const data = 'C:\\tools;%USERPROFILE%\\.local\\bin;other';
-  assert.equal(removePathEntry(data, entry), 'C:\\tools;other');
-  assert.equal(removePathEntry('C:\\TOOLS;keep', 'C:\\TOOLS'), 'keep');
-  assert.equal(removePathEntry('%USERPROFILE%\\.local\\bin', 'c:\\users\\dev\\.local\\bin'), '%USERPROFILE%\\.local\\bin');
-});
-
-test('C08 — registre utilisateur simulé : plan, ajout, retrait', () => {
-  let current = { type: 'REG_EXPAND_SZ', data: '%USERPROFILE%\\AppData\\Local\\Microsoft\\WindowsApps' };
-  const run = (args) => {
-    if (args[0] === 'query') return regOutput(current.type, current.data);
-    if (args[0] === 'add') {
-      const type = args[args.indexOf('/t') + 1];
-      const data = args[args.indexOf('/d') + 1];
-      current = { type, data };
-      return { status: 0, stdout: '', stderr: '' };
-    }
-    if (args[0] === 'delete') { current = null; return { status: 0, stdout: '', stderr: '' }; }
-    return { status: 1, stdout: '', stderr: '' };
-  };
-  const read = () => (current ? readUserPath(run) : null);
-  assert.ok(read());
-  assert.equal(read().type, 'REG_EXPAND_SZ');
-  const bin = 'C:\\Users\\dev\\.local\\bin';
-  const plan = planUserPath(bin, run);
-  assert.deepEqual(plan, { needed: true, type: 'REG_EXPAND_SZ' });
-  assert.deepEqual(planUserPath(bin, run), plan);
-  assert.equal(writeUserPath(plan.type, appendPathEntry(read().data, bin), run), true);
-  const planAfter = planUserPath(bin, run);
-  assert.equal(planAfter.needed, false);
-  assert.equal(removeUserPathEntry(bin, run), 'removed');
-  assert.equal(pathHasEntry(read().data, bin), false);
-});
-
-test('C09 — registre simulé : préservation du type et des variables', () => {
-  let current = { type: 'REG_EXPAND_SZ', data: '%USERPROFILE%\\bin;%OTHER%\\x' };
-  const run = (args) => {
-    if (args[0] === 'query') return current ? regOutput(current.type, current.data) : {status: 0, stdout: 'null'};
-    if (args[0] === 'add') {
-      current = { type: args[args.indexOf('/t') + 1], data: args[args.indexOf('/d') + 1] };
-      return { status: 0, stdout: '', stderr: '' };
-    }
-    return { status: 1, stdout: '', stderr: '' };
-  };
-  writeUserPath('REG_SZ', 'x', run);
-  assert.equal(current.type, 'REG_SZ');
-  const data = 'a;%USERPROFILE%\\bin';
-  assert.ok(expandEnvRefs(data, { USERPROFILE: 'C:\\u' }).includes('C:\\u\\bin'));
+  const entry = 'C:\\Users\\dev\\.local\\bin';
+  for (const type of ['REG_SZ', 'REG_EXPAND_SZ']) {
+    let current = '%USERPROFILE%\\.local\\bin;;' + entry + ';other';
+    const run = args => {
+      if (args[0] === 'query') return regOutput(type, current);
+      assert.equal(args[args.indexOf('/t') + 1], type);
+      current = args[args.indexOf('/d') + 1];
+      return {status: 0};
+    };
+    assert.equal(removeUserPathEntry(entry, run), 'removed');
+    assert.equal(current, '%USERPROFILE%\\.local\\bin;;other');
+  }
 });
 
 test('C10 — intégration : installation complète sans Node PATH, runtime explicite', { skip: !compatibleRuntime() }, t => {
   const env = testEnv(t);
-  const result = runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
+  const result = runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.ok(!existsSync(join(env.bin, 'ai-kit-path.json')));
+  assert.ok(result.stdout.includes('Lanceur : ' + join(env.bin, process.platform === 'win32' ? 'ai-kit.cmd' : 'ai-kit')));
+  assert.match(result.stdout, process.platform === 'win32' ? /Variables d’environnement Windows/ : /export PATH=/);
   assert.match(result.stdout, /Runtime du kit/);
   assert.match(result.stdout, /Installation terminée/);
   assert.match(result.stdout, /ai-kit toolbox/);
@@ -176,10 +127,10 @@ test('C10 — intégration : installation complète sans Node PATH, runtime expl
 
 test('C11 — intégration : réinstallation idempotente', { skip: !compatibleRuntime() }, t => {
   const env = testEnv(t);
-  runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
+  runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   const before = readFileSync(join(env.bin, 'ai-kit'), 'utf8');
   const st = lstatSync(join(env.bin, 'ai-kit'), {bigint: true});
-  const result = runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
+  const result = runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /= /);
   assert.equal(lstatSync(join(env.bin, 'ai-kit'), {bigint: true}).ctimeNs, st.ctimeNs);
@@ -203,7 +154,7 @@ test('C13 — intégration : fichier personnel au nom du lanceur refusé', { ski
   const env = testEnv(t);
   mkdirSync(env.bin, { recursive: true });
   writeFileSync(join(env.bin, 'ai-kit'), 'Mes notes\n');
-  const result = runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
+  const result = runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout + result.stderr, /n'a pas été créé par ce kit/);
   assert.equal(readFileSync(join(env.bin, 'ai-kit'), 'utf8'), 'Mes notes\n');
@@ -211,10 +162,10 @@ test('C13 — intégration : fichier personnel au nom du lanceur refusé', { ski
 
 test('C14 — intégration : lanceur géré altéré refusé', { skip: !compatibleRuntime() }, t => {
   const env = testEnv(t);
-  runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
+  runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   const target = join(env.bin, 'ai-kit');
   writeFileSync(target, readFileSync(target, 'utf8').replace('exit 1', 'exit 7'));
-  const result = runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
+  const result = runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout + result.stderr, /n'a pas été créé par ce kit/);
 });
@@ -233,7 +184,7 @@ test('C15 — intégration : mise à niveau du lanceur historique v1', { skip: !
   ].join('\n') + '\n';
   const digest = createHash('sha256').update(body).digest('hex');
   writeFileSync(join(env.bin, 'ai-kit'), body + `# sha256 ${digest}\n`);
-  const result = runInstaller(['--runtime', runtime, '--no-path'], env, 'oui\n');
+  const result = runInstaller(['--runtime', runtime], env, 'oui\n');
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /historique/);
   assert.equal(recognizeManagedLauncher(readFileSync(join(env.bin, 'ai-kit'), 'utf8')).version, 2);
@@ -251,7 +202,7 @@ test('C15b — intégration : lanceur v1 réel (chemins Git Bash, suffixe sha256
   ].join('\n') + '\n';
   const digest = createHash('sha256').update(body, 'utf8').digest('hex');
   writeFileSync(join(env.bin, 'ai-kit'), body + `# sha256 ${digest} *-\n`);
-  const result = runInstaller(['--runtime', runtime, '--no-path'], env, 'oui\n');
+  const result = runInstaller(['--runtime', runtime], env, 'oui\n');
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /historique/);
   assert.equal(recognizeManagedLauncher(readFileSync(join(env.bin, 'ai-kit'), 'utf8')).version, 2);
@@ -259,7 +210,7 @@ test('C15b — intégration : lanceur v1 réel (chemins Git Bash, suffixe sha256
 
 test('C16 — intégration : désinstallation sélective', { skip: !compatibleRuntime() }, t => {
   const env = testEnv(t);
-  runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
+  runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   writeFileSync(join(env.bin, 'personnel.txt'), 'gardé\n');
   const result = runInstaller(['--uninstall'], env, 'oui\n');
   assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -284,7 +235,7 @@ test('C17 — intégration : fichier étranger protégé à la désinstallation'
 test('C18 — intégration : annulation sans modification', { skip: !compatibleRuntime() }, t => {
   const env = testEnv(t);
   for (const input of ['', '\n', 'non\n', 'OUI\n', 'oui']) {
-    const result = runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, input);
+    const result = runInstaller(['--runtime', compatibleRuntime()], env, input);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.match(result.stdout, /annulée|Aucune modification/);
     assert.ok(!existsSync(join(env.bin, 'ai-kit')));
@@ -293,7 +244,7 @@ test('C18 — intégration : annulation sans modification', { skip: !compatibleR
 
 test('C18b — intégration : sortie spontanée, stdin resté ouvert', { skip: !compatibleRuntime(), timeout: 120000 }, async t => {
   const env = testEnv(t);
-  const child = spawn(process.execPath, [installer, '--runtime', compatibleRuntime(), '--no-path'],
+  const child = spawn(process.execPath, [installer, '--runtime', compatibleRuntime()],
     { env: env.value, stdio: ['pipe', 'pipe', 'pipe'] });
   t.after(() => child.kill());
   let output = '';
@@ -307,7 +258,7 @@ test('C18b — intégration : sortie spontanée, stdin resté ouvert', { skip: !
 
 test('C19 — lanceurs : transmission des arguments et chemins avec espaces', { skip: !compatibleRuntime() }, t => {
   const env = testEnv(t);
-  runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
+  runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   const target = mkdtempSync(join(tmpdir(), 'ai-kit target avec espaces-'));
   t.after(() => rmSync(target, {recursive: true, force: true}));
   if (process.platform === 'win32') {
@@ -330,7 +281,7 @@ test('C19 — lanceurs : transmission des arguments et chemins avec espaces', { 
 
 test('C20 — lanceur cmd : runtime ou clone absent signalé', { skip: process.platform !== 'win32' }, t => {
   const env = testEnv(t);
-  runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
+  runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   const cmd = readFileSync(join(env.bin, 'ai-kit.cmd'), 'utf8')
     .replace(/set "AI_KIT_RUNTIME=.+"/, 'set "AI_KIT_RUNTIME=C:\\nul\\node.exe"');
   const badBin = mkdtempSync(join(tmpdir(), 'ai-kit-bad-'));
@@ -351,7 +302,7 @@ test('C20b — points d\'entrée : install.cmd en CRLF', () => {
 
 test('C21 — changement de version Node active : le lanceur garde son runtime épinglé', { skip: !compatibleRuntime() }, t => {
   const env = testEnv(t);
-  runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
+  runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   const bash = readFileSync(join(env.bin, 'ai-kit'), 'utf8');
   assert.match(bash, /runtime='/);
   assert.ok(!/runtime='\$/.test(bash));
@@ -408,60 +359,6 @@ test('C23 — lanceurs : exécution depuis un clone aux caractères spéciaux', 
   }
 });
 
-test('C24 — échec partiel registre/marqueur : retour arrière du registre', () => {
-  let current = { type: 'REG_EXPAND_SZ', data: 'C:\\tools;%USERPROFILE%\\bin' };
-  const run = (args) => {
-    if (args[0] === 'query') return current ? regOutput(current.type, current.data) : {status: 0, stdout: 'null'};
-    if (args[0] === 'add') {
-      current = { type: args[args.indexOf('/t') + 1], data: args[args.indexOf('/d') + 1] };
-      return { status: 0, stdout: '', stderr: '' };
-    }
-    if (args[0] === 'delete') { current = null; return { status: 0, stdout: '', stderr: '' }; }
-    return { status: 1, stdout: '', stderr: '' };
-  };
-  const bin = 'C:\\Users\\dev\\.local\\bin';
-  const outcome = applyUserPathAdd(bin, 'REG_EXPAND_SZ', run, () => {
-    throw new Error('disque plein simulé');
-  });
-  assert.equal(outcome.added, false);
-  assert.equal(outcome.rollbackFailed, false);
-  assert.deepEqual(current, { type: 'REG_EXPAND_SZ', data: 'C:\\tools;%USERPROFILE%\\bin' });
-  assert.ok(!existsSync(join(bin, 'ai-kit-path.json')));
-});
-
-test('C24b — échec partiel sans valeur antérieure : suppression de la valeur créée', () => {
-  let current = null;
-  const run = (args) => {
-    if (args[0] === 'query') return current ? regOutput(current.type, current.data) : {status: 0, stdout: 'null'};
-    if (args[0] === 'add') {
-      current = { type: args[args.indexOf('/t') + 1], data: args[args.indexOf('/d') + 1] };
-      return { status: 0, stdout: '', stderr: '' };
-    }
-    if (args[0] === 'delete') { current = null; return { status: 0, stdout: '', stderr: '' }; }
-    return { status: 1, stdout: '', stderr: '' };
-  };
-  const outcome = applyUserPathAdd('C:\\b', 'REG_EXPAND_SZ', run, () => { throw new Error('échec'); });
-  assert.equal(outcome.added, false);
-  assert.equal(current, null);
-});
-
-test('C24c — échec de retour arrière signalé', () => {
-  let current = { type: 'REG_SZ', data: 'C:\\tools' };
-  let adds = 0;
-  const run = (args) => {
-    if (args[0] === 'query') return current ? regOutput(current.type, current.data) : {status: 0, stdout: 'null'};
-    if (args[0] === 'add') {
-      if (++adds > 1) return { status: 1, stdout: '', stderr: 'refusé' };
-      current = { type: args[args.indexOf('/t') + 1], data: args[args.indexOf('/d') + 1] };
-      return { status: 0, stdout: '', stderr: '' };
-    }
-    return { status: 1, stdout: '', stderr: 'refusé' };
-  };
-  const outcome = applyUserPathAdd('C:\\b', 'REG_SZ', run, () => { throw new Error('échec'); });
-  assert.equal(outcome.added, false);
-  assert.equal(outcome.rollbackFailed, true);
-});
-
 test('C25 — marqueur : fichier étranger, altéré et liens refusés', t => {
   const home = mkdtempSync(join(tmpdir(), 'ai-kit-mark-'));
   const bin = join(home, 'bin');
@@ -497,7 +394,7 @@ test('C25b — intégration : marqueur étranger, installation refusée et marqu
   const env = testEnv(t);
   mkdirSync(env.bin, { recursive: true });
   writeFileSync(join(env.bin, 'ai-kit-path.json'), 'Mes notes\n');
-  const result = runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
+  const result = runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout + result.stderr, /Marqueur PATH étranger/);
   assert.equal(readFileSync(join(env.bin, 'ai-kit-path.json'), 'utf8'), 'Mes notes\n');
@@ -517,7 +414,7 @@ test('C25c — intégration : marqueur étranger, désinstallation conserve le P
 test('C26b — intégration : runtime explicite par variable AI_KIT_NODE', { skip: !compatibleRuntime() }, t => {
   const env = testEnv(t);
   env.value.AI_KIT_NODE = compatibleRuntime();
-  const result = runInstaller(['--no-path'], env, 'oui\n');
+  const result = runInstaller([], env, 'oui\n');
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, new RegExp(quoteRegExp(compatibleRuntime())));
   assert.match(result.stdout, /Installation terminée/);
@@ -528,7 +425,7 @@ test('C26c — intégration : AI_KIT_NODE incompatible refusé', t => {
   const fake = join(env.bin, 'pas-node.txt');
   writeFileSync(fake, 'ce fichier n\'est pas Node\n');
   env.value.AI_KIT_NODE = fake;
-  const result = runInstaller(['--no-path'], env, 'oui\n');
+  const result = runInstaller([], env, 'oui\n');
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout + result.stderr, /incompatible ou introuvable/);
   assert.ok(!existsSync(join(env.bin, 'ai-kit')));
@@ -536,7 +433,7 @@ test('C26c — intégration : AI_KIT_NODE incompatible refusé', t => {
 
 test('C26 — intégration : désinstallation sans aucun runtime disponible', { skip: !compatibleRuntime() }, t => {
   const env = testEnv(t);
-  runInstaller(['--runtime', compatibleRuntime(), '--no-path'], env, 'oui\n');
+  runInstaller(['--runtime', compatibleRuntime()], env, 'oui\n');
   const result = runInstaller(['--uninstall'], env, 'oui\n');
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /Désinstallation terminée/);
@@ -597,14 +494,15 @@ test('PATH simulé : lecture refusée, doublon concurrent, type et retrait séle
   let current = {type: 'REG_SZ', data: 'perso;;' + entry};
   const writes = [];
   const run = args => {
-    if (args[0] === 'query') return args[1].startsWith('HKLM') ? {status: 0, stdout: 'null'}
-      : regOutput(current.type, current.data);
+    if (args[0] === 'query') return regOutput(current.type, current.data);
     writes.push(args);
     return {status: 1};
   };
-  assert.throws(() => planUserPath(entry, () => ({status: 1})), /Lecture/);
+  assert.throws(() => readUserPath(() => ({status: 1})), /Lecture/);
   assert.throws(() => readUserPath(() => ({status: 0, stdout: '{"type":"Binary","data":"x"}'})), /Type/);
-  assert.deepEqual(applyUserPathAdd(entry, 'REG_EXPAND_SZ', run), {added: false, alreadyPresent: true});
+  current.data += ';' + entry;
+  assert.equal(removeUserPathEntry(entry, run), 'error');
+  current.data = 'perso;;' + entry;
   assert.equal(writes.length, 0);
   assert.equal(removeUserPathEntry(entry, run), 'error');
   assert.equal(writes[0][writes[0].indexOf('/d') + 1], 'perso;');
@@ -612,25 +510,6 @@ test('PATH simulé : lecture refusée, doublon concurrent, type et retrait séle
   current.data = '%PERSONNEL%';
   assert.equal(removeUserPathEntry(entry, run), 'absent');
   assert.equal(writes.length, 1);
-});
-
-test('un échec du marqueur conserve une modification concurrente du registre', () => {
-  const entry = 'C:\\kit';
-  let value = 'perso';
-  let writes = 0;
-  const run = args => {
-    if (args[0] === 'query') return regOutput('REG_SZ', value);
-    value = args[args.indexOf('/d') + 1];
-    writes++;
-    return {status: 0};
-  };
-  const outcome = applyUserPathAdd(entry, 'REG_EXPAND_SZ', run, () => {
-    value += ';autre';
-    throw Error('marqueur indisponible');
-  });
-  assert.deepEqual(outcome, {added: false, rollbackFailed: true});
-  assert.equal(writes, 1);
-  assert.equal(value, 'perso;C:\\kit;autre');
 });
 
 test('un marqueur est associé au dossier et ne peut fournir une destination de retrait', t => {
@@ -666,7 +545,7 @@ test('prévalidation du retrait et conservation des lanceurs liés ou personnels
 
 test('un fichier personnel apparu après aperçu reste intact', {timeout: 20000}, async t => {
   const env = testEnv(t);
-  const child = spawn(process.execPath, [installer, '--no-path', '--runtime', process.execPath], {env: env.value});
+  const child = spawn(process.execPath, [installer, '--runtime', process.execPath], {env: env.value});
   t.after(() => child.kill());
   let output = '';
   for await (const chunk of child.stdout) {
@@ -696,7 +575,7 @@ test('deux confirmations sur un tube, npm local simulé et fin de flux', t => {
     fs.mkdirSync('node_modules/@clack/prompts', {recursive:true});
     fs.writeFileSync('node_modules/@clack/prompts/index.js', '');
   `);
-  const run = input => spawnSync(process.execPath, [join(clone, 'install.mjs'), '--runtime', runtime, '--no-path'],
+  const run = input => spawnSync(process.execPath, [join(clone, 'install.mjs'), '--runtime', runtime],
     {env: env.value, input, encoding: 'utf8', timeout: 15000});
   for (const input of ['oui\n', 'oui\noui\n']) {
     const result = run(input);

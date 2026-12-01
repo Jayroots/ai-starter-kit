@@ -260,33 +260,8 @@ function changeResource(path, expected, inspect, content, mode) {
   }
 }
 
-export function expandEnvRefs(data, env = process.env) {
-  return data.replace(/%([^%]+)%/g, (m, name) => (env[name] !== undefined ? env[name] : m));
-}
-export function pathEntries(data) {
-  return String(data).split(';');
-}
-export function pathHasEntry(data, entry, env = process.env) {
-  const canonical = path => expandEnvRefs(path, env).replace(/^"([^"]+)"$/, '$1')
-    .replaceAll('/', '\\').replace(/\\+$/, '').toLowerCase();
-  const target = canonical(entry);
-  return pathEntries(data).some((p) => {
-    const norm = canonical(p);
-    return norm !== '' && norm === target;
-  });
-}
-export function appendPathEntry(data, entry) {
-  return data ? `${data};${entry}` : entry;
-}
-export function removePathEntry(data, entry) {
-  const entries = pathEntries(data);
-  const index = entries.indexOf(entry);
-  if (index >= 0) entries.splice(index, 1);
-  return entries.join(';');
-}
-
+// Compatibilité avec les installations Windows qui consignaient leur ajout au PATH.
 const userKey = 'HKCU\\Environment';
-const machineKey = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment';
 function systemTool(name) {
   const root = process.env.SystemRoot;
   if (process.platform !== 'win32' || !absolutePath(root)) throw new Error('Répertoire système Windows introuvable.');
@@ -297,11 +272,9 @@ function realRegRunner(args) {
   if (args[0] !== 'query') return spawnSync(systemTool('reg.exe'), args, {timeout: 15000, windowsHide: true});
   // Le registre peut contenir de l’Unicode, des %variables% et une valeur vide.
   // Une lecture .NET typée évite le texte localisé et la page de codes de reg query.
-  const key = args[1] === userKey ? 'CurrentUser.OpenSubKey("Environment")'
-    : 'LocalMachine.OpenSubKey("SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment")';
   const script = [
     "$ErrorActionPreference='Stop'", '[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)',
-    '$k=[Microsoft.Win32.Registry]::' + key,
+    '$k=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment")',
     "if ($null -eq $k) {throw 'Clé inaccessible'}",
     "if ($k.GetValueNames() -notcontains 'Path') {[Console]::Write('null');exit}",
     "$t=$k.GetValueKind('Path').ToString()",
@@ -311,9 +284,9 @@ function realRegRunner(args) {
   return spawnSync(powerShell(), ['-NoProfile', '-NonInteractive', '-Command', script],
     {encoding: 'utf8', windowsHide: true, timeout: 15000});
 }
-function readRegistryPath(key, run) {
-  const result = run(['query', key, '/v', 'Path']);
-  if (result.status !== 0) throw new Error(`Lecture du registre impossible : ${key}`);
+export function readUserPath(run = realRegRunner) {
+  const result = run(['query', userKey, '/v', 'Path']);
+  if (result.status !== 0) throw new Error(`Lecture du registre impossible : ${userKey}`);
   const raw = JSON.parse(result.stdout);
   if (raw === null) return null;
   const type = {String: 'REG_SZ', ExpandString: 'REG_EXPAND_SZ'}[raw.type];
@@ -321,11 +294,6 @@ function readRegistryPath(key, run) {
     throw new Error('Type de PATH non pris en charge.');
   return {type, data: raw.data};
 }
-export function readUserPath(run = realRegRunner) { return readRegistryPath(userKey, run); }
-export function writeUserPath(type, data, run = realRegRunner) {
-  return run(['add', userKey, '/v', 'Path', '/t', type, '/d', data, '/f']).status === 0;
-}
-function deleteUserPath(run) { return run(['delete', userKey, '/v', 'Path', '/f']).status === 0; }
 
 function markerInfo(bin, file) {
   const marker = join(bin, 'ai-kit-path.json');
@@ -344,41 +312,6 @@ function markerInfo(bin, file) {
 }
 const markerState = path => inspectResource(path, 65536);
 export function readPathMarker(bin) { return markerInfo(bin, markerState(join(bin, 'ai-kit-path.json'))); }
-function needsEntry(bin, userPath, run) {
-  if (bin.includes(';') || /%[^%]+%/.test(bin)) throw new Error('Dossier ambigu dans le PATH Windows. Utiliser --no-path.');
-  const machine = readRegistryPath(machineKey, run);
-  return ![userPath, machine].some(value => value && pathHasEntry(value.data, bin,
-    value.type === 'REG_EXPAND_SZ' ? process.env : {}));
-}
-export function planUserPath(bin, run = realRegRunner) {
-  const user = readUserPath(run);
-  return {needed: needsEntry(bin, user, run), type: user?.type ?? 'REG_EXPAND_SZ'};
-}
-function defaultWriteMarker(bin, payload) {
-  const path = join(bin, 'ai-kit-path.json');
-  changeResource(path, {state: 'absent'}, markerState, JSON.stringify(payload, null, 2) + '\n');
-}
-export function applyUserPathAdd(bin, plannedType, run = realRegRunner, writeMarker = defaultWriteMarker) {
-  const previous = readUserPath(run);
-  if (!needsEntry(bin, previous, run)) return {added: false, alreadyPresent: true};
-  const type = previous?.type ?? plannedType;
-  const data = appendPathEntry(previous?.data ?? '', bin);
-  if (!writeUserPath(type, data, run)) return {added: false};
-  const written = {type, data};
-  try {
-    if (!isDeepStrictEqual(readUserPath(run), written)) return {added: false, rollbackFailed: true};
-    writeMarker(bin, {entry: bin, type, added: new Date().toISOString(), createdValue: !previous});
-  } catch {
-    // Réécrire l’état initial seulement si le registre contient encore notre écriture.
-    try {
-      if (!isDeepStrictEqual(readUserPath(run), written)) return {added: false, rollbackFailed: true};
-      const ok = previous ? writeUserPath(previous.type, previous.data, run) : deleteUserPath(run);
-      return {added: false, rollbackFailed: !ok || !isDeepStrictEqual(readUserPath(run), previous)};
-    } catch { return {added: false, rollbackFailed: true}; }
-  }
-  return {added: true};
-}
-
 const BROADCAST_SCRIPT = [
   "$ErrorActionPreference='Stop';",
   "$s='[DllImport(\"user32.dll\",SetLastError=true,CharSet=CharSet.Auto)]public static extern IntPtr SendMessageTimeout(IntPtr hWnd,uint Msg,UIntPtr wParam,string lParam,uint fuFlags,uint uTimeout,out UIntPtr lpdwResult);';",
@@ -387,30 +320,32 @@ const BROADCAST_SCRIPT = [
   "if ($t::SendMessageTimeout([IntPtr]0xffff,0x1A,[UIntPtr]::Zero,'Environment',2,5000,[ref]$r) -eq [IntPtr]::Zero) {exit 1};",
   'exit 0',
 ].join('');
-export function broadcastEnvironmentChange(run) {
+function broadcastEnvironmentChange() {
   const result = spawnSync(powerShell(),
     ['-NoProfile', '-NonInteractive', '-Command', BROADCAST_SCRIPT],
-    { timeout: 30000, ...(run ? { env: run } : {}) });
+    { timeout: 30000 });
   return !result.error && result.status === 0;
 }
 export function removeUserPathEntry(entry, run = realRegRunner, createdValue = false) {
   const before = readUserPath(run);
-  const count = before ? pathEntries(before.data).filter(p => p === entry).length : 0;
-  if (!count) return 'absent';
-  if (count !== 1) return 'error';
-  const data = removePathEntry(before.data, entry);
+  const entries = before?.data.split(';') ?? [];
+  const index = entries.indexOf(entry);
+  if (index < 0) return 'absent';
+  if (entries.lastIndexOf(entry) !== index) return 'error';
+  entries.splice(index, 1);
+  const data = entries.join(';');
   const removeValue = createdValue && before.data === entry;
-  const ok = removeValue ? deleteUserPath(run) : writeUserPath(before.type, data, run);
+  const ok = run(removeValue ? ['delete', userKey, '/v', 'Path', '/f']
+    : ['add', userKey, '/v', 'Path', '/t', before.type, '/d', data, '/f']).status === 0;
   const expected = removeValue ? null : {type: before.type, data};
   return ok && isDeepStrictEqual(expected, readUserPath(run)) ? 'removed' : 'error';
 }
 
 function parseArgs(argv) {
-  const args = { uninstall: false, runtime: '', help: false, noPath: false };
+  const args = { uninstall: false, runtime: '', help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--uninstall') args.uninstall = true;
-    else if (a === '--no-path') args.noPath = true;
     else if (a === '--runtime') {
       if (i + 1 >= argv.length) throw new Error('Usage : --runtime CHEMIN');
       args.runtime = argv[++i];
@@ -466,7 +401,7 @@ function explicitRuntime(args) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('Usage : install.sh | install.cmd | node install.mjs [--runtime CHEMIN] [--no-path] [--uninstall]');
+    console.log('Usage : install.sh | install.cmd | node install.mjs [--runtime CHEMIN] [--uninstall]');
     return;
   }
   if (!isCompatibleVersion(process.versions.node) && !args.uninstall) {
@@ -596,23 +531,9 @@ async function install(args) {
     return;
   }
 
-  let pathPlan = 'inchangé';
-  let pathType = '';
-  if (process.platform === 'win32' && !args.noPath) {
-    const plan = planUserPath(bin);
-    if (plan.needed && existingMarker) throw new Error('Entrée PATH modifiée depuis son installation. Examiner le marqueur puis reprendre le retrait.');
-    if (plan.needed) {
-      pathPlan = `ajout de ${bin} au PATH utilisateur (HKCU\\Environment)`;
-      pathType = plan.type;
-    }
-  } else if (args.noPath) {
-    pathPlan = 'ignoré (--no-path)';
-  }
-
   console.log('');
   console.log('Modifications prévues :');
   for (const {target, content, existing} of launchers) console.log(`  ${existing.content === content ? '=' : '+'} ${target}`);
-  console.log(`  PATH : ${pathPlan}`);
   console.log('');
   const ok = await confirm('Appliquer ces modifications ?');
   if (!ok) {
@@ -628,35 +549,13 @@ async function install(args) {
     changeResource(target, existing, launcherState, content, target === bashTarget ? 0o755 : undefined);
   }
 
-  let newPathAdded = false;
-  if (pathType) {
-    const outcome = applyUserPathAdd(bin, pathType);
-    newPathAdded = outcome.added;
-    if (!newPathAdded && !outcome.alreadyPresent) {
-      process.exitCode = 1;
-      console.error('Modification du PATH refusée ou non confirmée. Le lanceur reste utilisable par son chemin complet.');
-      if (outcome.rollbackFailed) {
-        console.error(`Attention : l'entrée PATH a pu être ajoutée sans marqueur de traçabilité.`);
-        console.error(`Vérifiez ${bin} et la valeur Path de HKCU\\Environment avant toute désinstallation.`);
-      }
-    }
-  }
-
   console.log('');
   console.log('Installation terminée.');
-  if (newPathAdded) {
-    if (broadcastEnvironmentChange()) {
-      console.log('Le système a été notifié du changement de PATH (WM_SETTINGCHANGE).');
-    } else {
-      console.log('Notification du changement de PATH impossible.');
-    }
-    console.log('Ouvrez un nouveau terminal pour que le PATH mis à jour soit pris en compte ;');
-    console.log('les terminaux déjà ouverts ne sont pas actualisés.');
-  }
-  const inPath = (process.env.PATH || '').split(delimiter).some((p) => resolve(p.trim() || '.') === bin);
-  if (!newPathAdded && !inPath) {
-    console.log(`Le dossier ${bin} n'est pas dans le PATH de ce terminal. Ajoutez-le à vos profils de shell,`);
-    console.log(`ou utilisez le chemin complet : ${cmdTarget || bashTarget}.`);
+  console.log(`Lanceur : ${cmdTarget || bashTarget}`);
+  if (cmdTarget) {
+    console.log(`Pour utiliser ai-kit par son nom, ajouter si nécessaire ${bin} au Path utilisateur dans les Variables d’environnement Windows, puis ouvrir un nouveau terminal.`);
+  } else {
+    console.log(`Pour utiliser ai-kit par son nom, ajouter si nécessaire cette ligne au profil Bash ou Zsh :\nexport PATH=${bashQuote(bin)}:"$PATH"`);
   }
   console.log('Prochaine commande, depuis votre projet : ai-kit toolbox');
 }

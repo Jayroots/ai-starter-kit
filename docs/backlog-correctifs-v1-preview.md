@@ -135,7 +135,7 @@ Contre-revue du commit `b976d7b` par rapport à `main`. Les verdicts portent sur
 | W4-02 | Confirmé | Répertoires absolus hors du projet, destination réelle contrôlée et forme npm native complète. Découverte passive. |
 | W4-03 | Confirmé | Le mode faisait l’objet d’une neutralisation totale sous Windows. Le mode observé participe de nouveau aux comparaisons. |
 | W4-04 | Confirmé | Ressources ordinaires à lien unique, lecture bornée, identité revalidée et publication exclusive. |
-| W4-05 | Confirmé | Lecture typée, validation du marqueur, préservation des entrées personnelles, contrôle du rollback et notification. Vérification du registre réel attendue sur Windows. |
+| W4-05 | Confirmé | PATH externe pour les nouvelles installations. Le retrait historique conserve la lecture typée, la validation du marqueur, les entrées personnelles et la notification. Vérification du registre réel attendue sur Windows. |
 | W4-06 | Confirmé | Résolution de Node par chemin absolu, npm associé au runtime, chemins système pour les outils Windows, expansion retardée désactivée. |
 | W4-07 | Confirmé | La limite globale et les sondages de découverte disparaissent. La commande de lancement explicite utilise la même fonction que la toolbox. |
 | W4-08 | Confirmé | Exécutables témoins placés dans un PATH isolé. Comparaison des arguments, du répertoire, du code de sortie et de la configuration de session. |
