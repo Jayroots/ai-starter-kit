@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import {assertModePreserved, linkDirectory, win32} from './project-fixture.mjs';
+import {assertModePreserved, linkDirectory, trackDescriptors, win32} from './project-fixture.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const meta = '.ai-starter-kit';
@@ -366,9 +366,10 @@ test('C13 — entrées natives liées, spéciales, permissions dangereuses et le
   const native = 'opencode.json';
   // Sous Windows : un lien symbolique de fichier exige un privilège (variantes
   // 1, 5), les bits de mode POSIX ne sont pas applicables (variantes 4, 6) et
-  // mkfifo n'existe pas (variante 7). Les menaces équivalentes restent couvertes
-  // par le lien physique, la jonction de répertoire et le dépassement de taille.
+  // mkfifo n'existe pas (variante 7). Le répertoire et le lien physique
+  // exercent chacun un contrôle distinct.
   const cases = [
+    f => mkdirSync(join(f.target, native)),
     ...win32 ? [] : [f => symlinkSync(put(f.home, 'temoin', privateText), join(f.target, native))],
     f => linkSync(put(f.home, 'temoin', privateText), join(f.target, native)),
     f => linkDirectory(f.home, join(f.target, '.opencode')),
@@ -491,9 +492,10 @@ function interruptAt(f, name, op, when) {
   const script = `
     import fs from 'node:fs';
     import {syncBuiltinESMExports} from 'node:module';
+    ${trackDescriptors}
     const original = fs[${JSON.stringify(op)}];
     fs[${JSON.stringify(op)}] = function(first, ...args) {
-      const file = typeof first === 'number' ? fs.readlinkSync('/proc/self/fd/' + first) : first;
+      const file = typeof first === 'number' ? pathsByFd.get(first) : first;
       const hit = file === ${JSON.stringify(path)} && (${JSON.stringify(op)} !== 'openSync' || args[0] === 'wx');
       if (hit && ${JSON.stringify(when)} === 'before') process.exit(70);
       const result = original.call(fs, first, ...args);
@@ -521,10 +523,7 @@ test('C15 — interruptions de la réservation au manifeste v3, avant et après 
     ['openSync', manifest, 'after', 'installed', 'complete'],
     ['writeFileSync', manifest, 'after', 'installed', 'complete', 'final']
   ];
-  // Sous Windows, /proc est absent : les états « après écriture par
-  // descripteur » (opencode.json et manifeste) ne sont pas injectables ; les
-  // pas openSync correspondants couvrent les mêmes frontières.
-  for (const [op, path, when, agents, native, state] of win32 ? steps.filter(s => s[0] !== 'writeFileSync') : steps) {
+  for (const [op, path, when, agents, native, state] of steps) {
     const f = fixture(t);
     put(f.target, 'AGENTS.md', 'Notes', 0o640);
     run(f, command(f, 'init', ...selection('superpowers')), 70, 'oui\n', interruptAt(f, path, op, when));

@@ -47,3 +47,15 @@ export function snapshot(dir) {
   visit('');
   return entries;
 }
+
+// Instrumentation des sous-processus de recette, y compris si un numéro est réutilisé.
+export const trackDescriptors = `
+  const pathsByFd = new Map();
+  const openFile = fs.openSync, closeFile = fs.closeSync;
+  fs.openSync = (path, ...args) => {
+    const fd = openFile(path, ...args);
+    pathsByFd.set(fd, path);
+    return fd;
+  };
+  fs.closeSync = fd => { pathsByFd.delete(fd); return closeFile(fd); };
+`;

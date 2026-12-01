@@ -4,7 +4,7 @@ import { opendirSync, realpathSync } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
 import { join } from 'node:path';
 import type { ApprovedMethod } from '../../catalog.ts';
-import { inspectFile, stat, unsafePosix, win32 } from '../../inspect-file.ts';
+import { inspectFile, sameFileState, stat, unsafePosix, win32 } from '../../inspect-file.ts';
 
 const configLimit = 1024 * 1024;
 const directoryLimit = 1024;
@@ -160,7 +160,8 @@ export function observeProject(target: string, method: ApprovedMethod, reference
       if (!st) continue;
       if (!st.isFile() || unsafePosix(st.mode, 0o7133n) || st.nlink !== 1n || st.size > configLimit) throw new Error('configuration non sûre');
       const entry = inspectFile(fullPath, configLimit, false);
-      if (!entry?.bytes || entry.changed !== st.ctimeNs || entry.id !== st.dev + '/' + st.ino) throw new Error('configuration changée');
+      if (!entry?.bytes || entry.changed !== st.ctimeNs || entry.id !== st.dev + '/' + st.ino ||
+          !sameFileState(st, stat(fullPath))) throw new Error('configuration changée');
       const stamp = hash(metadata(st) + ':' + hash(entry.bytes));
       if (path === 'opencode.json') managed = stamp;
       else context.push(JSON.stringify([path, stamp]));
@@ -175,6 +176,8 @@ export function observeProject(target: string, method: ApprovedMethod, reference
       const issue = inspectDiscovery(target, path, method, context);
       if (issue && result.kind !== 'divergent') result = issue;
     }
+    const afterRoot = stat(target);
+    if (!afterRoot || metadata(root) !== metadata(afterRoot)) throw new Error('racine modifiée');
     for (const [path, stamp] of parents) {
       location = path;
       const after = stat(join(target, path));

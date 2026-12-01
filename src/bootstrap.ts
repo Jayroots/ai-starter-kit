@@ -1,63 +1,82 @@
 import { spawnSync } from 'node:child_process';
 import { constants } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, resolve } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { delimiter, dirname, isAbsolute, join } from 'node:path';
+import { accessSync, closeSync, constants as fsConstants, fstatSync, openSync, readSync, realpathSync } from 'node:fs';
 import { plan } from './installer.ts';
-import { stat, win32 } from './inspect-file.ts';
+import { inspectFile, safeOpenFlags, sameFileState, stat, win32 } from './inspect-file.ts';
+import { contains } from './paths.ts';
 import { qualifiedHost } from './catalog.ts';
 import { detectProjectFacts, technologies } from './project-facts.ts';
 
-import { style, showPath } from './ui.ts';
+import { style, showPath, terminalControls } from './ui.ts';
 
 function quote(value: string) {
   return "'" + value.replaceAll("'", "'\\''") + "'";
 }
 
 function quotePowerShell(value: string) {
-  return "'" + value.replaceAll("'", "''") + "'";
+  // PowerShell reconnaît aussi les apostrophes typographiques comme délimiteurs.
+  const parts = value.split(/([\u2018-\u201b])/u);
+  const literal = (text: string) => "'" + text.replaceAll("'", "''") + "'";
+  return parts.length === 1 ? literal(value) : '(' + parts.map((part, i) =>
+    i % 2 ? '[char]' + part.charCodeAt(0) : literal(part)).join(' + ') + ')';
 }
 
-export type OpencodeCommand = { command: string, version: string | null };
+const shimBin = ['node_modules', '@opencode', 'cli', 'bin', 'opencode.exe'];
+const shimHeader = ['@ECHO off', 'GOTO start', ':find_dp0', 'SET dp0=%~dp0', 'EXIT /b',
+  ':start', 'SETLOCAL', 'CALL :find_dp0'].join('\n') + '\n';
 
-function pathDirectories(env: NodeJS.ProcessEnv) {
-  return String(env.PATH ?? '').split(win32 ? ';' : ':').map(entry => entry.trim()).filter(Boolean);
-}
-
-// Shim npm reconnu : délégation unique à un exécutable .exe via %dp0%.
-// Toute autre forme est refusée, sans interprétation générique.
 export function npmShimTarget(shim: string) {
-  let content;
-  try { content = readFileSync(shim, 'utf8'); } catch { return null; }
-  const lines = content.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const m = /^"%dp0%\\([^"]+\.exe)"\s+%\*$/.exec(lines.at(-1) ?? '');
-  return m && m[1] ? join(dirname(shim), m[1]) : null;
+  try {
+    const content = inspectFile(shim, 4096, false)?.bytes?.toString('utf8').replaceAll('\r\n', '\n');
+    if (content !== shimHeader + '"%dp0%\\' + shimBin.join('\\') + '"   %*\n') return null;
+    const target = join(dirname(shim), ...shimBin);
+    return realpathSync(target) === target ? target : null;
+  } catch { return null; }
 }
 
-// Résolution limitée aux répertoires du PATH : jamais un binaire du projet hôte.
-function* opencodeCandidates(env: NodeJS.ProcessEnv) {
-  for (const dir of pathDirectories(env)) {
-    const base = resolve(dir);
-    if (win32) {
-      const exe = join(base, 'opencode.exe');
-      if (stat(exe)?.isFile()) yield exe;
-      const target = npmShimTarget(join(base, 'opencode.cmd'));
-      if (target) yield target;
-    } else {
-      const exe = join(base, 'opencode');
-      if (stat(exe)?.isFile()) yield exe;
-    }
-  }
+// La découverte Windows vérifie le format PE sans exécuter une sonde ni lire tout le binaire.
+function windowsExecutable(path: string) {
+  const before = stat(path);
+  if (!before?.isFile() || before.size < 64n) return false;
+  const fd = openSync(path, safeOpenFlags);
+  try {
+    if (!sameFileState(before, fstatSync(fd, {bigint: true}))) return false;
+    const dos = Buffer.alloc(64);
+    if (readSync(fd, dos, 0, dos.length, 0) !== dos.length || dos.readUInt16LE(0) !== 0x5a4d) return false;
+    const offset = dos.readUInt32LE(60);
+    const coff = Buffer.alloc(24);
+    if (offset < 64 || BigInt(offset + coff.length) > before.size ||
+        readSync(fd, coff, 0, coff.length, offset) !== coff.length) return false;
+    const flags = coff.readUInt16LE(22);
+    return coff.readUInt32LE(0) === 0x4550 && (flags & 0x0002) !== 0 && (flags & 0x2000) === 0 &&
+      sameFileState(before, fstatSync(fd, {bigint: true})) && sameFileState(before, stat(path));
+  } finally { closeSync(fd); }
 }
 
-export function findOpencode(env = process.env): OpencodeCommand | null {
-  const deadline = Date.now() + 3000;
-  for (const command of opencodeCandidates(env)) {
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) break;
-    const probe = spawnSync(command, ['--version'], { timeout: remaining, windowsHide: true, encoding: 'utf8' });
-    if (probe.error || probe.status !== 0) continue;
-    return { command, version: /^opencode v(\S+)/m.exec(probe.stdout ?? '')?.[1] ?? null };
+export function findOpencode(env = process.env, project = process.cwd()) {
+  const roots = [project, process.cwd()].map(p => realpathSync(p));
+  const local = (path: string) => roots.some(root => contains(root, path));
+  for (const dir of (env.PATH ?? '').split(delimiter)) {
+    if (!isAbsolute(dir) || terminalControls.test(dir) || dir !== dir.trim() || local(dir) ||
+        dir.split(win32 ? /[\\/]/ : '/').some(part => part === '.' || part === '..')) continue;
+    if (win32 && (!/^[a-z]:[\\/]/i.test(dir) || /[:"<>|?*]/.test(dir.slice(2)) ||
+        dir.slice(2).split(/[\\/]/).some(part => /[. ]$/.test(part)))) continue;
+    try {
+      const base = realpathSync(dir);
+      if (local(base)) continue;
+      for (const name of win32 ? ['opencode.exe', 'opencode.cmd'] : ['opencode']) {
+        const path = join(base, name);
+        const entry = stat(path);
+        if (!entry || (win32 && !entry.isFile())) continue;
+        const command = name === 'opencode.cmd' ? npmShimTarget(path) : realpathSync(path);
+        if (!command || terminalControls.test(command) || local(command) || !stat(command)?.isFile()) continue;
+        if (win32 && !windowsExecutable(command)) continue;
+        accessSync(command, fsConstants.X_OK);
+        return { command };
+      }
+    } catch { /* Entrée absente ou inaccessible, essayer le répertoire suivant. */ }
   }
   return null;
 }
@@ -71,24 +90,20 @@ export function opencodeVersionSignal(version: string | null, qualified: string 
   return null;
 }
 
-export function bashLaunchCommand(target: string, config: string, prompt: string) {
-  const cd = target === process.cwd() ? '' : 'cd ' + quote(target) + ' && ';
-  return cd + 'OPENCODE_CONFIG_CONTENT=' + quote(config) + ' opencode --standalone --prompt ' + quote(prompt);
-}
-
-export function powerShellLaunchCommand(exe: string, target: string, config: string, prompt: string) {
-  const lines = [];
-  if (target !== process.cwd()) lines.push('Set-Location -LiteralPath ' + quotePowerShell(target));
-  lines.push('$previous = $env:OPENCODE_CONFIG_CONTENT');
-  lines.push('$env:OPENCODE_CONFIG_CONTENT = ' + quotePowerShell(config));
-  lines.push('try { & ' + quotePowerShell(exe) + ' --standalone --prompt ' + quotePowerShell(prompt) +
-    " } finally { if ($null -eq $previous) { Remove-Item Env:OPENCODE_CONFIG_CONTENT -ErrorAction SilentlyContinue } " +
-    'else { $env:OPENCODE_CONFIG_CONTENT = $previous } }');
-  return lines.join('\n');
-}
-
-export function bootstrapResume(target: string) {
-  return target === process.cwd() ? 'ai-kit bootstrap' : 'ai-kit bootstrap --target ' + quote(target);
+export function resumeCommand(command: 'doctor' | 'bootstrap --launch', target: string, shell?: 'bash' | 'powershell'): string {
+  const base = 'ai-kit ' + command;
+  if (target === process.cwd()) return base;
+  if (terminalControls.test(target)) return 'Depuis le dossier ' + showPath(target) + ', exécuter ' + base;
+  const path = win32 ? target.replaceAll('\\', '/') : target;
+  if (win32 && /^[a-z]:\/[\p{L}\p{N}/._ -]+$/iu.test(path)) return base + ' --target ' + quote(path);
+  if (!shell && win32) return 'PowerShell :\n' + resumeCommand(command, target, 'powershell') +
+    '\nGit Bash :\n' + resumeCommand(command, target, 'bash');
+  if (shell === 'powershell') {
+    // Le chemin reste une donnée PowerShell. Le relayer à un .cmd réinterpréterait les %.
+    return '& { Push-Location -LiteralPath ' + quotePowerShell(target) +
+      ' -ErrorAction Stop; try { ' + base + ' } finally { Pop-Location } }';
+  }
+  return base + ' --target ' + quote(path);
 }
 
 export function runBootstrap(target: string, launch = false) {
@@ -122,30 +137,21 @@ export function runBootstrap(target: string, launch = false) {
     'Si l’appel échoue, indique que le bootstrap est interrompu et termine sans proposer de contexte ni écrire. Pour reprendre, indique de relancer ai-kit bootstrap depuis le projet puis d’exécuter la commande affichée.',
     'Si l’appel réussit, propose le contexte et attends ma validation avant toute écriture.', 'Synthèse locale à vérifier :', ...summary].join('\n');
   if (process.env.OPENCODE_CONFIG_CONTENT) {
-    console.log('Configuration de session existante. Ajouter ce chemin à skills : ' + JSON.stringify(directory));
-    console.log('Depuis la cible, avec cette configuration : opencode --standalone --prompt ' + quote(prompt));
+    console.log('Configuration de session personnelle. Dans une session configurée par vos soins, ajouter à skills le chemin ' +
+      showPath(directory) + ', ouvrir OpenCode depuis la cible puis transmettre cette demande :\n' + prompt);
     return launch ? 1 : 0;
   }
-  const config = JSON.stringify({skills: [directory]});
-  const opencode = findOpencode();
+  const opencode = findOpencode(process.env, target);
   const qualified = core.installation.method ? qualifiedHost(core.installation.method) : null;
-  const signal = opencodeVersionSignal(opencode?.version ?? null, qualified ?? null);
   if (!launch) {
-    if (process.platform === 'win32') {
-      console.log('Pour démarrer l’analyse, exécutez l’une de ces commandes :');
-      console.log('');
-      console.log('Variante PowerShell :');
-      console.log(powerShellLaunchCommand(opencode?.command ?? 'opencode', target, config, prompt));
-      console.log('');
-      console.log('Variante Git Bash :');
-      console.log(bashLaunchCommand(target, config, prompt));
-    } else {
-      console.log('Pour démarrer l’analyse, exécutez cette commande :');
-      console.log(bashLaunchCommand(target, config, prompt));
-    }
-    if (signal) console.log(style('warning', signal));
+    console.log('Le skill project-bootstrap proposera le contexte et attendra votre validation avant toute écriture.');
+    if (!opencode) console.log('Vérifier le chemin d’OpenCode dans le PATH avant le lancement.');
+    if (qualified) console.log('Version d’OpenCode qualifiée : ' + qualified);
+    console.log('Pour démarrer l’analyse :');
+    console.log(resumeCommand('bootstrap --launch', target));
     return 0;
   }
+  const config = JSON.stringify({skills: [directory]});
   if (!opencode) {
     if (process.platform === 'win32') {
       console.error('Ouverture impossible : opencode introuvable dans le PATH de ce terminal.');
@@ -153,10 +159,15 @@ export function runBootstrap(target: string, launch = false) {
     } else {
       console.error('Ouverture impossible (ENOENT). Vérifier command -v opencode dans le terminal du projet.');
     }
-    console.error('Toolbox appliquée. Pour reprendre : ' + bootstrapResume(target));
+    console.error('Pour reprendre : ' + resumeCommand('bootstrap --launch', target));
     return 127;
   }
-  if (signal) console.log(style('warning', signal));
+  if (qualified) {
+    const probe = spawnSync(opencode.command, ['--version'], {cwd: target, timeout: 3000, killSignal: 'SIGKILL', encoding: 'utf8', windowsHide: true});
+    const version = probe.status === 0 ? /^opencode v([0-9]+\.[0-9]+\.[0-9]+)\s*$/m.exec(probe.stdout)?.[1] : null;
+    const signal = opencodeVersionSignal(version ?? null, qualified);
+    if (signal) console.log(style('warning', signal));
+  }
   console.log(style('active', 'Lancement d’OpenCode pour analyser le projet…'));
   const child = spawnSync(opencode.command, ['--standalone', '--prompt', prompt], {
     cwd: target, stdio: 'inherit', shell: false, env: {...process.env, OPENCODE_CONFIG_CONTENT: config},
@@ -166,10 +177,10 @@ export function runBootstrap(target: string, launch = false) {
     console.error(process.platform === 'win32'
       ? 'Ouverture impossible (' + code + '). Vérifier « opencode --version » dans ce terminal.'
       : 'Ouverture impossible (' + code + '). Vérifier command -v opencode dans le terminal du projet.');
-    console.error('Toolbox appliquée. Pour reprendre : ' + bootstrapResume(target));
+    console.error('Pour reprendre : ' + resumeCommand('bootstrap --launch', target));
     return code === 'ENOENT' ? 127 : code === 'EACCES' ? 126 : 1;
   }
   const status = child.status ?? (child.signal ? 128 + constants.signals[child.signal] : 1);
-  if (status) console.error('Session interrompue (code ' + status + '). Toolbox appliquée. Pour reprendre : ' + bootstrapResume(target));
+  if (status) console.error('Session interrompue (code ' + status + '). Pour reprendre : ' + resumeCommand('bootstrap --launch', target));
   return status;
 }

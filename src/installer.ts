@@ -10,7 +10,7 @@ import { descriptorIdentity, describeMethod, distributedMethods, qualifiedHost, 
 import { manualRemovalOpenCode, observeOpenCode, renderOpenCode } from './adapters/opencode/adapter.ts';
 import { buildInstallation, recognizeInstallation } from './manifest.ts';
 import type { Installation } from './manifest.ts';
-import { id, inspectFile, stamp, stat, unsafePosix, win32 } from './inspect-file.ts';
+import { id, inspectFile, stamp, stat, unsafePosix } from './inspect-file.ts';
 import type { Entry } from './inspect-file.ts';
 import { showPath } from './ui.ts';
 
@@ -155,9 +155,7 @@ export function plan(op: Command, target: string, selection?: string, verbose = 
       byteDiff(offset, resource.bytes, install, state.agents!.bytes!),
       'Remplacement avec temporaires privés dans ' + directory + '/.');
     if (process.platform === 'win32') {
-      // Le fichier publié est un nouveau fichier : les ACE explicites posées sur
-      // AGENTS.md ne survivent pas au remplacement, seules les ACL héritées restent.
-      lines.push('Sous Windows, le fichier remplacé hérite des ACL du répertoire parent : des autorisations spécifiques peuvent être perdues ou modifiées.');
+      lines.push('Sous Windows, le nouveau fichier est créé dans .ai-starter-kit. Vérifier ses ACL avant et après remplacement si AGENTS.md porte des autorisations spécifiques.');
     }
   }
   if (install && !blocked) {
@@ -197,14 +195,12 @@ function createFile(path: string, bytes: Buffer, personal?: Entry) {
     if (personal) {
       const st = fstatSync(fd, {bigint: true});
       if (st.uid !== personal.uid || st.gid !== personal.gid) throw new Error('Propriétaire ou groupe non préservable.');
-      fchmodSync(fd, personal.mode);
+      if (Number(st.mode & 0o7777n) !== personal.mode) fchmodSync(fd, personal.mode);
     }
+    return stamp(fstatSync(fd, {bigint: true}), bytes);
   } finally {
     closeSync(fd);
   }
-  // Empreinte prise avec la même variante de stat que inspect (lstat du chemin) :
-  // sous Windows, dev diffère entre fstat du descripteur ouvert et lstat du chemin.
-  return stamp(lstatSync(path, {bigint: true}), bytes);
 }
 
 export function apply(preview: ReturnType<typeof plan>) {
@@ -217,16 +213,6 @@ export function apply(preview: ReturnType<typeof plan>) {
   const nativePath = preview.rendered && join(target, preview.rendered.path);
   let nativeFile = preview.nativeFile;
   let slots: Slots | undefined;
-  // Sur Windows, les bits de mode ne portent aucune garantie (voir inspect-file) :
-  // la vérification garde l'identité, les liens, la date de création et le contenu.
-  const withoutPosixMode = (entry: Entry | null) => win32 && entry ? { ...entry, mode: 0 } : entry;
-  function sameState(current: State) {
-    const left = { ...current, agents: withoutPosixMode(current.agents), manifest: withoutPosixMode(current.manifest),
-      lock: withoutPosixMode(current.lock), next: withoutPosixMode(current.next), previous: withoutPosixMode(current.previous) };
-    const right = { ...expected, agents: withoutPosixMode(expected.agents), manifest: withoutPosixMode(expected.manifest),
-      lock: withoutPosixMode(expected.lock), next: withoutPosixMode(expected.next), previous: withoutPosixMode(expected.previous) };
-    return isDeepStrictEqual(left, right);
-  }
   function nativeUnchanged() {
     if (!method || !preview.observed || !nativePath) return true;
     const current = distributedMethods().find(item => item.id === method.id);
@@ -235,10 +221,10 @@ export function apply(preview: ReturnType<typeof plan>) {
     const before = preview.observed.snapshot;
     if (native === 'manual') return kind === preview.observed.kind && isDeepStrictEqual(snapshot, before);
     return snapshot.context === before.context && kind === (nativeFile ? 'exact' : 'absent') &&
-      isDeepStrictEqual(withoutPosixMode(inspectFile(nativePath, 65536, false)), withoutPosixMode(nativeFile));
+      isDeepStrictEqual(inspectFile(nativePath, 65536, false), nativeFile);
   }
   function verify() {
-    if (!sameState(inspect(target, slots, expected.next?.links === 2n)) || !nativeUnchanged()) {
+    if (!isDeepStrictEqual(inspect(target, slots, expected.next?.links === 2n), expected) || !nativeUnchanged()) {
       throw new Error('Plan périmé : la cible a changé. Relancer doctor.');
     }
   }

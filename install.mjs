@@ -2,10 +2,12 @@
 // Installateur commun Windows/Linux/macOS. Point d'entrée : install.sh ou install.cmd.
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync,
-  renameSync, statSync, unlinkSync, writeFileSync, openSync, closeSync, readFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
+import { accessSync, constants, existsSync, fchmodSync, fstatSync, linkSync, lstatSync, mkdirSync, mkdtempSync,
+  readdirSync, realpathSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync,
+  openSync, closeSync, readSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { delimiter, dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const MIN_MAJOR = 22;
@@ -21,7 +23,25 @@ function home() {
   return process.env[ENV_HOME] || homedir();
 }
 function binDir() {
-  return process.env[ENV_BIN] || join(home(), '.local', 'bin');
+  const bin = process.env[ENV_BIN] || join(home(), '.local', 'bin');
+  if (!absolutePath(bin)) throw new Error('Dossier d’installation absolu requis.');
+  return resolve(bin);
+}
+function binParents(bin) {
+  let parent = parse(bin).root;
+  const parents = [];
+  for (const part of bin.slice(parent.length).split(sep)) {
+    if (!part) continue;
+    parent = join(parent, part);
+    const st = lstatSync(parent, {bigint: true, throwIfNoEntry: false});
+    if (!st) break;
+    if (!st.isDirectory()) throw new Error(`Dossier d’installation indirect ou non régulier : ${parent}`);
+    parents.push([st.dev, st.ino, st.mode]);
+  }
+  return parents;
+}
+function verifyParents(bin, parents) {
+  if (!isDeepStrictEqual(binParents(bin), parents)) throw new Error('Dossier d’installation changé depuis l’aperçu.');
 }
 function cloneDir() {
   return resolve(dirname(fileURLToPath(import.meta.url)));
@@ -29,6 +49,20 @@ function cloneDir() {
 export function isCompatibleVersion(version) {
   const [major, minor] = String(version).split('.').map(Number);
   return major === MIN_MAJOR && minor >= MIN_MINOR;
+}
+function absolutePath(p) {
+  return typeof p === 'string' && isAbsolute(p) && (process.platform !== 'win32' || /^[a-z]:[\\/]/i.test(p));
+}
+function trustedCandidate(path) {
+  if (!absolutePath(path)) return null;
+  try {
+    const file = realpathSync(path);
+    for (const candidate of [path, file]) {
+      const rest = relative(process.cwd(), candidate);
+      if (!isAbsolute(rest) && rest !== '..' && !rest.startsWith('..' + sep)) return null;
+    }
+    return statSync(file).isFile() ? file : null;
+  } catch { return null; }
 }
 function checkRuntime(rt) {
   const result = spawnSync(rt, ['-e', VERSION_CHECK], { timeout: 15000 });
@@ -41,13 +75,13 @@ function nodeExe(dir) {
 export function findRuntimeCandidates(env = process.env, opts = {}) {
   const found = [];
   const push = (p) => {
-    if (p && isAbsolute(p) && existsSync(p) && statSync(p).isFile() && !found.includes(p)) found.push(p);
+    if (trustedCandidate(p) && !found.includes(p)) found.push(p);
   };
   for (const dir of (env.PATH || '').split(delimiter)) {
-    if (dir) push(nodeExe(dir));
+    if (absolutePath(dir)) push(nodeExe(dir));
   }
   if (opts.nvm !== false) {
-    const nvmRoot = env.NVM_DIR || join(home(), '.nvm');
+    const nvmRoot = env.NVM_DIR || (process.platform === 'win32' && env.NVM_HOME) || join(home(), '.nvm');
     for (const base of [join(nvmRoot, 'versions', 'node'), nvmRoot]) {
       if (!existsSync(base)) continue;
       let dirs;
@@ -106,11 +140,17 @@ export function launcherBashLines(runtime, cli) {
   ];
 }
 export function launcherCmdLines(runtime, cli) {
+  const unicode = /[^\x00-\x7f]/.test(runtime + cli);
+  const chcp = '"%SystemRoot%\\System32\\chcp.com"';
   return [
     '@echo off',
     `rem ${LAUNCHER_MARKER}`,
+    'setlocal DisableDelayedExpansion',
+    ...(unicode ? ['set "kit_cp="', `for /f "tokens=2 delims=:" %%C in ('${chcp}') do set "kit_cp=%%C"`,
+      'if not defined kit_cp exit /b 1', `${chcp} 65001 >nul || exit /b 1`] : []),
     `set "AI_KIT_RUNTIME=${toCmdPath(runtime)}"`,
     `set "AI_KIT_CLI=${toCmdPath(cli)}"`,
+    ...(unicode ? [`${chcp} %kit_cp% >nul || exit /b 1`] : []),
     `if not exist "%AI_KIT_RUNTIME%" goto :missing`,
     `if not exist "%AI_KIT_CLI%" goto :missing`,
     `"%AI_KIT_RUNTIME%" "%AI_KIT_CLI%" %*`,
@@ -145,49 +185,79 @@ export function recognizeManagedLauncher(content) {
   if (!v) return null;
   return { version: Number(v[1]), digest };
 }
+// L’amorçage doit aussi fonctionner avec un Node antérieur au support direct de TS.
+function inspectResource(path, limit) {
+  const stat = () => lstatSync(path, { bigint: true, throwIfNoEntry: false });
+  const before = stat();
+  if (!before) return { state: 'absent' };
+  if (!before.isFile() || before.nlink !== 1n || before.size > limit ||
+      (process.getuid && before.uid !== BigInt(process.getuid()))) return { state: 'foreign' };
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
+  const fd = openSync(path, flags);
+  const matches = st => st?.isFile() && ['dev', 'ino', 'ctimeNs', 'mtimeNs', 'size', 'mode', 'nlink', 'uid']
+    .every(field => st[field] === before[field]);
+  try {
+    if (!matches(fstatSync(fd, {bigint: true}))) throw new Error('Destination changée.');
+    const bytes = Buffer.alloc(Number(before.size));
+    let offset = 0;
+    while (offset < bytes.length) {
+      const count = readSync(fd, bytes, offset, bytes.length - offset, offset);
+      if (!count) throw new Error('Lecture interrompue.');
+      offset += count;
+    }
+    if (!matches(fstatSync(fd, {bigint: true})) || !matches(stat())) throw new Error('Destination changée.');
+    if (!bytes.equals(Buffer.from(bytes.toString('utf8')))) return {state: 'foreign'};
+    return {state: 'file', content: bytes.toString('utf8'), dev: before.dev, ino: before.ino,
+      mode: before.mode, changed: before.ctimeNs};
+  } finally { closeSync(fd); }
+}
 function launcherState(path) {
-  if (!existsSync(path)) return { state: 'absent' };
-  let content;
-  try {
-    content = readFileSync(path, 'utf8');
-  } catch {
-    return { state: 'foreign' };
-  }
-  const info = recognizeManagedLauncher(content);
-  if (!info) return { state: 'foreign' };
-  return { state: 'managed', info, content };
+  const file = inspectResource(path, 4096);
+  if (file.state !== 'file') return file;
+  const info = recognizeManagedLauncher(file.content);
+  return info ? {...file, state: 'managed', info} : {state: 'foreign'};
 }
-function identical(target, content) {
-  try {
-    return readFileSync(target, 'utf8') === content;
-  } catch {
-    return false;
-  }
+function verifyResource(path, expected, inspect) {
+  if (!isDeepStrictEqual(inspect(path), expected)) throw new Error(`Destination changée depuis l’aperçu : ${path}`);
 }
-function writeExclusive(target, content, eol) {
-  mkdirSync(dirname(target), { recursive: true });
-  for (let attempt = 0; attempt < 100; attempt++) {
-    const tmp = join(dirname(target), `.${basename(target)}.${process.pid}.${attempt}.tmp`);
-    let fd;
-    try {
-      fd = openSync(tmp, 'wx');
-    } catch (err) {
-      if (err && err.code === 'EEXIST') continue;
-      throw err;
+
+// Déplacer d’abord le nom dans un répertoire privé. Si son identité a changé,
+// conserver les octets déplacés même si un autre fichier occupe déjà la destination.
+function changeResource(path, expected, inspect, content, mode) {
+  verifyResource(path, expected, inspect);
+  if (content !== undefined && expected.content === content) return;
+  const stage = mkdtempSync(join(dirname(path), '.ai-kit-'));
+  const saved = join(stage, 'original');
+  const next = join(stage, 'nouveau');
+  let moved = false;
+  try {
+    if (content !== undefined) {
+      const fd = openSync(next, 'wx', 0o600);
+      try {
+        writeFileSync(fd, content);
+        if (mode && process.platform !== 'win32') fchmodSync(fd, mode);
+      } finally { closeSync(fd); }
     }
-    try {
-      writeFileSync(fd, content);
-      if (eol === '\n') chmodSync(tmp, 0o755);
-      closeSync(fd);
-    } catch (err) {
-      try { closeSync(fd); } catch {}
-      try { unlinkSync(tmp); } catch {}
-      throw err;
+    verifyResource(path, expected, inspect);
+    if (expected.state !== 'absent') {
+      renameSync(path, saved);
+      moved = true;
+      const actual = inspect(saved);
+      // Un renommage peut modifier ctime. Les autres champs doivent correspondre.
+      if (!isDeepStrictEqual({...actual, changed: expected.changed}, expected)) throw new Error('Destination remplacée.');
     }
-    renameSync(tmp, target);
-    return;
+    if (content !== undefined) linkSync(next, path);
+    if (moved) { unlinkSync(saved); moved = false; }
+  } catch (error) {
+    if (moved) {
+      try { linkSync(saved, path); unlinkSync(saved); moved = false; }
+      catch { throw new Error(`Opération interrompue. Original conservé dans ${saved}`, {cause: error}); }
+    }
+    throw error;
+  } finally {
+    if (existsSync(next)) unlinkSync(next);
+    if (!moved) rmdirSync(stage);
   }
-  throw new Error(`Impossible de créer un fichier temporaire dans ${dirname(target)}`);
 }
 
 export function expandEnvRefs(data, env = process.env) {
@@ -197,145 +267,142 @@ export function pathEntries(data) {
   return String(data).split(';');
 }
 export function pathHasEntry(data, entry, env = process.env) {
-  const target = expandEnvRefs(entry, env).replace(/[\\/]+$/, '').toLowerCase();
+  const canonical = path => expandEnvRefs(path, env).replace(/^"([^"]+)"$/, '$1')
+    .replaceAll('/', '\\').replace(/\\+$/, '').toLowerCase();
+  const target = canonical(entry);
   return pathEntries(data).some((p) => {
-    const norm = expandEnvRefs(p, env).replace(/[\\/]+$/, '').toLowerCase();
+    const norm = canonical(p);
     return norm !== '' && norm === target;
   });
 }
 export function appendPathEntry(data, entry) {
-  const trimmed = String(data).replace(/;+$/, '');
-  return trimmed ? `${trimmed};${entry}` : entry;
+  return data ? `${data};${entry}` : entry;
 }
-export function removePathEntry(data, entry, env = process.env) {
-  const target = expandEnvRefs(entry, env).replace(/[\\/]+$/, '').toLowerCase();
-  const kept = pathEntries(data).filter((p) => {
-    if (p.trim() === '') return false;
-    const norm = expandEnvRefs(p, env).replace(/[\\/]+$/, '').toLowerCase();
-    return norm !== target;
-  });
-  return kept.join(';');
+export function removePathEntry(data, entry) {
+  const entries = pathEntries(data);
+  const index = entries.indexOf(entry);
+  if (index >= 0) entries.splice(index, 1);
+  return entries.join(';');
 }
 
-function realRegRunner(args, options = {}) {
-  const result = spawnSync('reg', args, { encoding: 'utf8', timeout: 15000, ...options });
-  return { status: result.status, stdout: result.stdout || '', stderr: result.stderr || '' };
+const userKey = 'HKCU\\Environment';
+const machineKey = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment';
+function systemTool(name) {
+  const root = process.env.SystemRoot;
+  if (process.platform !== 'win32' || !absolutePath(root)) throw new Error('Répertoire système Windows introuvable.');
+  return join(root, 'System32', name);
 }
-export function readUserPath(run = realRegRunner) {
-  const result = run(['query', 'HKCU\\Environment', '/v', 'Path']);
-  if (result.status !== 0) return null;
-  const lines = result.stdout.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const m = /^\s*Path\s+(REG_SZ|REG_EXPAND_SZ)\s*(.*)$/.exec(lines[i]);
-    if (!m) continue;
-    let data = m[2];
-    if (data === '' && lines[i + 1] !== undefined && !/^\s*(Path|HKEY)/.test(lines[i + 1]) && lines[i + 1].startsWith('    ')) {
-      data = lines[i + 1].trim();
-    }
-    return { type: m[1], data };
-  }
-  return null;
+function powerShell() { return systemTool('WindowsPowerShell\\v1.0\\powershell.exe'); }
+function realRegRunner(args) {
+  if (args[0] !== 'query') return spawnSync(systemTool('reg.exe'), args, {timeout: 15000, windowsHide: true});
+  // Le registre peut contenir de l’Unicode, des %variables% et une valeur vide.
+  // Une lecture .NET typée évite le texte localisé et la page de codes de reg query.
+  const key = args[1] === userKey ? 'CurrentUser.OpenSubKey("Environment")'
+    : 'LocalMachine.OpenSubKey("SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment")';
+  const script = [
+    "$ErrorActionPreference='Stop'", '[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)',
+    '$k=[Microsoft.Win32.Registry]::' + key,
+    "if ($null -eq $k) {throw 'Clé inaccessible'}",
+    "if ($k.GetValueNames() -notcontains 'Path') {[Console]::Write('null');exit}",
+    "$t=$k.GetValueKind('Path').ToString()",
+    "$v=$k.GetValue('Path',$null,'DoNotExpandEnvironmentNames')",
+    "[Console]::Write((ConvertTo-Json -Compress @{type=$t;data=$v}))",
+  ].join(';');
+  return spawnSync(powerShell(), ['-NoProfile', '-NonInteractive', '-Command', script],
+    {encoding: 'utf8', windowsHide: true, timeout: 15000});
 }
+function readRegistryPath(key, run) {
+  const result = run(['query', key, '/v', 'Path']);
+  if (result.status !== 0) throw new Error(`Lecture du registre impossible : ${key}`);
+  const raw = JSON.parse(result.stdout);
+  if (raw === null) return null;
+  const type = {String: 'REG_SZ', ExpandString: 'REG_EXPAND_SZ'}[raw.type];
+  if (!['REG_SZ', 'REG_EXPAND_SZ'].includes(type) || typeof raw.data !== 'string')
+    throw new Error('Type de PATH non pris en charge.');
+  return {type, data: raw.data};
+}
+export function readUserPath(run = realRegRunner) { return readRegistryPath(userKey, run); }
 export function writeUserPath(type, data, run = realRegRunner) {
-  const result = run(['add', 'HKCU\\Environment', '/v', 'Path', '/t', type, '/d', data, '/f']);
-  return result.status === 0;
+  return run(['add', userKey, '/v', 'Path', '/t', type, '/d', data, '/f']).status === 0;
 }
-export function deleteUserPath(run = realRegRunner) {
-  return run(['delete', 'HKCU\\Environment', '/v', 'Path', '/f']).status === 0;
-}
-function readMachinePath(run = realRegRunner) {
-  const result = run(['query', 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment', '/v', 'Path']);
-  if (result.status !== 0) return '';
-  const lines = result.stdout.split(/\r?\n/);
-  for (const line of lines) {
-    const m = /^\s*Path\s+(?:REG_SZ|REG_EXPAND_SZ)\s*(.*)$/.exec(line);
-    if (m) return m[1];
-  }
-  return '';
-}
+function deleteUserPath(run) { return run(['delete', userKey, '/v', 'Path', '/f']).status === 0; }
 
-export function readPathMarker(bin) {
+function markerInfo(bin, file) {
   const marker = join(bin, 'ai-kit-path.json');
-  let st;
+  if (file.state === 'absent') return null;
+  if (file.state !== 'file') return {marker, invalid: 'type'};
   try {
-    st = lstatSync(marker);
-  } catch {
-    return null;
-  }
-  // Mêmes contrôles portables que les lanceurs : fichier ordinaire, lien unique, taille plafonnée.
-  if (st.isSymbolicLink() || !st.isFile() || st.nlink > 1 || st.size > 65536) {
-    return { marker, invalid: 'type' };
-  }
-  let parsed;
-  try {
-    parsed = JSON.parse(readFileSync(marker, 'utf8'));
-  } catch {
-    return { marker, invalid: 'contenu' };
-  }
-  if (typeof parsed !== 'object' || parsed === null || typeof parsed.entry !== 'string'
-    || typeof parsed.type !== 'string') {
-    return { marker, invalid: 'contenu' };
-  }
-  return { marker, ...parsed };
+    const data = JSON.parse(file.content);
+    if (Object.keys(data).every(key => ['entry', 'type', 'added', 'createdValue'].includes(key)) &&
+        data.entry === bin && absolutePath(bin) && ['REG_SZ', 'REG_EXPAND_SZ'].includes(data.type) &&
+        typeof data.added === 'string' && new Date(data.added).toISOString() === data.added &&
+        (data.createdValue === undefined || typeof data.createdValue === 'boolean')) {
+      return {entry: bin, type: data.type, added: data.added, createdValue: data.createdValue === true};
+    }
+  } catch { /* JSON ou date invalide. */ }
+  return {marker, invalid: 'contenu'};
+}
+const markerState = path => inspectResource(path, 65536);
+export function readPathMarker(bin) { return markerInfo(bin, markerState(join(bin, 'ai-kit-path.json'))); }
+function needsEntry(bin, userPath, run) {
+  if (bin.includes(';') || /%[^%]+%/.test(bin)) throw new Error('Dossier ambigu dans le PATH Windows. Utiliser --no-path.');
+  const machine = readRegistryPath(machineKey, run);
+  return ![userPath, machine].some(value => value && pathHasEntry(value.data, bin,
+    value.type === 'REG_EXPAND_SZ' ? process.env : {}));
 }
 export function planUserPath(bin, run = realRegRunner) {
-  const userPath = readUserPath(run);
-  const machinePath = readMachinePath(run);
-  return {
-    needed: !userPath || (!pathHasEntry(userPath.data, bin) && !pathHasEntry(machinePath, bin)),
-    type: userPath ? userPath.type : 'REG_EXPAND_SZ',
-  };
+  const user = readUserPath(run);
+  return {needed: needsEntry(bin, user, run), type: user?.type ?? 'REG_EXPAND_SZ'};
 }
 function defaultWriteMarker(bin, payload) {
-  writeFileSync(join(bin, 'ai-kit-path.json'), JSON.stringify(payload, null, 2) + '\n');
+  const path = join(bin, 'ai-kit-path.json');
+  changeResource(path, {state: 'absent'}, markerState, JSON.stringify(payload, null, 2) + '\n');
 }
-export function applyUserPathAdd(bin, type, run = realRegRunner, writeMarker = defaultWriteMarker) {
-  const userPath = readUserPath(run);
-  const previous = userPath ? { type: userPath.type, data: userPath.data } : null;
-  const data = userPath ? appendPathEntry(userPath.data, bin) : bin;
-  if (!writeUserPath(type, data, run)) return { added: false };
-  const verify = readUserPath(run);
-  if (!verify || !pathHasEntry(verify.data, bin)) {
-    rollbackUserPath(previous, run);
-    return { added: false };
-  }
+export function applyUserPathAdd(bin, plannedType, run = realRegRunner, writeMarker = defaultWriteMarker) {
+  const previous = readUserPath(run);
+  if (!needsEntry(bin, previous, run)) return {added: false, alreadyPresent: true};
+  const type = previous?.type ?? plannedType;
+  const data = appendPathEntry(previous?.data ?? '', bin);
+  if (!writeUserPath(type, data, run)) return {added: false};
+  const written = {type, data};
   try {
-    writeMarker(bin, { entry: bin, type, added: new Date().toISOString() });
+    if (!isDeepStrictEqual(readUserPath(run), written)) return {added: false, rollbackFailed: true};
+    writeMarker(bin, {entry: bin, type, added: new Date().toISOString(), createdValue: !previous});
   } catch {
-    // Échec partiel : sans marqueur, la désinstallation ne retrouverait pas l'entrée. Retour arrière.
-    rollbackUserPath(previous, run);
-    const restored = readUserPath(run);
-    const ok = previous
-      ? restored && restored.data === previous.data && restored.type === previous.type
-      : !restored;
-    return { added: false, rollbackFailed: !ok };
+    // Réécrire l’état initial seulement si le registre contient encore notre écriture.
+    try {
+      if (!isDeepStrictEqual(readUserPath(run), written)) return {added: false, rollbackFailed: true};
+      const ok = previous ? writeUserPath(previous.type, previous.data, run) : deleteUserPath(run);
+      return {added: false, rollbackFailed: !ok || !isDeepStrictEqual(readUserPath(run), previous)};
+    } catch { return {added: false, rollbackFailed: true}; }
   }
-  return { added: true };
-}
-function rollbackUserPath(previous, run) {
-  if (previous) return writeUserPath(previous.type, previous.data, run);
-  return deleteUserPath(run);
+  return {added: true};
 }
 
 const BROADCAST_SCRIPT = [
+  "$ErrorActionPreference='Stop';",
   "$s='[DllImport(\"user32.dll\",SetLastError=true,CharSet=CharSet.Auto)]public static extern IntPtr SendMessageTimeout(IntPtr hWnd,uint Msg,UIntPtr wParam,string lParam,uint fuFlags,uint uTimeout,out UIntPtr lpdwResult);';",
   "$t=Add-Type -MemberDefinition $s -Name NativeEnv -Namespace AiKit -PassThru;",
   '[UIntPtr]$r=[UIntPtr]::Zero;',
-  "[void]$t::SendMessageTimeout([IntPtr]0xffff,0x1A,[UIntPtr]::Zero,'Environment',2,5000,[ref]$r);",
+  "if ($t::SendMessageTimeout([IntPtr]0xffff,0x1A,[UIntPtr]::Zero,'Environment',2,5000,[ref]$r) -eq [IntPtr]::Zero) {exit 1};",
   'exit 0',
 ].join('');
 export function broadcastEnvironmentChange(run) {
-  const result = spawnSync('powershell.exe',
+  const result = spawnSync(powerShell(),
     ['-NoProfile', '-NonInteractive', '-Command', BROADCAST_SCRIPT],
     { timeout: 30000, ...(run ? { env: run } : {}) });
   return !result.error && result.status === 0;
 }
-export function removeUserPathEntry(entry, run = realRegRunner) {
-  const userPath = readUserPath(run);
-  if (!userPath || !pathHasEntry(userPath.data, entry)) return false;
-  const data = removePathEntry(userPath.data, entry);
-  if (data.trim() === '') return deleteUserPath(run);
-  return writeUserPath(userPath.type, data, run);
+export function removeUserPathEntry(entry, run = realRegRunner, createdValue = false) {
+  const before = readUserPath(run);
+  const count = before ? pathEntries(before.data).filter(p => p === entry).length : 0;
+  if (!count) return 'absent';
+  if (count !== 1) return 'error';
+  const data = removePathEntry(before.data, entry);
+  const removeValue = createdValue && before.data === entry;
+  const ok = removeValue ? deleteUserPath(run) : writeUserPath(before.type, data, run);
+  const expected = removeValue ? null : {type: before.type, data};
+  return ok && isDeepStrictEqual(expected, readUserPath(run)) ? 'removed' : 'error';
 }
 
 function parseArgs(argv) {
@@ -364,32 +431,24 @@ function header() {
   });
 }
 
-function confirm(question) {
-  return import('./src/ui.ts').then(({ style }) => style('key', question)).catch(() => question).then((q) =>
-    new Promise((resolvePromise) => {
-      process.stdout.write(q + ' [oui/non] ');
-      let buffer = '';
-      // Libérer le stdin après la réponse : un flux TTY ou tube resté en lecture
-      // garde la boucle d'événements active et empêche la sortie du processus.
-      const finish = (answer) => {
-        process.stdin.removeListener('data', onData);
-        process.stdin.pause();
-        process.stdin.unref();
-        resolvePromise(answer);
-      };
-      const onData = (chunk) => {
-        buffer += chunk;
-        if (!buffer.includes('\n') && !buffer.includes('\r')) return;
-        finish(buffer.trim() === 'oui');
-      };
-      process.stdin.on('data', onData);
-      process.stdin.once('end', () => {
-        process.stdin.removeListener('data', onData);
-        finish(false);
-      });
-      process.stdin.ref();
-      process.stdin.resume();
-    }));
+async function* inputLines() {
+  let buffer = '';
+  for await (const chunk of process.stdin) {
+    buffer += chunk;
+    let end;
+    while ((end = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, end).replace(/\r$/, '');
+      buffer = buffer.slice(end + 1);
+      yield line;
+    }
+    if (buffer.length > 1024) return;
+  }
+}
+const answers = inputLines();
+async function confirm(question) {
+  process.stdout.write(question + ' [oui/non] ');
+  const answer = await answers.next();
+  return !answer.done && answer.value === 'oui';
 }
 
 function guidance() {
@@ -399,9 +458,9 @@ function guidance() {
 }
 
 function explicitRuntime(args) {
-  if (args.runtime && checkRuntime(args.runtime)) return args.runtime;
+  if (absolutePath(args.runtime) && checkRuntime(args.runtime)) return args.runtime;
   const envNode = process.env[ENV_NODE];
-  if (!args.runtime && envNode && checkRuntime(envNode)) return envNode;
+  if (!args.runtime && absolutePath(envNode) && checkRuntime(envNode)) return envNode;
   return '';
 }
 async function main() {
@@ -411,7 +470,7 @@ async function main() {
     return;
   }
   if (!isCompatibleVersion(process.versions.node) && !args.uninstall) {
-    const rt = explicitRuntime(args) || discoverRuntime();
+    const rt = args.runtime || process.env[ENV_NODE] ? explicitRuntime(args) : discoverRuntime();
     if (!rt) {
       if (args.runtime || process.env[ENV_NODE]) {
         console.error(`Runtime incompatible ou introuvable : ${args.runtime || process.env[ENV_NODE]}`);
@@ -436,6 +495,7 @@ async function install(args) {
   await header();
   const clone = cloneDir();
   const bin = binDir();
+  const parents = binParents(bin);
   const cli = join(clone, 'src', 'cli.mjs');
 
   let runtime = '';
@@ -483,8 +543,12 @@ async function install(args) {
       return;
     }
     const env = { ...process.env, PATH: `${dirname(runtime)}${delimiter}${process.env.PATH || ''}` };
-    const npm = spawnSync('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'],
-      { cwd: clone, env, stdio: 'inherit', shell: process.platform === 'win32', timeout: 600000 });
+    const npmCli = [join(dirname(runtime), 'node_modules/npm/bin/npm-cli.js'),
+      join(dirname(runtime), '../lib/node_modules/npm/bin/npm-cli.js'),
+      join(dirname(runtime), '../share/nodejs/npm/bin/npm-cli.js')].map(trustedCandidate).find(Boolean);
+    if (!npmCli) throw new Error('npm-cli.js introuvable dans la distribution du runtime sélectionné.');
+    const npm = spawnSync(runtime, [npmCli, 'ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'],
+      { cwd: clone, env, stdio: 'inherit', shell: false, timeout: 600000 });
     if (npm.status !== 0) {
       console.error('Préparation des dépendances impossible. Vérifiez l\'accès réseau puis relancez.');
       process.exitCode = 1;
@@ -506,9 +570,12 @@ async function install(args) {
     process.platform === 'win32' ? toBashPath(cli) : cli));
   const cmdContent = cmdTarget ? serializeLauncher(launcherCmdLines(runtime, cli), '\r\n') : null;
 
+  const launchers = [];
   for (const [target, content] of [[bashTarget, bashContent], [cmdTarget, cmdContent]]) {
     if (!target) continue;
+    if (Buffer.byteLength(content) > 4096) throw new Error('Chemins trop longs pour un lanceur géré.');
     const existing = launcherState(target);
+    launchers.push({target, content, existing});
     if (existing.state === 'foreign') {
       console.error(`Impossible d'installer le lanceur : ${target} existe déjà et n'a pas été créé par ce kit.`);
       console.error('Le kit ne remplace pas vos fichiers. Vérifiez son contenu, renommez-le ou déplacez-le, puis relancez l\'installateur.');
@@ -519,7 +586,9 @@ async function install(args) {
       console.log(`Lanceur historique (v1) détecté : ${target}. Il sera remplacé.`);
     }
   }
-  const existingMarker = readPathMarker(bin);
+  const markerPath = join(bin, 'ai-kit-path.json');
+  const marker = markerState(markerPath);
+  const existingMarker = markerInfo(bin, marker);
   if (existingMarker && existingMarker.invalid) {
     console.error(`Marqueur PATH étranger ou illisible : ${existingMarker.marker}`);
     console.error('Un fichier personnel occupe ce nom. Déplacez-le, examinez-le, puis relancez l\'installateur.');
@@ -531,6 +600,7 @@ async function install(args) {
   let pathType = '';
   if (process.platform === 'win32' && !args.noPath) {
     const plan = planUserPath(bin);
+    if (plan.needed && existingMarker) throw new Error('Entrée PATH modifiée depuis son installation. Examiner le marqueur puis reprendre le retrait.');
     if (plan.needed) {
       pathPlan = `ajout de ${bin} au PATH utilisateur (HKCU\\Environment)`;
       pathType = plan.type;
@@ -541,8 +611,7 @@ async function install(args) {
 
   console.log('');
   console.log('Modifications prévues :');
-  console.log(`  ${identical(bashTarget, bashContent) ? '=' : '+'} ${bashTarget} (lanceur Bash / Git Bash)`);
-  if (cmdTarget) console.log(`  ${identical(cmdTarget, cmdContent) ? '=' : '+'} ${cmdTarget} (lanceur Windows)`);
+  for (const {target, content, existing} of launchers) console.log(`  ${existing.content === content ? '=' : '+'} ${target}`);
   console.log(`  PATH : ${pathPlan}`);
   console.log('');
   const ok = await confirm('Appliquer ces modifications ?');
@@ -551,14 +620,20 @@ async function install(args) {
     return;
   }
 
-  writeExclusive(bashTarget, bashContent, '\n');
-  if (cmdTarget) writeExclusive(cmdTarget, cmdContent, '\r\n');
+  verifyParents(bin, parents);
+  verifyResource(markerPath, marker, markerState);
+  for (const {target, existing} of launchers) verifyResource(target, existing, launcherState);
+  mkdirSync(bin, {recursive: true});
+  for (const {target, existing, content} of launchers) {
+    changeResource(target, existing, launcherState, content, target === bashTarget ? 0o755 : undefined);
+  }
 
   let newPathAdded = false;
   if (pathType) {
     const outcome = applyUserPathAdd(bin, pathType);
     newPathAdded = outcome.added;
-    if (!newPathAdded) {
+    if (!newPathAdded && !outcome.alreadyPresent) {
+      process.exitCode = 1;
       console.error('Modification du PATH refusée ou non confirmée. Le lanceur reste utilisable par son chemin complet.');
       if (outcome.rollbackFailed) {
         console.error(`Attention : l'entrée PATH a pu être ajoutée sans marqueur de traçabilité.`);
@@ -578,7 +653,7 @@ async function install(args) {
     console.log('Ouvrez un nouveau terminal pour que le PATH mis à jour soit pris en compte ;');
     console.log('les terminaux déjà ouverts ne sont pas actualisés.');
   }
-  const inPath = pathEntries(process.env.PATH || '').some((p) => resolve(p.trim() || '.') === bin);
+  const inPath = (process.env.PATH || '').split(delimiter).some((p) => resolve(p.trim() || '.') === bin);
   if (!newPathAdded && !inPath) {
     console.log(`Le dossier ${bin} n'est pas dans le PATH de ce terminal. Ajoutez-le à vos profils de shell,`);
     console.log(`ou utilisez le chemin complet : ${cmdTarget || bashTarget}.`);
@@ -589,38 +664,46 @@ async function install(args) {
 async function uninstall() {
   await header();
   const bin = binDir();
-  let removed = 0;
-  for (const name of ['ai-kit', 'ai-kit.cmd']) {
-    const target = join(bin, name);
-    const existing = launcherState(target);
-    if (existing.state === 'absent') continue;
-    if (existing.state === 'foreign') {
-      console.error(`Fichier étranger ou modifié : ${target}. Retrait refusé.`);
-      process.exitCode = 1;
-      return;
-    }
-    unlinkSync(target);
-    removed++;
-    console.log(`Retiré : ${target}`);
+  const parents = binParents(bin);
+  const launchers = ['ai-kit', 'ai-kit.cmd'].map(name => {
+    const path = join(bin, name);
+    const existing = launcherState(path);
+    if (existing.state === 'foreign') throw new Error(`Fichier étranger ou modifié : ${path}. Retrait refusé.`);
+    return {path, existing};
+  });
+  const path = join(bin, 'ai-kit-path.json');
+  const marker = markerState(path);
+  const info = markerInfo(bin, marker);
+  if (info?.invalid) throw new Error(`Marqueur PATH étranger ou illisible : ${path}. Conservé pour examen.`);
+  if (info && process.platform !== 'win32') throw new Error('Retrait du marqueur PATH à effectuer sous Windows.');
+  if (info) readUserPath(); // Vérifier l’accès avant de présenter le retrait.
+  const managed = launchers.filter(item => item.existing.state === 'managed');
+  if (!managed.length && !info) { console.log('Aucun lanceur géré trouvé.'); return; }
+  accessSync(bin, constants.W_OK | constants.X_OK);
+  if (process.platform === 'win32' && [...managed.map(item => item.existing), marker]
+    .some(file => file.mode !== undefined && !(file.mode & 0o200n))) throw new Error('Retrait refusé : fichier en lecture seule.');
+  console.log('Retrait prévu :', ...managed.map(item => item.path));
+  if (info) console.log(`Marqueur ${path} et entrée PATH utilisateur ${bin}`);
+  if (!await confirm('Appliquer ce retrait ?')) { console.log('Désinstallation annulée.'); return; }
+  verifyParents(bin, parents);
+  verifyResource(path, marker, markerState);
+  for (const item of launchers) verifyResource(item.path, item.existing, launcherState);
+  if (info) {
+    const outcome = removeUserPathEntry(bin, realRegRunner, info.createdValue);
+    if (outcome === 'error') throw new Error('Retrait PATH non confirmé. Marqueur conservé pour la reprise.');
+    if (outcome === 'removed' && !broadcastEnvironmentChange()) console.error('Notification du changement de PATH impossible.');
   }
-  const marker = readPathMarker(bin);
-  if (marker && marker.invalid) {
-    console.error(`Marqueur PATH étranger ou illisible : ${marker.marker}. Conservé pour examen.`);
-    console.error('Entrée PATH non modifiée. Vérifiez la valeur Path de HKCU\\Environment avant de la retoucher.');
-  } else if (marker) {
-    if (removeUserPathEntry(marker.entry)) {
-      console.log('Entrée PATH ajoutée par le kit retirée.');
-    } else {
-      console.log('Entrée PATH déjà absente du registre utilisateur.');
-    }
-    try { unlinkSync(marker.marker); } catch {}
+  for (const item of managed) {
+    changeResource(item.path, item.existing, launcherState);
+    console.log(`Retiré : ${item.path}`);
   }
-  console.log(removed ? `Désinstallation terminée (${removed} lanceur(s)).` : 'Aucun lanceur géré trouvé.');
+  if (info) changeResource(path, marker, markerState);
+  console.log(`Désinstallation terminée (${managed.length} lanceur(s)).`);
   console.log('Les projets hôtes conservent leurs ressources (ai-kit uninstall concerne un projet).');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  main().catch((err) => {
+  main().finally(() => answers.return()).catch((err) => {
     console.error(err && err.message ? err.message : err);
     process.exitCode = 1;
   });

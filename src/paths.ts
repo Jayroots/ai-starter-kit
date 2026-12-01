@@ -10,7 +10,7 @@ export function underHome(path: string) {
   return contains(homedir(), path);
 }
 
-function contains(parent: string, child: string) {
+export function contains(parent: string, child: string) {
   const rest = relative(parent, child);
   return rest === '' || (rest !== '..' && !rest.startsWith('..' + sep) && !isAbsolute(rest));
 }

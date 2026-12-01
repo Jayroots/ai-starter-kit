@@ -1,14 +1,14 @@
 import { createInterface } from 'node:readline';
 import { Transform } from 'node:stream';
 import { productionCatalog, qualifiedHost, type ApprovedMethod } from './catalog.ts';
-import { bootstrapResume, findOpencode, runBootstrap, type OpencodeCommand } from './bootstrap.ts';
+import { resumeCommand, findOpencode, runBootstrap } from './bootstrap.ts';
 import { runPlan } from './installer-dialog.ts';
 import { plan } from './installer.ts';
 import { targetPath } from './paths.ts';
 import { technologies, detectProjectFacts, type ProjectFacts } from './project-facts.ts';
 import { needLabels, recommend, type Preferences } from './recommendations.ts';
 
-import { step, style, showPath } from './ui.ts';
+import { step, style } from './ui.ts';
 
 function menuOptions(labels: readonly string[]) {
   return labels.map((label, value) => ({
@@ -18,7 +18,7 @@ function menuOptions(labels: readonly string[]) {
 
 // Recommandation simple quand la cible est le répertoire courant.
 function doctorCommand(target: string) {
-  return target === process.cwd() ? 'ai-kit doctor' : 'ai-kit doctor --target ' + showPath(target);
+  return resumeCommand('doctor', target);
 }
 
 const types = {new: 'neuf', existing: 'existant', unknown: 'indéterminé'};
@@ -194,7 +194,6 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
   }
 
   let reviewing = false;
-  let opencode: OpencodeCommand | null | undefined;
   const sections = [project, needs, method, assistant, environment];
   try {
     await experience();
@@ -254,7 +253,7 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
           const launch = 'Lancer OpenCode et analyser mon projet';
           const terminal = process.stdin.isTTY && process.stdout.isTTY;
           // Le lancement n'est proposé qu'avec un OpenCode détecté dans le PATH.
-          opencode ??= findOpencode();
+          const opencode = findOpencode(process.env, target);
           const launchable = opencode !== null;
           const options = ui ? [...(launchable ? [launch] : []), manual, later]
             : [later, manual, ...(terminal && launchable ? [launch] : [])];
@@ -263,7 +262,7 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
           const choice = options[await one(options, 'Votre prochaine action', initial)];
           if (choice === launch) return 'launch';
           if (choice === manual) return runBootstrap(target);
-          console.log('Pour reprendre : ' + bootstrapResume(target));
+          console.log('Pour reprendre : ' + resumeCommand('bootstrap --launch', target));
         } catch (error) {
           if (error !== cancelled) throw error;
         }

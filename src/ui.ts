@@ -16,7 +16,10 @@ export function step(index: number, title: string) {
   console.log('\n' + badge + '  ' + style('title', title));
 }
 
-// Chemin affiché tel quel : JSON.stringify doublerait les antislashs Windows.
+export const terminalControls = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+
 export function showPath(value: string) {
-  return '"' + value + '"';
+  const safe = Array.from(value, c => terminalControls.test(c) || c === '"'
+    ? '\\u' + c.codePointAt(0)!.toString(16).padStart(4, '0') : c).join('');
+  return '"' + safe + '"';
 }

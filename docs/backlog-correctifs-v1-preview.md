@@ -124,3 +124,23 @@ Sur Linux x86_64, la borne Node 22.18.0 passe la suite et le cycle Core. OpenCod
 ## E.3 — promotion de Superpowers
 
 E.2 validé humainement sur le projet pilote et commité selon le développeur. REC-010 résolue dans la distribution normale. Le questionnaire permet de choisir Superpowers ou le Core uniquement. Les filtres d’assistant et de réseau, l’aperçu et la confirmation restent applicables. Le développeur confirme sur le projet pilote la sélection, l’installation et l’activation spontanée en nouvelle session OpenCode. E.3 clôturé et V1 Preview validée sous Linux x86_64 le 29 novembre 2026.
+
+## W4 — stabilisation avant merge
+
+Contre-revue du commit `b976d7b` par rapport à `main`. Les verdicts portent sur le code audité. La recette Windows des corrections reste ouverte. [Protocole et résultats W4](REGISTRE-RECETTE-MANUELLE.md#w4--stabilisation-avant-merge)
+
+| Constat | Verdict | Correction ou preuve attendue |
+|---|---|---|
+| W4-01 | Confirmé | Identité prise sur le descripteur d’écriture. Substitution à octets identiques détectée. Mesures NTFS avant et après fermeture attendues sur les deux versions de Node. |
+| W4-02 | Confirmé | Répertoires absolus hors du projet, destination réelle contrôlée et forme npm native complète. Découverte passive. |
+| W4-03 | Confirmé | Le mode faisait l’objet d’une neutralisation totale sous Windows. Le mode observé participe de nouveau aux comparaisons. |
+| W4-04 | Confirmé | Ressources ordinaires à lien unique, lecture bornée, identité revalidée et publication exclusive. |
+| W4-05 | Confirmé | Lecture typée, validation du marqueur, préservation des entrées personnelles, contrôle du rollback et notification. Vérification du registre réel attendue sur Windows. |
+| W4-06 | Confirmé | Résolution de Node par chemin absolu, npm associé au runtime, chemins système pour les outils Windows, expansion retardée désactivée. |
+| W4-07 | Confirmé | La limite globale et les sondages de découverte disparaissent. La commande de lancement explicite utilise la même fonction que la toolbox. |
+| W4-08 | Confirmé | Exécutables témoins placés dans un PATH isolé. Comparaison des arguments, du répertoire, du code de sortie et de la configuration de session. |
+| W4-09 | Confirmé | Correspondance des descripteurs avec les chemins dans les injections. Scénarios après écriture réactivés sur Windows. |
+| W4-10 | Confirmé | Rendu des caractères de contrôle et commandes de reprise adaptées au shell. |
+| W4-11 | Confirmé pour les limites | Contrôles de liens, de taille et d’empreinte déjà présents. Nouvelle vérification du nom et des parents du catalogue. Documentation de l’ouverture Windows et des ACL du temporaire. |
+| W4-12 | Restant à qualifier | Aucun constat portant cet identifiant dans le brief. |
+| W4-13 | Confirmé | Réinstallation sans réécriture, vérification de toutes les ressources avant retrait, confirmation et reprise sur erreur. |

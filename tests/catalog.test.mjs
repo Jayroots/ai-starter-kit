@@ -99,9 +99,8 @@ test('C13 — parents et fichiers dangereux refusés à la lecture', t => {
     link(path + '.original', path);
   }
   // Sous Windows : un lien symbolique de fichier exige un privilège, mkfifo
-  // n'existe pas et les bits de mode POSIX ne sont pas applicables. Les menaces
-  // équivalentes restent couvertes par le lien physique, le répertoire et les
-  // jonctions sur le parent et le catalogue.
+  // n'existe pas et les bits de mode POSIX ne sont pas applicables. Le lien physique, le répertoire et la jonction
+  // ont chacun un cas distinct.
   const cases = {
     ...win32 ? {} : {'lien symbolique': path => replaceWithLink(path, symlinkSync)},
     'lien physique': path => replaceWithLink(path, linkSync),

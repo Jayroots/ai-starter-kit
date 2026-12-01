@@ -9,14 +9,18 @@ export const win32 = process.platform === 'win32';
 // explicitement plutôt que d'additionner des constantes undefined (silencieusement 0).
 export const safeOpenFlags = win32 ? constants.O_RDONLY
   : constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
-// Les bits de mode POSIX sont des constantes sans rapport avec les ACL NTFS
-// (0o666 ou 0o777 quel que soit le fichier). Ils ne portent aucune garantie
-// sous Windows : les contrôles de type, de liens et d'identité restent la défense.
+// Les masques de politique POSIX ne décrivent pas les ACL Windows. On conserve
+// toutefois le mode observé (dont la lecture seule) dans les comparaisons d’état.
 export function unsafePosix(mode: bigint | number, mask: bigint | number) {
   if (win32) return false;
   const bits = typeof mode === 'bigint' ? mode : BigInt(mode);
   const refused = typeof mask === 'bigint' ? mask : BigInt(mask);
   return (bits & refused) !== 0n;
+}
+
+export function sameFileState(a: BigIntStats, b: BigIntStats | undefined) {
+  return b?.isFile() && a.dev === b.dev && a.ino === b.ino && a.ctimeNs === b.ctimeNs &&
+    a.mode === b.mode && a.size === b.size && a.nlink === b.nlink && a.mtimeNs === b.mtimeNs;
 }
 
 export function stamp(st: BigIntStats, bytes: Buffer | null) {
@@ -34,7 +38,7 @@ export function inspectFile(path: string, limit: number, linked: boolean, largeM
   try {
     const same = () => {
       const opened = fstatSync(fd, { bigint: true });
-      if (id(opened) !== id(st) || opened.ctimeNs !== st.ctimeNs) throw new Error('Fichier changé pendant la lecture.');
+      if (!sameFileState(st, opened) || !sameFileState(st, stat(path))) throw new Error('Fichier changé pendant la lecture.');
     };
     same();
     if (largeManifest && st.size > 4096n) {

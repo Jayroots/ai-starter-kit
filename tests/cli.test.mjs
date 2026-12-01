@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync, spawn } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync, readdirSync, lstatSync,
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, lstatSync,
   unlinkSync, symlinkSync, renameSync, chmodSync, linkSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { apply, plan } from '../src/installer.ts';
 import test from 'node:test';
-import { fixture, snapshot, assertModePreserved, linkDirectory, win32 } from './project-fixture.mjs';
+import { fixture, snapshot, assertModePreserved, linkDirectory, trackDescriptors, win32 } from './project-fixture.mjs';
 
 const kit = fileURLToPath(new URL('../', import.meta.url));
 const cli = join(kit, 'src/cli.ts');
@@ -432,10 +433,11 @@ test('B10 — entrées hors limites, lien physique, FIFO et liens symboliques', 
     blocked(fixture(t, {'AGENTS.md': bytes}), issue);
   }
   // Sous Windows : mkfifo n'existe pas et un lien symbolique de fichier exige un
-  // privilège. La menace « entrée non régulière » reste couverte par le lien physique.
-  for (const kind of win32 ? ['hard'] : ['hard', 'fifo', 'sym']) {
+  // privilège. Un répertoire exerce le refus de type sur les deux plateformes.
+  for (const kind of win32 ? ['hard', 'directory'] : ['hard', 'directory', 'fifo', 'sym']) {
     const dir = fixture(t);
     const path = join(dir, 'AGENTS.md');
+    if (kind === 'directory') mkdirSync(path);
     if (kind === 'hard') linkSync(join(outside, 'AGENTS.md'), path);
     if (kind === 'sym') symlinkSync(join(outside, 'AGENTS.md'), path);
     if (kind === 'fifo') {
@@ -518,10 +520,30 @@ test('B13 — concurrence sur un bloc et état final exact', async t => {
 function inject(script) {
   const code = `import fs from 'node:fs';
     import {syncBuiltinESMExports} from 'node:module';
+    ${trackDescriptors}
     ${script}
     syncBuiltinESMExports();`;
   return ['--import', 'data:text/javascript,' + encodeURIComponent(code)];
 }
+
+test('la création conserve l’identité du descripteur jusqu’à la vérification suivante', t => {
+  const dir = fixture(t);
+  const path = join(dir, 'AGENTS.md');
+  const script = `
+    const close = fs.closeSync;
+    fs.closeSync = fd => {
+      const file = pathsByFd.get(fd);
+      close(fd);
+      if (file === ${JSON.stringify(path)} && !fs.existsSync(file + '.initial')) {
+        fs.renameSync(file, file + '.initial');
+        fs.copyFileSync(file + '.initial', file);
+        fs.chmodSync(file, fs.statSync(file + '.initial').mode);
+      }
+    };`;
+  assert.match(run(command('init', dir), 1, 'oui\n', inject(script)), /Plan périmé/);
+  assert.deepEqual(readFileSync(path), readFileSync(path + '.initial'));
+  assert.ok(!existsSync(join(dir, manifest)));
+});
 
 test('B14/B18 — interruptions aux frontières de publication, manifeste, verrou et dossier', t => {
   for (const op of ['init', 'uninstall']) {
@@ -536,10 +558,7 @@ test('B14/B18 — interruptions aux frontières de publication, manifeste, verro
     if (op === 'init') steps.push(
       ['openSync', "norm(p).endsWith('/manifest.json') && args[0] === 'wx'", 'before', 'new'],
       ['openSync', "norm(p).endsWith('/manifest.json') && args[0] === 'wx'", 'after', 'new'],
-      // Sous Windows, /proc est absent : l'état après écriture du manifeste
-      // par descripteur n'est pas injectable ; la couverture équivalente existe
-      // dans method.test via le pas openSync du manifeste.
-      ...(win32 ? [] : [['writeFileSync', "typeof p === 'number' && fs.readlinkSync('/proc/self/fd/' + p).endsWith('/manifest.json')", 'after', 'complete']]));
+      ['writeFileSync', "typeof p === 'number' && norm(pathsByFd.get(p)).endsWith('/manifest.json')", 'after', 'complete']);
     else steps.push(
       ['unlinkSync', "norm(p).endsWith('/manifest.json')", 'after', 'new'],
       ['unlinkSync', "norm(p).endsWith('/retrait.lock')", 'after', 'new'],
@@ -587,7 +606,7 @@ test('B14/B18 — écriture courte en échec, échec du déplacement et occupati
       const inode = lstatSync(path).ino;
       const scripts = {
         write: `const write = fs.writeFileSync; fs.writeFileSync = function(fd, bytes) {
-          if (fs.readlinkSync('/proc/self/fd/' + fd).endsWith('/nouveau.tmp')) {
+          if (pathsByFd.get(fd)?.split(/[\\\\/]/).at(-1) === 'nouveau.tmp') {
             write(fd, bytes.subarray(0, 2)); throw Error('écriture interrompue');
           }
           return write(fd, bytes);
@@ -685,4 +704,17 @@ test('Les cinq commandes utilisent la cible courante via le binaire npm', t => {
     assert.ok((r.stdout + r.stderr).includes(shown));
     assert.deepEqual(snapshot(dir), before);
   }
+});
+
+test('un changement de mode observé après aperçu suspend la publication', t => {
+  const dir = fixture(t, {'AGENTS.md':'personnel'});
+  const file = join(dir, 'AGENTS.md');
+  chmodSync(file, 0o600);
+  const preview = plan('init', dir);
+  try {
+    chmodSync(file, 0o400);
+    assert.throws(() => apply(preview), /Plan périmé/);
+    assert.deepEqual(readdirSync(dir), ['AGENTS.md']);
+    assert.equal(readFileSync(file, 'utf8'), 'personnel');
+  } finally { chmodSync(file, 0o600); }
 });

@@ -114,13 +114,11 @@ test('C13 — limites de taille, modes et liens des fichiers et répertoires de 
   assert.equal(observe(root).kind, 'unsafe');
   rmSync(path);
   rmSync(join(root, 'PRIVATE'));
-  if (win32) write(root, 'opencode.json', '{}');
+  if (win32) mkdirSync(path);
   else symlinkSync('/PRIVATE', path);
-  if (!win32) {
-    assert.equal(observe(root).kind, 'unsafe');
-    assert.match(observe(root).reason, /opencode\.json/);
-  }
-  rmSync(path);
+  assert.equal(observe(root).kind, 'unsafe');
+  assert.match(observe(root).reason, /opencode\.json/);
+  rmSync(path, {recursive: true});
   linkDirectory(join(root, 'PRIVATE'), join(root, '.opencode'));
   assert.equal(observe(root).kind, 'unsafe');
 });

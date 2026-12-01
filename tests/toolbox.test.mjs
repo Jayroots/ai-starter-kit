@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixture, snapshot } from './project-fixture.mjs';
 
 const cli = 'src/cli.ts';
 function run(args, input = '', status = 0) {
-  const r = spawnSync(process.execPath, [cli, ...args], {input, encoding:'utf8', timeout:30000});
+  const r = spawnSync(process.execPath, [cli, ...args], {input, env:{...process.env, PATH:'', OPENCODE_CONFIG_CONTENT:''}, encoding:'utf8', timeout:30000});
   assert.ifError(r.error);
   assert.equal(r.status, status, r.stderr + r.stdout);
   return r.stdout + r.stderr;
@@ -205,4 +205,26 @@ test('Aperçu compact, lecture du contenu exact puis refus sans écriture', t =>
   assert.ok(!before.includes(template));
   assert.ok(after.includes(template));
   assert.match(output, /Opération annulée/);
+});
+
+test('le choix interactif et bootstrap --launch transmettent la même session',
+  {skip: process.platform === 'win32' && 'fixture exécutable avec shebang POSIX'}, t => {
+  const target = fixture(t);
+  const bin = fixture(t);
+  const log = join(bin, 'session.json');
+  writeFileSync(join(bin, 'opencode'), '#!' + process.execPath + '\n' +
+    "require('node:fs').writeFileSync(process.env.W4_RECORD, JSON.stringify([process.argv.slice(2), process.cwd(), process.env.OPENCODE_CONFIG_CONTENT]));",
+    {mode:0o700});
+  const env = {...process.env, PATH:bin, TERM:'dumb', W4_RECORD:log, OPENCODE_CONFIG_CONTENT:''};
+  // Mode numéroté interactif, pour exercer le vrai choix de lancement.
+  const tty = 'process.stdin.isTTY=true;process.stdout.isTTY=true;process.stdout.hasColors=()=>false';
+  const survey = spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(tty),
+    cli, 'toolbox', '--target', target], {env, input:answers(...coreChoices, '10', 'oui', '3'), encoding:'utf8'});
+  assert.equal(survey.status, 0, survey.stderr + survey.stdout);
+  const first = readFileSync(log, 'utf8');
+  assert.equal(JSON.parse(first)[1], target);
+  writeFileSync(log, '');
+  const direct = spawnSync(process.execPath, [cli, 'bootstrap', '--launch', '--target', target], {env, encoding:'utf8'});
+  assert.equal(direct.status, 0, direct.stderr);
+  assert.equal(readFileSync(log, 'utf8'), first);
 });
