@@ -6,13 +6,21 @@ Le kit exige Node **22.x, de 22.18.0 inclus à 23.0.0 exclu**. Il recherche le r
 
 Le Core propose neuf instructions. Si le projet possède déjà un `AGENTS.md`, le développeur examine le diff avant de décider d’y ajouter un bloc. Les contributeurs trouveront les règles de développement dans l’[AGENTS.md du kit](../AGENTS.md) et les instructions installables dans le [modèle du projet](../templates/AGENTS.md).
 
-Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sans build. Les commandes historiques et le questionnaire numéroté fonctionnent sans installation npm. Il travaille hors ligne, sans modèle et sans inspection du code applicatif. La plateforme de recette est Linux x86_64 avec Node 22.20.0. Exécuter les recettes depuis la racine du clone, dans un shell Unix, sur des cibles temporaires. Lire le plan avant de confirmer. La dernière invite accepte **oui**, quelle que soit la casse, puis Entrée. En parcours manuel, une première invite attend **manuel** puis Entrée. Une réponse différente ou incomplète annule toute l’opération.
+Utiliser **Node 22.x à partir de 22.18.0**. Le CLI s’exécute directement, sans build. Les commandes historiques et le questionnaire numéroté fonctionnent sans installation npm. Il travaille hors ligne, sans modèle et sans inspection du code applicatif. Les recettes ont été réalisées sous Linux x86_64 et sous Windows avec Node 22.20.0 ; la borne minimale 22.18.0 reste à exercer sur poste réel. Exécuter les recettes depuis la racine du clone, dans un shell Unix, sur des cibles temporaires. Lire le plan avant de confirmer. La dernière invite accepte **oui**, quelle que soit la casse, puis Entrée. En parcours manuel, une première invite attend **manuel** puis Entrée. Une réponse différente ou incomplète annule toute l’opération.
 
 ### Dépanner la commande installée
 
-Les lanceurs se trouvent dans `~/.local/bin` (Linux, macOS, Git Bash) : `ai-kit` pour les shells Unix et `ai-kit.cmd` pour Windows. Ce dossier doit figurer dans le PATH de vos nouveaux terminaux avant toute ancienne commande npm homonyme. Vérifiez avec `type -a ai-kit` sous Unix, `where.exe ai-kit` sous Windows. Pour utiliser directement le lanceur par défaut depuis PowerShell, exécutez `& "$HOME/.local/bin/ai-kit.cmd" toolbox`. Sous Bash ou Zsh, utilisez `"$HOME/.local/bin/ai-kit" toolbox`. Le lanceur conserve le PATH du projet et épingle le runtime détecté lors de l’installation : changer de version Node active (par exemple avec nvm) ne modifie pas le runtime du kit. Si le clone est déplacé ou si son Node disparaît, relancez l’installateur depuis le clone. Un lanceur modifié à la main ou un fichier personnel au même nom est refusé.
+Les lanceurs se trouvent dans `~/.local/bin` (Linux, macOS, Git Bash) : `ai-kit` pour les shells Unix et `ai-kit.cmd` pour Windows. Ce dossier doit figurer dans le PATH de vos nouveaux terminaux avant toute ancienne commande npm homonyme. Vérifiez avec `type -a ai-kit` sous Unix, `where.exe ai-kit` sous Windows. Pour utiliser directement le lanceur par défaut depuis PowerShell, exécutez `& "$HOME/.local/bin/ai-kit.cmd" toolbox`. Sous Bash ou Zsh, utilisez `"$HOME/.local/bin/ai-kit" toolbox`. Le lanceur conserve le PATH du projet. Un lanceur modifié à la main ou un fichier personnel au même nom est refusé.
 
-Le PATH est configuré par l’utilisateur ou son service informatique. Si une ancienne installation Windows a enregistré son intervention dans un marqueur valide, le retrait global peut supprimer l’entrée exacte qu’elle avait ajoutée. Une entrée configurée manuellement reste sous la responsabilité de son propriétaire.
+Le PATH est configuré par l'utilisateur ou son service informatique. Une entrée configurée manuellement reste sous la responsabilité de son propriétaire ; le retrait global ne vise que l'entrée tracée par le marqueur d'une ancienne installation, voir [la désinstallation globale](#désinstallation-globale-et-nettoyage-du-path-historique).
+
+### Runtime du kit et compatibilité Node
+
+Le kit exige Node **22.x, de 22.18.0 inclus à 23.0.0 exclu** (détection décrite dans l'introduction). Le lanceur épingle le runtime détecté lors de l'installation et l'appelle par chemin absolu : changer de version Node active, par exemple avec nvm, ne modifie pas le runtime du kit, et le projet conserve sa version habituelle. Le terminal, le projet et le kit tournent ainsi sous des Node indépendants.
+
+Si le runtime épinglé disparaît (désinstallation de nvm, changement de poste), le lanceur échoue : relancez l'installateur depuis le clone pour détecter et épingler un runtime compatible, ou désignez-le explicitement avec `--runtime CHEMIN` ou la variable `AI_KIT_NODE`. Si le clone est déplacé, relancez aussi l'installateur depuis son nouvel emplacement.
+
+Qualification : les recettes Linux et Windows ont exercé Node 22.20.0. La borne minimale 22.18.0 n'a pas été validée sur poste réel ; le Node 22.13.1 n'a servi qu'à l'amorçage de l'installateur et au diagnostic d'identité NTFS. [Registre W4.3](REGISTRE-RECETTE-MANUELLE.md#w43--recette-windows)
 
 ### Alternative npm
 
@@ -21,6 +29,12 @@ Depuis le clone avec Node 22 compatible, utilisez `npm ci --omit=dev --ignore-sc
 Vérifiez `node -v`, `npm prefix -g` et, sous Unix, `command -v ai-kit`. Le dossier `bin` du préfixe doit figurer dans le PATH habituel. Avec nvm, un autre Node peut sélectionner un autre préfixe. Retrouvez la version utilisée pour l’installation ou réinstallez le lien dans le préfixe compatible choisi. Sur un poste restreint, utilisez un préfixe utilisateur autorisé.
 
 Le lien npm suit le contenu du clone. Après un déplacement, refaites l’installation depuis son nouvel emplacement. Après une mise à jour du lockfile, relancez la préparation des dépendances dans le clone. Les cinq commandes de projet prennent le répertoire courant par défaut. Utilisez `--target CHEMIN` pour désigner explicitement un autre dossier.
+
+### Désinstallation globale et nettoyage du PATH historique
+
+Depuis le clone, relancez l'installateur avec `--uninstall` (`.\install.cmd --uninstall` sous Windows, `./install.sh --uninstall` sous Unix). La désinstallation recueille deux accords distincts avant toute modification : le retrait des lanceurs, puis le retrait du marqueur et de l'entrée PATH utilisateur ajoutée par une ancienne installation. Sans second accord, les lanceurs sont retirés et le marqueur comme l'entrée PATH sont conservés ; la conservation est la valeur par défaut.
+
+Le retrait confirmé de l'entrée PATH n'aboutit que si le dossier ne contient plus que les fichiers gérés par le kit. Dans le cas contraire, l'aperçu liste les fichiers personnels en cause et l'entrée reste en place avec le motif ; déplacez-les, puis relancez la désinstallation pour achever le nettoyage. Une entrée PATH configurée manuellement, ou par votre service informatique, n'est jamais retirée : le retrait ne vise que l'entrée tracée par le marqueur. [Recette W4.2](REGISTRE-RECETTE-MANUELLE.md#w42--échec-de-désinstallation-globale-sous-windows)
 
 ### Choisir une toolbox pour son projet
 
@@ -40,6 +54,33 @@ Le skill propose de réutiliser le document de contexte existant ou de créer `d
 
 Le kit recherche OpenCode dans les répertoires absolus du PATH de l’utilisateur. Le projet cible, le répertoire courant et les candidats qui y aboutissent par un lien sont exclus. Les répertoires d’outils et les destinations de leurs liens doivent être maîtrisés par l’utilisateur. Sous Windows, le kit reconnaît `opencode.exe` et le shim npm natif de `@opencode/cli` pointant sur `bin/opencode.exe`. Il lance l’exécutable résolu directement. La préparation et les menus inspectent les fichiers. Le sondage de version intervient après le choix de lancement si la méthode possède une version qualifiée. Une configuration de session personnelle renseignée bloque le lancement automatique. Le mode de préparation indique le chemin du skill et la demande à transmettre manuellement. [Recette du correctif B sur le projet pilote](REGISTRE-RECETTE-MANUELLE.md#correctif-b--recette-du-projet-pilote-sous-linux)
 
+### Configurer le modèle pour OpenCode
+
+OpenCode a besoin d'un fournisseur de modèle et d'une clé API pour fonctionner. Les recettes du kit couvrent la résolution et le lancement d'OpenCode ; la qualification des paramètres NEOGEN et de la configuration de sécurité d'OpenCode reste réservée à W6.
+
+Pour éviter tout secret en clair dans les fichiers, configurez le fournisseur et le modèle par défaut dans le fichier **global** `~/.config/opencode/opencode.json(c)` : OpenCode fusionne ce fichier avec les configurations de projet. Le kit ne possède pas systématiquement le `opencode.json` d'un projet : il n'en crée un que pour la configuration native d'une méthode choisie et préserve les configurations personnelles existantes, qui basculent le raccordement en mode manuel avec octets et mode conservés (voir [Choisir ou conserver une méthode](#choisir-ou-conserver-une-méthode)). Vos réglages de fournisseur dans le fichier global restent de toute façon hors de portée du kit. Dans sa configuration, OpenCode substitue `{env:VARIABLE}` et `{file:CHEMIN}` ; une variable absente ou un fichier manquant devient une chaîne vide. [Variables](https://opencode.ai/docs/config/#variables) · [Emplacements](https://opencode.ai/docs/config/#locations)
+
+La clé API provient de votre compte du fournisseur. Posez-la en variable d'environnement de session (export dans le shell courant), ou recourez à un mécanisme de stockage des secrets approuvé par l'entreprise — jamais en clair dans un fichier de configuration ni dans le dépôt. Pour un fournisseur déjà présent dans le catalogue d'OpenCode, `/connect` puis `/models` suffisent.
+
+Le fournisseur interne NEOGEN se déclare comme fournisseur personnalisé. La [documentation officielle](https://opencode.ai/docs/providers/#custom) décrit chaque champ ; la structure à compléter :
+
+```jsonc title="~/.config/opencode/opencode.jsonc"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "neogen/MODEL",
+  "providers": {
+    "neogen": {
+      "env": ["NEOGEN_API_KEY"],
+      "package": "PAQUET",
+      "settings": { "baseURL": "URL" },
+      "models": { "MODEL": {} },
+    },
+  },
+}
+```
+
+**Informations manquantes, à qualifier en W6.** Ni le kit ni ce guide ne fournissent les paramètres NEOGEN. À obtenir auprès du compte ou de la documentation NEOGEN : l'identifiant du fournisseur, l'URL de base de l'API, le paquet d'exécution adapté à son API, les identifiants des modèles disponibles et le nom de la variable d'environnement attendue pour la clé. Aucun de ces paramètres n'a été qualifié en session OpenCode dans les recettes du kit ; leur qualification est reportée à W6, avec la configuration de sécurité d'OpenCode. Ne présentez pas un exemple complété sans les vérifier sur la version d'OpenCode ciblée.
+
 ### Consulter le catalogue
 
 Depuis le clone, sans projet cible ni assistant installé :
@@ -54,7 +95,7 @@ superpowers — https://github.com/obra/superpowers v7.0.2 @ 22f0b463e7a5e579904
 
 Le CLI lit les sélections approuvées par la distribution. `none` signifie que le kit installe uniquement le Core. Les méthodes personnelles ou globales restent sous le contrôle du développeur.
 
-Superpowers officiel v7.0.2 (MIT) est épinglé au commit `22f0b463e7a5e579904dd6211a520321035526f7`. OpenCode exécute le plugin dans son processus. La première résolution peut utiliser le réseau. Sur Linux x86_64, la découverte persistante a été vérifiée sur 2.4.2 et l’activation par le modèle sur 2.4.1. Node 22.18.0 et 22.20.0 ont passé la suite. macOS et Windows restent à qualifier. [Registre de recette](REGISTRE-RECETTE-MANUELLE.md)
+Superpowers officiel v7.0.2 (MIT) est épinglé au commit `22f0b463e7a5e579904dd6211a520321035526f7`. OpenCode exécute le plugin dans son processus. La première résolution peut utiliser le réseau. Sur Linux x86_64, la découverte persistante a été vérifiée sur 2.4.2 et l’activation par le modèle sur 2.4.1. Node 22.18.0 et 22.20.0 ont passé la suite. Windows a été validé en recette manuelle sur le poste du développeur. macOS reste à qualifier. [Registre de recette](REGISTRE-RECETTE-MANUELLE.md)
 
 
 ### Choisir ou conserver une méthode
@@ -170,6 +211,38 @@ Après interruption, garder l’hôte arrêté, arrêter les opérations sur la 
 Une fois le contenu personnel vérifié, retirer individuellement les seuls éléments attribués à l’opération avec certitude, puis le dossier géré s’il est vide. Relancer `doctor` avant toute nouvelle demande. Un dossier réservé vide peut aussi appartenir au projet.
 
 Le périmètre testé est un checkout Linux privé au repos. Le nom `AGENTS.md` peut être brièvement absent entre déplacement et publication. Les opérations successives laissent une fenêtre entre contrôle et mutation face à un autre processus de mêmes droits. Les tests d’interruption portent sur le processus. L’atomicité multi-fichiers et la durabilité après coupure électrique ne sont pas garanties.
+
+## Windows
+
+### Configurer le PATH sans droits administrateur
+
+Ouvrez la boîte de dialogue des variables d'environnement de votre utilisateur :
+
+```console
+rundll32.exe sysdm.cpl,EditEnvironmentVariables
+```
+
+Modifiez la variable `Path` de la section « Variables utilisateur » pour y ajouter le dossier des lanceurs, `%USERPROFILE%\.local\bin` par défaut. Aucune élévation de privilège n'est requise et la variable système reste intacte. Ouvrez un nouveau terminal pour prendre en compte le changement. Une entrée configurée manuellement reste sous la responsabilité de son propriétaire : le kit ne la trace pas et ne la retire pas. [Recette W4.3](REGISTRE-RECETTE-MANUELLE.md#w43--recette-windows)
+
+### Lancer OpenCode quand les scripts sont bloqués
+
+Lorsque OpenCode est installé par npm, celui-ci crée trois shims : `opencode` (shell POSIX), `opencode.cmd` et `opencode.ps1`. Dans PowerShell, la commande `opencode` résout le shim `.ps1` du même dossier ; si la politique d'exécution interdit les scripts, par exemple `Restricted`, son lancement échoue. Appelez explicitement le shim batch, sans modifier la politique d'exécution :
+
+```powershell
+opencode.cmd
+```
+
+Le kit, lui, reconnaît `opencode.exe` et le shim `opencode.cmd` puis lance l'exécutable résolu directement : `ai-kit bootstrap --launch` n'est pas affecté par la politique d'exécution. [Politique d'exécution PowerShell](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies)
+
+## Limites et sécurité
+
+- **ACL NTFS non vérifiées.** Le kit ne mesure pas les ACL NTFS. Lors du remplacement d'un `AGENTS.md` personnel, les autorisations explicites de l'original peuvent être perdues par héritage des ACL du fichier temporaire. [Octets et permissions](#octets-et-permissions)
+- **macOS non qualifié.** Les recettes portent sur Linux x86_64 et Windows.
+- **Borne Node 22.18.0.** La borne minimale n'a pas été exercée sur poste réel ; seul Node 22.20.0 a passé les recettes. [Runtime du kit](#runtime-du-kit-et-compatibilité-node)
+- **Reconnaissance des lanceurs par empreinte SHA-256.** L'installateur reconnaît ses lanceurs à l'empreinte SHA-256 consignée dans une ligne de commentaire du fichier. Cette empreinte atteste l'intégrité du contenu depuis son écriture, pas son auteur : quiconque peut recalculer un SHA-256. Un lanceur forgé avec une empreinte recalculée est donc reconnu comme géré, mais son runtime épinglé relu n'est pas une donnée de confiance : il n'est exécuté, même par la sonde de découverte, que s'il correspond à un emplacement de découverte existant ; sinon, l'installation exige un choix explicite `--runtime`. [Registre W4.3](REGISTRE-RECETTE-MANUELLE.md#w43--recette-windows)
+- **Identité des fichiers sous Windows.** L'inspection d'identité compare des champs du système de fichiers (type, dev, ino, horodatages, taille, mode, liens), sans empreinte de contenu : un remplacement à métadonnées identiques peut être indétectable. Sous un Node d'amorçage antérieur à 22.14 (libuv 1.49), `lstat` rapporte `st_dev` nul sur Windows : la comparaison croisée ignore alors `dev` tout en conservant les autres champs ; sur libuv 1.50 et au-delà, la comparaison reste complète. [W4.2](REGISTRE-RECETTE-MANUELLE.md#w42--échec-de-désinstallation-globale-sous-windows)
+- **Régression Linux finale attendue.** La non-régression Linux sur le commit final reste à exécuter avant merge. [Registre W4.3](REGISTRE-RECETTE-MANUELLE.md#w43--recette-windows)
+- **Sécurité OpenCode et paramètres NEOGEN.** La qualification de la configuration de sécurité d'OpenCode (permissions, politiques) et celle des paramètres NEOGEN sont réservées à W6.
 
 ## Contribuer au kit
 

@@ -376,6 +376,20 @@ Les contrôles POSIX de groupe, de propriétaire et de bits spéciaux, les FIFO,
 
 **Revue du diff et re-vérification du 2 décembre 2026.** La revue du diff a relevé que la liste de champs commune de `inspectResource` exclut `dev` de toutes les comparaisons quand l'aperçu porte `st_dev = 0n`, y compris la relecture `lstat` — contrairement au commentaire et à la conception validée ci-dessus. Correction : la liste sans `dev` ne s'applique plus qu'au croisement lstat/fstat ; la relecture `lstat` compare toujours `dev`. Le test de non-régression W4.2 gagne un quatrième scénario : la seconde lecture `lstat` de chaque lanceur est forcée à `dev = 1n`, les lectures suivantes revenant à la valeur nul cohérente pour ne pas déplacer l'échec vers les relectures ultérieures du flux (`verifyResource`, `changeResource`) ; avec le défaut volontairement réintroduit, la désinstallation aboutit malgré la divergence et le test échoue, avec le correctif elle est refusée avec `Destination changée.`, lanceurs et marqueur intacts, aucun appel registre ni notification. La divergence est forcée de façon déterministe : sous le Node réel 22.13.1 du poste, `lstat` rapporte `dev = 0n` à chaque lecture, un shim qui cesserait seulement de neutraliser ne créerait pas de divergence. `npm run check` a d'abord été relancé sous le `node` du PATH (22.13.1) : 43 échecs `ERR_UNKNOWN_FILE_EXTENSION ".ts"` environnants, sans rapport avec le correctif ; sous Node 22.20.0 (bin du runtime nvm en tête de PATH), il passe le typecheck et compte 156 tests : 147 réussites, zéro échec, neuf exclusions. Un premier passage sous 22.20.0 présentait un échec transitoire, non reproduit lors des deux passages suivants.
 
+### W4.3 — recette Windows
+
+**Bilan du 2 décembre 2026.** Recette exécutée sur le poste du développeur, sur la branche Windows, avec un Node développeur 22.13.1 et le runtime épinglé du kit 22.20.0.
+
+**Preuves automatisées.** Sous Windows et Node 22.20.0, `npm run check` passe le typecheck et compte 167 tests : 158 réussites, zéro échec, neuf exclusions (mêmes familles que les passages précédents : strace, POSIX, shebang, signaux). Le registre reste simulé dans les tests qui exercent une mutation du PATH. Les tests W4.3 couvrent notamment la réinstallation depuis un autre environnement où un second runtime compatible passe devant par le PATH (l'épinglage prime sur la découverte, lanceurs identiques), le refus d'un runtime épinglé hors des emplacements de découverte et le lanceur forgé à empreinte recalculée.
+
+**Observations sur poste réel** (rapportées par le développeur, non automatisées) :
+
+- Installation sous PowerShell puis réinstallation sous Git Bash : installation déjà à jour, sans confirmation ni réécriture, runtime épinglé 22.20.0 et empreintes des lanceurs inchangés. Cette idempotence croisée a été observée avec le même runtime du kit des deux côtés ; le scénario où les deux environnements présentent deux runtimes candidats différents n'a pas été exercé sur poste réel et reste couvert uniquement par les tests automatisés ci-dessus.
+- Configuration manuelle du PATH utilisateur sans droits administrateur, via la boîte de dialogue des variables d'environnement ; commande `ai-kit` accessible dans un nouveau terminal.
+- Cycle projet réversible (`init`, `doctor`, `uninstall`) et confirmations en majuscules acceptées.
+
+**Reste attendu.** La non-régression Linux finale avant merge, la qualification de la borne Node 22.18.0 sur poste réel (22.13.1 ne sert qu'à l'amorçage et au diagnostic), macOS, et la qualification des paramètres NEOGEN avec la configuration de sécurité d'OpenCode en W6. Ces points figurent dans les limites du [guide technique](GUIDE-TECHNIQUE.md#limites-et-sécurité).
+
 ### Clôture Linux sur Pop!_OS
 
 Recette manuelle validée par le développeur sur le commit `9e6e64a`.

@@ -4,7 +4,7 @@ Le kit prépare un projet neuf ou existant pour travailler avec un assistant de 
 
 ## Reprendre le travail
 
-- La V1 Preview est validée sous Linux x86_64. Le prochain jalon est F. Consulter la [roadmap](docs/ROADMAP.md) pour la séquence F à K et les orientations V2. Chaque lot demande une autorisation distincte.
+- La V1 Preview est validée sous Linux x86_64 et la recette Windows W4.3 est clôturée. Le prochain lot est W6, avant la régression Linux finale, la revue de PR et la publication GitLab ; le lot F reste post-Preview. Consulter la [roadmap](docs/ROADMAP.md) pour la séquence F à K et les orientations V2. Chaque lot demande une autorisation distincte.
 - Pour une question de conception, consulter les décisions et responsabilités concernées dans le [cahier des charges](docs/CAHIER-DES-CHARGES.md). Pour une qualification passée, retrouver le scénario dans le [registre de recette](docs/REGISTRE-RECETTE-MANUELLE.md).
 - Pour intervenir, partir du brief ou de la demande autorisée. Ouvrir les fichiers et les références utiles au problème. Le [README](README.md) décrit les commandes disponibles.
 

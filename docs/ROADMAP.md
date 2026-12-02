@@ -40,7 +40,11 @@ L’ordre proposé est A (installation et Quick Start), B (bootstrap), C (UX), D
 
 **W4 — stabilisation avant merge.** Le développeur rapporte une recette Windows W3 largement réussie. W4 renforce la préservation des fichiers, le retrait du PATH et la résolution d’OpenCode. Le développeur a validé `ai-kit bootstrap --launch` pour partager le lancement natif avec la toolbox. Pour les nouvelles installations, le runtime reste épinglé et l’utilisateur ou l’IT configure le PATH. Seul le retrait des anciennes entrées tracées conserve un accès au registre Windows. La non-régression Linux et les validations Windows encore requises figurent au registre. [Recette W4](REGISTRE-RECETTE-MANUELLE.md#w4--stabilisation-avant-merge)
 
-La recette manuelle W4 est close sous Pop!_OS sur `9e6e64a`, du lanceur global au retrait des deux projets. Le prochain contrôle de plateforme porte sur Windows. macOS reste à qualifier. [Recette Linux sur Pop!_OS](REGISTRE-RECETTE-MANUELLE.md#clôture-linux-sur-pop_os)
+La recette manuelle W4 est close sous Pop!_OS sur `9e6e64a`, du lanceur global au retrait des deux projets. macOS reste à qualifier. [Recette Linux sur Pop!_OS](REGISTRE-RECETTE-MANUELLE.md#clôture-linux-sur-pop_os)
+
+**W4.3 — recette Windows.** Clôturée le 2 décembre 2026 sur le poste du développeur : typecheck et 167 tests sous Node 22.20.0 (158 réussites, 0 échec, 9 exclusions), installation sous PowerShell puis réinstallation sous Git Bash sans réécriture, runtime épinglé 22.20.0 et empreintes des lanceurs conservés sur un Node développeur 22.13.1, configuration manuelle du PATH sans droits administrateur, cycle projet réversible et confirmations en majuscules validés. La non-régression Linux finale reste attendue avant merge. [Recette W4.3](REGISTRE-RECETTE-MANUELLE.md#w43--recette-windows)
+
+**W5 — consolidation documentaire.** README et guide technique actualisés pour la diffusion interne GitLab, en s'appuyant sur les fonctionnalités implémentées et les recettes réalisées : Quick Start court avec prérequis, configuration manuelle du PATH et configuration du modèle pour OpenCode ; guide technique Windows (runtime épinglé, `opencode.cmd`, désinstallation globale) ; limites et sécurité explicitées. [README](../README.md) · [Guide technique](GUIDE-TECHNIQUE.md)
 
 | Étape | Périmètre |
 |---|---|

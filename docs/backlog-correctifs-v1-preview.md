@@ -127,7 +127,7 @@ E.2 validé humainement sur le projet pilote et commité selon le développeur. 
 
 ## W4 — stabilisation avant merge
 
-Contre-revue du commit `b976d7b` par rapport à `main`. Les verdicts portent sur le code audité. La recette Windows des corrections reste ouverte. [Protocole et résultats W4](REGISTRE-RECETTE-MANUELLE.md#w4--stabilisation-avant-merge)
+Contre-revue du commit `b976d7b` par rapport à `main`. Les verdicts portent sur le code audité. La recette Windows des corrections est clôturée en W4.3 ; la non-régression Linux finale reste attendue avant merge. [Protocole et résultats W4](REGISTRE-RECETTE-MANUELLE.md#w4--stabilisation-avant-merge)
 
 | Constat | Verdict | Correction ou preuve attendue |
 |---|---|---|
@@ -146,3 +146,12 @@ Contre-revue du commit `b976d7b` par rapport à `main`. Les verdicts portent sur
 | W4-13 | Confirmé | Réinstallation sans réécriture, vérification de toutes les ressources avant retrait, confirmation et reprise sur erreur. |
 
 **Clôture Linux.** Le développeur a validé la recette Pop!_OS sur `9e6e64a`. Les ajustements issus de la recette masquent les instructions PATH quand le lanceur est accessible, évitent la confirmation de réinstallation à l’identique, acceptent `oui` quelle que soit la casse et orientent vers le retrait manuel en cas de changement de méthode. La qualification Windows W4 reste ouverte. [Recette Linux sur Pop!_OS](REGISTRE-RECETTE-MANUELLE.md#clôture-linux-sur-pop_os)
+
+## W4.3 — recette Windows clôturée
+
+Clôture du 2 décembre 2026 sur le poste du développeur. Les preuves automatisées et les observations sur poste réel sont distinguées dans le [registre](REGISTRE-RECETTE-MANUELLE.md#w43--recette-windows).
+
+- **Automatisé** : typecheck réussi ; 167 tests sous Node 22.20.0, 158 réussites, 0 échec, 9 exclusions.
+- **Poste réel** : installation sous PowerShell puis réinstallation sous Git Bash sans réécriture ; conservation du runtime épinglé (Node développeur 22.13.1, runtime du kit 22.20.0) et des empreintes des lanceurs ; configuration manuelle du PATH sans droits administrateur ; cycle projet réversible et confirmations en majuscules validées.
+
+**Restant** : non-régression Linux finale avant merge, borne Node 22.18.0 à exercer sur poste réel, macOS, qualification des paramètres NEOGEN et de la configuration de sécurité d'OpenCode en W6. La consolidation documentaire W5 (README, guide technique, limites) accompagne cette clôture.
