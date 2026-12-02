@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { chmodSync, copyFileSync, cpSync, existsSync, lstatSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync,
+import { chmodSync, copyFileSync, cpSync, existsSync, lstatSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync,
   writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
@@ -959,4 +959,275 @@ test('le wrapper ignore le Node du projet et refuse un AI_KIT_NODE relatif', t =
   const refused = spawnSync(system, args, options);
   assert.equal(refused.status, 1, refused.stderr + refused.stdout);
   assert.match(refused.stderr, /absolu/);
+});
+
+// W4.3 — Stabilisation du runtime de l'installation globale. Sur ce poste, le
+// Node courant (22.13.1) est un Node d'amorçage : chaque installation passe
+// déjà par la relance de main(), l'épinglage est donc exercé aux deux niveaux.
+// Runtime mis à la portée de la découverte existante (NVM_DIR du test).
+function copieNvm(env, version) {
+  const bin = join(env.home, '.nvm', 'versions', 'node', version, 'bin');
+  mkdirSync(bin, {recursive: true});
+  const cible = join(bin, process.platform === 'win32' ? 'node.exe' : 'node');
+  copyFileSync(compatibleRuntime(), cible);
+  return cible;
+}
+// Runtime hors des emplacements de découverte (aucun PATH/NVM ne le voit).
+function copieRuntime(base, name) {
+  const dir = join(base, name);
+  mkdirSync(dir, {recursive: true});
+  const exe = join(dir, process.platform === 'win32' ? 'node.exe' : 'node');
+  copyFileSync(compatibleRuntime(), exe);
+  return exe;
+}
+
+test('W4.3 — installation neuve sans runtime explicite : découverte préservée', { skip: !compatibleRuntime() }, t => {
+  const env = testEnv(t);
+  const dispo = copieNvm(env, 'v22.20.0');
+  const result = runInstaller([], env, 'oui\n');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.doesNotMatch(result.stdout, /Runtime épinglé conservé/);
+  assert.match(result.stdout, /Installation terminée/);
+  const expected = realpathSync(dispo);
+  const bash = readFileSync(join(env.bin, 'ai-kit'), 'utf8');
+  assert.ok(recognizeManagedLauncher(bash));
+  assert.ok(bash.includes(expected.replaceAll('\\', '/')), bash);
+  if (process.platform === 'win32') {
+    const cmd = readFileSync(join(env.bin, 'ai-kit.cmd'), 'utf8');
+    assert.ok(recognizeManagedLauncher(cmd));
+    assert.ok(cmd.includes(expected), cmd);
+  }
+});
+
+test('W4.3 — réinstallation depuis un autre environnement : runtime épinglé conservé', { skip: !compatibleRuntime() }, t => {
+  const env = testEnv(t);
+  const premier = copieNvm(env, 'v22.20.0');
+  runInstaller([], env, 'oui\n');
+  const before = readFileSync(join(env.bin, 'ai-kit'), 'utf8');
+  const st = lstatSync(join(env.bin, 'ai-kit'), {bigint: true});
+  // Second environnement (Git Bash contre PowerShell) : un autre runtime
+  // compatible passe devant par le PATH, l'épinglage doit primer sur la
+  // découverte. Le runtime épinglé reste un emplacement de découverte (NVM).
+  const second = copieRuntime(env.home, 'second-env');
+  env.value.PATH = dirname(second) + delimiter + env.bin;
+  const result = runInstaller([], env, '');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /Runtime épinglé conservé/);
+  assert.match(result.stdout, /Installation déjà à jour/);
+  assert.doesNotMatch(result.stdout, /Appliquer ces modifications/);
+  assert.equal(readFileSync(join(env.bin, 'ai-kit'), 'utf8'), before);
+  assert.equal(lstatSync(join(env.bin, 'ai-kit'), {bigint: true}).ino, st.ino);
+  if (process.platform === 'win32') {
+    const cmd = readFileSync(join(env.bin, 'ai-kit.cmd'), 'utf8');
+    assert.ok(cmd.includes(premier), cmd);
+  }
+});
+
+test('W4.3 — runtime épinglé hors des emplacements de découverte : choix explicite exigé', { skip: !compatibleRuntime() }, t => {
+  const env = testEnv(t);
+  const premier = copieRuntime(env.home, 'premier');
+  runInstaller(['--runtime', premier], env, 'oui\n');
+  const before = readFileSync(join(env.bin, 'ai-kit'), 'utf8');
+  const result = runInstaller([], env, '');
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout + result.stderr, /hors des emplacements de découverte/);
+  assert.match(result.stdout + result.stderr, /--runtime/);
+  assert.doesNotMatch(result.stdout + result.stderr, /Runtime épinglé conservé/);
+  assert.equal(readFileSync(join(env.bin, 'ai-kit'), 'utf8'), before);
+});
+
+test('W4.3 — changement explicite de runtime : l\'épinglage cède', { skip: !compatibleRuntime() }, t => {
+  const env = testEnv(t);
+  const premier = copieRuntime(env.home, 'premier');
+  const second = copieRuntime(env.home, 'second');
+  runInstaller(['--runtime', premier], env, 'oui\n');
+  const result = runInstaller(['--runtime', second], env, 'oui\n');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.doesNotMatch(result.stdout, /Runtime épinglé conservé/);
+  const bash = readFileSync(join(env.bin, 'ai-kit'), 'utf8');
+  assert.ok(recognizeManagedLauncher(bash));
+  assert.ok(bash.includes(second.replaceAll('\\', '/')), bash);
+  const encore = runInstaller(['--runtime', second], env, '');
+  assert.match(encore.stdout, /Installation déjà à jour/);
+});
+
+test('W4.3 — runtime épinglé devenu indisponible : nouvelle découverte', { skip: !compatibleRuntime() }, t => {
+  const env = testEnv(t);
+  const premier = copieNvm(env, 'v22.20.0');
+  runInstaller([], env, 'oui\n');
+  rmSync(premier);
+  const second = copieNvm(env, 'v22.19.0');
+  const result = runInstaller([], env, 'oui\n');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /Runtime épinglé indisponible ou incompatible/);
+  const expected = realpathSync(second);
+  const bash = readFileSync(join(env.bin, 'ai-kit'), 'utf8');
+  assert.ok(recognizeManagedLauncher(bash));
+  assert.ok(bash.includes(expected.replaceAll('\\', '/')), bash);
+  assert.ok(!bash.includes(premier.replaceAll('\\', '/')), bash);
+});
+
+test('W4.3 — runtime épinglé devenu incompatible (fichier remplacé) : nouvelle découverte',
+  { skip: !compatibleRuntime() }, t => {
+  const env = testEnv(t);
+  const premier = copieNvm(env, 'v22.20.0');
+  runInstaller([], env, 'oui\n');
+  // L'empreinte n'atteste que l'intégrité du lanceur, pas l'état du fichier
+  // pointé : celui-ci doit encore se prouver un Node compatible.
+  writeFileSync(premier, 'ce fichier n\'est plus Node\n');
+  copieNvm(env, 'v22.19.0');
+  const result = runInstaller([], env, 'oui\n');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /Runtime épinglé indisponible ou incompatible/);
+  const bash = readFileSync(join(env.bin, 'ai-kit'), 'utf8');
+  assert.ok(!bash.includes(premier.replaceAll('\\', '/')), bash);
+});
+
+test('W4.3 — lanceurs divergents : refus sûr, aucun remplacement', { skip: process.platform !== 'win32' || !compatibleRuntime() }, t => {
+  const env = testEnv(t);
+  const premier = copieRuntime(env.home, 'premier');
+  const second = copieRuntime(env.home, 'second');
+  runInstaller(['--runtime', premier], env, 'oui\n');
+  const cmd = join(env.bin, 'ai-kit.cmd');
+  writeFileSync(cmd, serializeLauncher(launcherCmdLines(second, join(kit, 'src', 'cli.mjs')), '\r\n'));
+  const bashBefore = readFileSync(join(env.bin, 'ai-kit'), 'utf8');
+  const cmdBefore = readFileSync(cmd, 'utf8');
+  const result = runInstaller([], env, 'oui\n');
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout + result.stderr, /divergents/);
+  assert.match(result.stdout + result.stderr, new RegExp(quoteRegExp(premier)));
+  assert.match(result.stdout + result.stderr, new RegExp(quoteRegExp(second)));
+  assert.equal(readFileSync(join(env.bin, 'ai-kit'), 'utf8'), bashBefore);
+  assert.equal(readFileSync(cmd, 'utf8'), cmdBefore);
+});
+
+test('W4.3 — lanceur altéré sans runtime explicite : refus, épinglage ignoré', { skip: !compatibleRuntime() }, t => {
+  const env = testEnv(t);
+  copieNvm(env, 'v22.20.0');
+  runInstaller([], env, 'oui\n');
+  const target = join(env.bin, 'ai-kit');
+  writeFileSync(target, readFileSync(target, 'utf8').replace('exit 1', 'exit 7'));
+  const before = readFileSync(target, 'utf8');
+  const result = runInstaller([], env, 'oui\n');
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout + result.stderr, /n'a pas été créé par ce kit/);
+  assert.equal(readFileSync(target, 'utf8'), before);
+});
+
+test('W4.3 — amorçage avec un Node incompatible : relance sur le runtime épinglé', { skip: !compatibleRuntime() }, t => {
+  const env = testEnv(t);
+  const premier = copieNvm(env, 'v22.20.0');
+  runInstaller([], env, 'oui\n');
+  const before = readFileSync(join(env.bin, 'ai-kit'), 'utf8');
+  // Sans réutilisation de l'épinglage, la découverte choisirait l'autre runtime.
+  const second = copieRuntime(env.home, 'second-env');
+  env.value.PATH = dirname(second) + delimiter + env.bin;
+  // process.versions est configurable mais non inscriptible : la simulation
+  // d'un Node d'amorçage antérieur passe par une redéfinition explicite.
+  const preload = 'Object.defineProperty(process.versions,"node",{value:"20.15.0"});';
+  const result = spawnSync(process.execPath,
+    ['--import', 'data:text/javascript,' + encodeURIComponent(preload), installer],
+    { env: env.value, input: '', encoding: 'utf8', timeout: 120000 });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stderr, /Node 20\.15\.0 détecté pour l'amorçage\. Relance via/);
+  assert.match(result.stderr, new RegExp(quoteRegExp(premier)));
+  assert.match(result.stdout, /Installation déjà à jour/);
+  assert.equal(readFileSync(join(env.bin, 'ai-kit'), 'utf8'), before);
+});
+
+test('W4.3 — chemin cmd avec % doublé : décodage relu et réinstallation idempotente',
+  { skip: !compatibleRuntime() }, t => {
+  const env = testEnv(t);
+  // Runtime légitime sous un répertoire dont le nom contient un % littéral,
+  // mis à la portée de la découverte via le PATH du test.
+  const dir = join(env.home, 'runt%PC%ime');
+  mkdirSync(dir, {recursive: true});
+  const runtime = join(dir, process.platform === 'win32' ? 'node.exe' : 'node');
+  copyFileSync(compatibleRuntime(), runtime);
+  env.value.PATH = dir + delimiter + env.bin;
+  const result = runInstaller([], env, 'oui\n');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  if (process.platform === 'win32') {
+    const cmd = readFileSync(join(env.bin, 'ai-kit.cmd'), 'utf8');
+    assert.ok(cmd.includes('%%'), 'le % du chemin doit être doublé dans le lanceur cmd');
+    const encore = runInstaller([], env, '');
+    assert.equal(encore.status, 0, encore.stdout + encore.stderr);
+    // Un décodage faux du %% relu rendrait le chemin introuvable et
+    // déclencherait une réécriture : la réinstallation doit rester à jour.
+    assert.match(encore.stdout, /Runtime épinglé conservé/);
+    assert.match(encore.stdout, /Installation déjà à jour/);
+    assert.equal(readFileSync(join(env.bin, 'ai-kit.cmd'), 'utf8'), cmd);
+  }
+});
+
+// Témoin d'exécution : binaire compilé localement avec le compilateur C# du
+// Framework (composant Windows), qui écrit un fichier marqueur à chaque
+// lancement, quelles que soient ses arguments, puis sort avec 0.
+function compilerTemoin(t, dir) {
+  const csc = ['C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe',
+    'C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\csc.exe'].find(existsSync);
+  if (!csc) { t.diagnostic('csc.exe introuvable : témoin d\'exécution indisponible.'); return null; }
+  writeFileSync(join(dir, 'temoin.cs'), [
+    'class Temoin {',
+    '  static int Main() {',
+    '    System.IO.File.WriteAllText(',
+    '      System.Environment.GetEnvironmentVariable("W43_MARQUE"), "exec");',
+    '    return 0;',
+    '  }',
+    '}',
+  ].join('\r\n'));
+  const out = join(dir, 'temoin.exe');
+  const r = spawnSync(csc, ['/nologo', '/out:' + out, join(dir, 'temoin.cs')],
+    { encoding: 'utf8', timeout: 60000, windowsHide: true });
+  if (r.status !== 0) { t.diagnostic('Compilation du témoin impossible : ' + r.stdout + r.stderr); return null; }
+  return out;
+}
+
+test('W4.3 — lanceur forgé (empreinte recalculée) : exécution seulement aux emplacements de découverte',
+  { skip: !compatibleRuntime() || process.platform !== 'win32' }, t => {
+  const env = testEnv(t);
+  const premier = copieNvm(env, 'v22.20.0');
+  runInstaller([], env, 'oui\n');
+  const temoin = compilerTemoin(t, env.home);
+  if (!temoin) { t.skip('csc.exe indisponible : témoin non compilé.'); return; }
+  const bash = join(env.bin, 'ai-kit');
+  const cmd = join(env.bin, 'ai-kit.cmd');
+  // Forgé : format v2 du kit, empreinte sha256 recalculée — elle n'atteste pas
+  // l'auteur. Le chemin épinglé ne doit être exécuté (même par la sonde) que
+  // s'il correspond à un emplacement de découverte existant.
+  const forge = runtime => {
+    writeFileSync(bash, serializeLauncher(launcherBashLines(
+      runtime.replaceAll('\\', '/'), join(kit, 'src', 'cli.mjs'))));
+    writeFileSync(cmd, serializeLauncher(launcherCmdLines(runtime, join(kit, 'src', 'cli.mjs')), '\r\n'));
+  };
+  const intacts = () => [readFileSync(bash, 'utf8'), readFileSync(cmd, 'utf8')];
+  forge(temoin);
+  const avantForge = intacts();
+  const marque = join(env.home, 'marque-temoin');
+  env.value.W43_MARQUE = marque;
+  const refus = runInstaller([], env, 'oui\n');
+  assert.equal(refus.status, 1, refus.stdout + refus.stderr);
+  assert.match(refus.stdout + refus.stderr, /hors des emplacements de découverte/);
+  assert.match(refus.stdout + refus.stderr, /--runtime/);
+  assert.deepEqual(intacts(), avantForge);
+  // Absence d'exécution prouvée par le témoin : ni adoption, ni sonde.
+  assert.ok(!existsSync(marque), 'le runtime hors découverte ne doit pas être exécuté');
+  // Contre-épreuve : le même témoin, copié sous le nom node.exe dans un
+  // répertoire ajouté au PATH du test, devient un candidat de découverte —
+  // la sonde existante s'exécute alors (marqueur présent) mais un binaire qui
+  // ignore la sonde reste rejeté, et le lanceur forgé n'est pas adopté.
+  rmSync(premier, {force: true});
+  const dirTemoin = join(env.home, 'dans-path');
+  mkdirSync(dirTemoin);
+  const temoinPath = join(dirTemoin, process.platform === 'win32' ? 'node.exe' : 'node');
+  copyFileSync(temoin, temoinPath);
+  env.value.PATH = dirTemoin + delimiter + env.value.PATH;
+  forge(temoinPath);
+  const avantForge2 = intacts();
+  const marque2 = join(env.home, 'marque-temoin-2');
+  env.value.W43_MARQUE = marque2;
+  const sonde = runInstaller([], env, 'oui\n');
+  assert.equal(sonde.status, 1, sonde.stdout + sonde.stderr);
+  assert.ok(existsSync(marque2), 'un candidat de découverte est sondé comme les autres');
+  assert.deepEqual(intacts(), avantForge2);
 });

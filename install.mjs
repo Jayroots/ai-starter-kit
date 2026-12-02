@@ -420,6 +420,86 @@ function explicitRuntime(args) {
   if (!args.runtime && absolutePath(envNode) && checkRuntime(envNode)) return envNode;
   return '';
 }
+
+// W4.3 — Reprise : relire le runtime épinglé dans les lanceurs gérés du
+// dossier bin, pour qu'une réinstallation depuis un autre environnement
+// (PATH différent entre PowerShell et Git Bash) conserve le runtime existant.
+// L'empreinte SHA-256 du lanceur atteste l'intégrité du contenu depuis son
+// écriture, pas son auteur : quiconque peut recalculer un sha256. Le chemin
+// relu n'est donc pas une donnée de confiance — voir etatRuntimeEpinglable.
+function sameRuntimePath(a, b) {
+  return process.platform === 'win32'
+    ? a.replaceAll('/', '\\').toLowerCase() === b.replaceAll('/', '\\').toLowerCase()
+    : a === b;
+}
+function pinnedRuntimePath(bin, name) {
+  const existing = launcherState(join(bin, name));
+  if (existing.state !== 'managed') return null;
+  const line = existing.content.split('\n').map(l => l.replace(/\r$/, '')).find(l =>
+    l.startsWith('runtime=') || l.startsWith('set "AI_KIT_RUNTIME='));
+  const m = line && (/^runtime='(.*)'$/.exec(line) || /^set "AI_KIT_RUNTIME=(.*)"$/.exec(line));
+  // Revenir aux conventions d'écriture du lanceur : slashes natifs pour Bash
+  // (toBashPath), apostrophes dé-échappées (bashQuote) et % dé-doublés pour
+  // cmd (toCmdPath).
+  if (!m) return {name, runtime: ''};
+  let runtime = m[1].replaceAll(`'\\''`, `'`);
+  if (process.platform === 'win32') {
+    runtime = name === 'ai-kit.cmd' ? runtime.replaceAll('%%', '%')
+      : runtime.replaceAll('/', '\\');
+  }
+  return {name, runtime};
+}
+// Retour : {kind: 'none'|'pinned'|'divergent', pinned: [{name, runtime}]}.
+function pinnedRuntime(bin) {
+  const names = process.platform === 'win32' ? ['ai-kit', 'ai-kit.cmd'] : ['ai-kit'];
+  const pinned = [];
+  for (const name of names) {
+    const found = pinnedRuntimePath(bin, name);
+    if (!found) continue;
+    if (pinned.length && !sameRuntimePath(pinned[0].runtime, found.runtime)) {
+      pinned.push(found);
+      return {kind: 'divergent', pinned};
+    }
+    pinned.push(found);
+  }
+  return {kind: pinned.length ? 'pinned' : 'none', pinned};
+}
+function refuserDivergents(pin) {
+  console.error('Lanceurs gérés divergents : runtimes épinglés différents.');
+  for (const {name, runtime: value} of pin.pinned) console.error(`  ${name} : ${value || 'illisible'}`);
+  console.error('Le kit ne choisit pas à votre place. Relancez avec --runtime CHEMIN pour fixer le runtime, ou désinstallez avant de réinstaller.');
+  process.exitCode = 1;
+}
+function refuserHorsDecouverte(runtime) {
+  console.error(`Runtime épinglé hors des emplacements de découverte : ${runtime}`);
+  console.error('Le kit ne l\'exécute pas automatiquement. Relancez avec --runtime CHEMIN pour conserver ce runtime ou en choisir un autre.');
+  process.exitCode = 1;
+}
+// Contrôle d'un chemin relu d'un lanceur, sans nouveau mécanisme de confiance :
+// mêmes primitives que la découverte existante. Le fichier doit d'abord être
+// un fichier régulier hors du répertoire courant (trustedCandidate) et
+// correspondre à un emplacement que findRuntimeCandidates aurait retenu ;
+// seule une telle correspondance autorise la sonde de version de la découverte
+// (runNodeVersion + isCompatibleVersion). Sinon rien n'est exécuté.
+// Retour : {kind: 'ok', path} | {kind: 'indisponible'} |
+// {kind: 'incompatible'} | {kind: 'horsDecouverte'}.
+function etatRuntimeEpinglable(path) {
+  const fichier = trustedCandidate(path);
+  if (fichier === null) {
+    // La découverte écarte aussi ce chemin : absent, non régulier ou sous le
+    // répertoire courant. Un fichier absent est indisponible ; s'il existe,
+    // il est hors découverte et demandera un choix explicite (--runtime).
+    let stat = null;
+    try { stat = statSync(path); } catch { /* absent */ }
+    return stat && stat.isFile() ? {kind: 'horsDecouverte'} : {kind: 'indisponible'};
+  }
+  const candidat = findRuntimeCandidates(process.env)
+    .some(c => sameRuntimePath(c, fichier));
+  if (!candidat) return {kind: 'horsDecouverte'};
+  return isCompatibleVersion(runNodeVersion(fichier))
+    ? {kind: 'ok', path: fichier}
+    : {kind: 'incompatible'};
+}
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
@@ -427,11 +507,36 @@ async function main() {
     return;
   }
   if (!isCompatibleVersion(process.versions.node) && !args.uninstall) {
-    const rt = args.runtime || process.env[ENV_NODE] ? explicitRuntime(args) : discoverRuntime();
-    if (!rt) {
-      if (args.runtime || process.env[ENV_NODE]) {
+    let rt = '';
+    if (args.runtime || process.env[ENV_NODE]) {
+      rt = explicitRuntime(args);
+      if (!rt) {
         console.error(`Runtime incompatible ou introuvable : ${args.runtime || process.env[ENV_NODE]}`);
+        guidance();
+        process.exitCode = 1;
+        return;
       }
+    } else {
+      // Réutilisation du runtime épinglé avant la découverte, pour que
+      // l'amorçage ne change pas le runtime selon l'environnement appelant.
+      try {
+        const pin = pinnedRuntime(binDir());
+        if (pin.kind === 'divergent') {
+          refuserDivergents(pin);
+          return;
+        }
+        if (pin.kind === 'pinned') {
+          const etat = etatRuntimeEpinglable(pin.pinned[0].runtime);
+          if (etat.kind === 'horsDecouverte') {
+            refuserHorsDecouverte(pin.pinned[0].runtime);
+            return;
+          }
+          if (etat.kind === 'ok') rt = etat.path;
+        }
+      } catch { /* Dossier bin indisponible : passer par la découverte. */ }
+      if (!rt) rt = discoverRuntime();
+    }
+    if (!rt) {
       guidance();
       process.exitCode = 1;
       return;
@@ -483,11 +588,39 @@ async function install(args) {
       return;
     }
   } else {
-    const discovered = discoverRuntime();
-    try {
-      runtime = discovered ? realpathSync(discovered) : '';
-    } catch {
-      runtime = discovered;
+    // Aucun remplacement explicite demandé : conserver le runtime épinglé
+    // dans les lanceurs gérés plutôt que de redécouvrir un runtime dépendant
+    // de l'environnement appelant. Sans lanceur géré (installation neuve),
+    // la découverte actuelle s'applique.
+    const pin = pinnedRuntime(bin);
+    if (pin.kind === 'divergent') {
+      refuserDivergents(pin);
+      return;
+    }
+    if (pin.kind === 'pinned') {
+      const etat = etatRuntimeEpinglable(pin.pinned[0].runtime);
+      if (etat.kind === 'ok') {
+        runtime = etat.path;
+        console.log(`Runtime épinglé conservé : ${runtime}`);
+      } else if (etat.kind === 'horsDecouverte') {
+        refuserHorsDecouverte(pin.pinned[0].runtime);
+        return;
+      } else {
+        console.log(`Runtime épinglé indisponible ou incompatible : ${pin.pinned[0].runtime}`);
+        const discovered = discoverRuntime();
+        try {
+          runtime = discovered ? realpathSync(discovered) : '';
+        } catch {
+          runtime = discovered;
+        }
+      }
+    } else {
+      const discovered = discoverRuntime();
+      try {
+        runtime = discovered ? realpathSync(discovered) : '';
+      } catch {
+        runtime = discovered;
+      }
     }
   }
   if (runtime) {
