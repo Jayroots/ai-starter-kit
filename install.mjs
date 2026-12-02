@@ -194,10 +194,24 @@ function inspectResource(path, limit) {
       (process.getuid && before.uid !== BigInt(process.getuid()))) return { state: 'foreign' };
   const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
   const fd = openSync(path, flags);
-  const matches = st => st?.isFile() && ['dev', 'ino', 'ctimeNs', 'mtimeNs', 'size', 'mode', 'nlink', 'uid']
-    .every(field => st[field] === before[field]);
+  // libuv antérieur à 1.50 (Node 22.13.1) laisse st_dev à zéro dans lstat sous
+  // Windows (FileFsVolumeInformation répond STATUS_NOT_IMPLEMENTED) alors que
+  // fstat sur le descripteur ouvert rapporte le numéro de série du volume.
+  // Comparé à l'aperçu lstat, fstat ignore alors dev ; l'identité reste portée
+  // par ino, mtimeNs, taille, mode et liens, et la relecture lstat compare
+  // toujours dev. Sans ce contournement, toute inspection croisée échoue sous
+  // un tel Node d'amorçage (recette W4.2 : « Destination changée. » immédiat).
+  const identity = ['ino', 'ctimeNs', 'mtimeNs', 'size', 'mode', 'nlink', 'uid'];
+  // La liste sans dev ne s'applique qu'au croisement lstat/fstat : la relecture
+  // lstat garde toujours dev (cf. commentaire au-dessus).
+  const matches = fields => st =>
+    st?.isFile() && fields.every(field => st[field] === before[field]);
+  const cross = process.platform === 'win32' && before.dev === 0n
+    ? matches(identity)
+    : matches(['dev', ...identity]);
+  const relit = matches(['dev', ...identity]);
   try {
-    if (!matches(fstatSync(fd, {bigint: true}))) throw new Error('Destination changée.');
+    if (!cross(fstatSync(fd, {bigint: true}))) throw new Error('Destination changée.');
     const bytes = Buffer.alloc(Number(before.size));
     let offset = 0;
     while (offset < bytes.length) {
@@ -205,7 +219,7 @@ function inspectResource(path, limit) {
       if (!count) throw new Error('Lecture interrompue.');
       offset += count;
     }
-    if (!matches(fstatSync(fd, {bigint: true})) || !matches(stat())) throw new Error('Destination changée.');
+    if (!cross(fstatSync(fd, {bigint: true})) || !relit(stat())) throw new Error('Destination changée.');
     if (!bytes.equals(Buffer.from(bytes.toString('utf8')))) return {state: 'foreign'};
     return {state: 'file', content: bytes.toString('utf8'), dev: before.dev, ino: before.ino,
       mode: before.mode, changed: before.ctimeNs};
@@ -592,6 +606,21 @@ async function install(args) {
   console.log('Prochaine commande, depuis votre projet : ai-kit toolbox');
 }
 
+// L'entrée PATH du dossier peut servir des outils personnels : seuls les noms
+// gérés par le kit n'empêchent pas son retrait. Une lecture impossible vaut
+// refus de précaution (null).
+const KIT_BIN_NAMES = new Set(['ai-kit', 'ai-kit.cmd', 'ai-kit-path.json']);
+function personalEntries(bin) {
+  let names;
+  try { names = readdirSync(bin); } catch { return null; }
+  return names.filter(name => !KIT_BIN_NAMES.has(name));
+}
+function decrisNoms(names) {
+  return names.length > 5
+    ? `${names.slice(0, 5).join(', ')} et ${names.length - 5} autre(s)`
+    : names.join(', ');
+}
+
 async function uninstall() {
   await header();
   const bin = binDir();
@@ -615,11 +644,33 @@ async function uninstall() {
     .some(file => file.mode !== undefined && !(file.mode & 0o200n))) throw new Error('Retrait refusé : fichier en lecture seule.');
   console.log('Retrait prévu :', ...managed.map(item => item.path));
   if (info) console.log(`Marqueur ${path} et entrée PATH utilisateur ${bin}`);
-  if (!await confirm('Appliquer ce retrait ?')) { console.log('Désinstallation annulée.'); return; }
+  const apercuPersonnels = info ? personalEntries(bin) : null;
+  if (apercuPersonnels?.length) {
+    console.log(`Entrée PATH également utilisée par : ${decrisNoms(apercuPersonnels)}.`);
+  }
+  if (managed.length && !await confirm('Appliquer ce retrait ?')) { console.log('Désinstallation annulée.'); return; }
+  // Le nettoyage du PATH utilisateur et du marqueur demande un consentement
+  // explicite et distinct : sans accord, la désinstallation standard les
+  // préserve et une reprise pourra les retirer plus tard.
+  const retraitPath = !info || await confirm('Retirer aussi le marqueur et l\'entrée PATH utilisateur ? D\'autres outils utilisent peut-être ce répertoire partagé : conservez cette entrée en cas de doute.');
+  if (!managed.length && !retraitPath) {
+    console.log('Marqueur et PATH conservés. Aucun retrait effectué.');
+    return;
+  }
   verifyParents(bin, parents);
-  verifyResource(path, marker, markerState);
   for (const item of launchers) verifyResource(item.path, item.existing, launcherState);
-  if (info) {
+  // L'entrée PATH peut servir des outils personnels : le retrait confirmé
+  // n'aboutit que si le dossier ne contient plus que des fichiers gérés. Le
+  // marqueur reste alors en place et une reprise restera possible.
+  const personnels = info && retraitPath ? personalEntries(bin) : null;
+  const retirePath = info && retraitPath && personnels !== null && personnels.length === 0;
+  if (info && retraitPath && !retirePath) {
+    console.log(personnels === null
+      ? `Entrée PATH conservée : le contenu de ${bin} est illisible.`
+      : `Entrée PATH conservée : le dossier ${bin} est également utilisé par ${decrisNoms(personnels)}.`);
+  }
+  if (retirePath) {
+    verifyResource(path, marker, markerState);
     const outcome = removeUserPathEntry(bin, realRegRunner, info.createdValue);
     if (outcome === 'error') throw new Error('Retrait PATH non confirmé. Marqueur conservé pour la reprise.');
     if (outcome === 'removed' && !broadcastEnvironmentChange()) console.error('Notification du changement de PATH impossible.');
@@ -628,7 +679,8 @@ async function uninstall() {
     changeResource(item.path, item.existing, launcherState);
     console.log(`Retiré : ${item.path}`);
   }
-  if (info) changeResource(path, marker, markerState);
+  if (info && retirePath) changeResource(path, marker, markerState);
+  else if (info) console.log('Marqueur et entrée PATH conservés.');
   console.log(`Désinstallation terminée (${managed.length} lanceur(s)).`);
   console.log('Les projets hôtes conservent leurs ressources (ai-kit uninstall concerne un projet).');
 }

@@ -634,7 +634,7 @@ test('retrait Windows : une erreur registre conserve le marqueur et les lanceurs
     };
     syncBuiltinESMExports();`;
   const run = fail => spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(preload),
-    installer, '--uninstall'], {env:{...env.value, W4_FAIL:fail, W4_NOTIFICATION:notified}, input:'oui\n', encoding:'utf8'});
+    installer, '--uninstall'], {env:{...env.value, W4_FAIL:fail, W4_NOTIFICATION:notified}, input:'oui\noui\n', encoding:'utf8'});
   const failed = run('yes');
   assert.equal(failed.status, 1, failed.stderr);
   assert.equal(readFileSync(marker, 'utf8'), payload);
@@ -643,6 +643,300 @@ test('retrait Windows : une erreur registre conserve le marqueur et les lanceurs
   const resumed = run('no');
   assert.equal(resumed.status, 0, resumed.stderr);
   assert.ok(!existsSync(marker) && !existsSync(launcher));
+  assert.equal(readFileSync(notified, 'utf8'), 'WM_SETTINGCHANGE');
+});
+
+test('W4.2 — désinstallation sous un Node d’amorçage dont lstat rapporte st_dev nul (libuv 1.49)',
+  {skip: process.platform !== 'win32' && 'intégration de la branche Windows, registre simulé'}, t => {
+  const env = testEnv(t);
+  // Prépare une installation historique : deux lanceurs gérés + marqueur valide.
+  const prepare = ({home, bin}) => {
+    writeFileSync(join(bin, 'ai-kit-path.json'),
+      JSON.stringify({entry: bin, type: 'REG_SZ', added: new Date().toISOString()}));
+    writeFileSync(join(bin, 'ai-kit.cmd'),
+      serializeLauncher(launcherCmdLines(process.execPath, installer), '\r\n'));
+    writeFileSync(join(bin, 'ai-kit'),
+      serializeLauncher(launcherBashLines(process.execPath.replaceAll('\\', '/'), installer.replaceAll('\\', '/'))));
+  };
+  prepare(env);
+  // Simuler, avant l'import de l'installateur, le défaut de libuv 1.49
+  // (Node 22.13.1) : lstat rapporte st_dev = 0 alors que fstat sur le
+  // descripteur ouvert rapporte le numéro de série du volume. Le registre et
+  // la notification WM_SETTINGCHANGE sont simulés comme dans le test W4.
+  // Le paramètre lstatSim permet de varier la simulation de st_dev.
+  const regSim = `
+    let value = {type:'String', data: process.env.W42_PATH};
+    const trace = () => fs.writeFileSync(process.env.W42_TRACE, value === null ? 'null' : value.data);
+    cp.spawnSync = (exe, args) => {
+      if (exe.endsWith('reg.exe')) {
+        if (args[0] === 'add') { value.data = args[args.indexOf('/d') + 1]; trace(); return {status: 0}; }
+        if (args[0] === 'delete') { value = null; trace(); return {status: 0}; }
+      }
+      if (exe.endsWith('powershell.exe') && args.at(-1).includes('OpenSubKey')) return {status: 0, stdout: JSON.stringify(value)};
+      if (exe.endsWith('powershell.exe') && args.at(-1).includes('SendMessageTimeout')) {
+        fs.writeFileSync(process.env.W42_NOTIFICATION, 'WM_SETTINGCHANGE');
+        return {status: 0};
+      }
+      throw Error('Appel inattendu');
+    };`;
+  const devToujoursNul = `
+    const lstat = fs.lstatSync;
+    fs.lstatSync = (path, options) => {
+      const st = lstat(path, options);
+      if (st && options?.bigint) st.dev = 0n;
+      return st;
+    };`;
+  const preload = (lstatSim = devToujoursNul) => `
+    import cp from 'node:child_process';
+    import fs from 'node:fs';
+    import {syncBuiltinESMExports} from 'node:module';
+    ${lstatSim}
+    ${regSim}
+    syncBuiltinESMExports();`;
+  const marker = join(env.bin, 'ai-kit-path.json');
+  const notified = join(env.home, 'notification');
+  const traced = join(env.home, 'trace-path');
+  const personal = 'C:\\outils\\perso1;%AUTRE%';
+  const run = (extra, input, lstatSim) => spawnSync(process.execPath,
+    ['--import', 'data:text/javascript,' + encodeURIComponent(preload(lstatSim)), installer, '--uninstall'],
+    {env: {...env.value, ...extra}, input, encoding: 'utf8'});
+  const result = run({W42_PATH: personal + ';' + env.bin, W42_NOTIFICATION: notified, W42_TRACE: traced},
+    'oui\noui\n');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /Désinstallation terminée \(2 lanceur\(s\)\)/);
+  assert.ok(!existsSync(join(env.bin, 'ai-kit')));
+  assert.ok(!existsSync(join(env.bin, 'ai-kit.cmd')));
+  assert.ok(!existsSync(marker));
+  // Seule l'entrée du kit disparaît ; le type et les entrées personnelles sont préservés.
+  assert.equal(readFileSync(traced, 'utf8'), personal);
+  assert.equal(readFileSync(notified, 'utf8'), 'WM_SETTINGCHANGE');
+
+  // Sans le second consentement, la désinstallation standard préserve le
+  // marqueur et le PATH : aucun appel registre, aucune notification.
+  const kept = testEnv(t);
+  prepare(kept);
+  const keptTrace = join(kept.home, 'trace-path');
+  const standard = run({AI_KIT_HOME: kept.home, AI_KIT_BIN_DIR: kept.bin,
+    W42_PATH: personal + ';' + kept.bin, W42_NOTIFICATION: join(kept.home, 'notification'),
+    W42_TRACE: keptTrace}, 'oui\n');
+  assert.equal(standard.status, 0, standard.stdout + standard.stderr);
+  assert.ok(!existsSync(join(kept.bin, 'ai-kit')));
+  assert.ok(!existsSync(join(kept.bin, 'ai-kit.cmd')));
+  assert.ok(existsSync(join(kept.bin, 'ai-kit-path.json')));
+  assert.match(standard.stdout, /Marqueur et entrée PATH conservés/);
+  assert.ok(!existsSync(keptTrace));
+  assert.ok(!existsSync(join(kept.home, 'notification')));
+
+  // La neutralisation de dev n'ouvre pas le retrait à un fichier étranger.
+  const other = testEnv(t);
+  writeFileSync(join(other.bin, 'ai-kit'), 'Mes notes\n');
+  const refused = run({AI_KIT_HOME: other.home, AI_KIT_BIN_DIR: other.bin,
+    W42_PATH: 'C:\\perso', W42_NOTIFICATION: join(other.home, 'notification'),
+    W42_TRACE: join(other.home, 'trace-path')}, 'oui\n');
+  assert.equal(refused.status, 1, refused.stdout + refused.stderr);
+  assert.match(refused.stdout + refused.stderr, /étranger|Retrait refusé/);
+  assert.equal(readFileSync(join(other.bin, 'ai-kit'), 'utf8'), 'Mes notes\n');
+
+  // La relecture lstat conserve dev : si la seconde lecture lstat d'un lanceur
+  // géré rapporte un volume différent de l'aperçu, l'inspection doit échouer
+  // même quand l'aperçu porte st_dev nul — seule la comparaison croisée
+  // lstat/fstat neutralise dev. La divergence est forcée de façon déterministe
+  // sur la seconde lecture de chaque lanceur (dev nul, puis 1n, puis de nouveau
+  // nul pour que les relectures suivantes du flux restent cohérentes entre
+  // elles) ; elle reste détectable aussi bien sous un libuv 1.49, où lstat
+  // rapporte dev nul à chaque lecture, que sous un libuv sain. Le scénario
+  // épingle la décision de conception, non un comportement observé.
+  const devNulPuisEtranger = `
+    const lstat = fs.lstatSync;
+    const compte = new Map();
+    fs.lstatSync = (path, options) => {
+      const st = lstat(path, options);
+      const cle = String(path);
+      if (st && options?.bigint &&
+          (cle.endsWith('ai-kit') || cle.endsWith('ai-kit.cmd'))) {
+        const n = (compte.get(cle) ?? 0) + 1;
+        compte.set(cle, n);
+        st.dev = n === 2 ? 1n : 0n;
+      }
+      return st;
+    };`;
+  const divergent = testEnv(t);
+  prepare(divergent);
+  const echec = run({AI_KIT_HOME: divergent.home, AI_KIT_BIN_DIR: divergent.bin,
+    W42_PATH: personal + ';' + divergent.bin, W42_NOTIFICATION: join(divergent.home, 'notification'),
+    W42_TRACE: join(divergent.home, 'trace-path')}, 'oui\noui\n', devNulPuisEtranger);
+  assert.equal(echec.status, 1, echec.stdout + echec.stderr);
+  assert.match(echec.stdout + echec.stderr, /Destination changée/);
+  // Rien n'est retiré : lanceurs et marqueur intacts, aucun appel registre,
+  // aucune notification.
+  assert.ok(existsSync(join(divergent.bin, 'ai-kit')));
+  assert.ok(existsSync(join(divergent.bin, 'ai-kit.cmd')));
+  assert.ok(existsSync(join(divergent.bin, 'ai-kit-path.json')));
+  assert.ok(!existsSync(join(divergent.home, 'trace-path')));
+  assert.ok(!existsSync(join(divergent.home, 'notification')));
+});
+
+test('reprise du nettoyage historique : lanceurs déjà retirés, marqueur seul',
+  {skip: process.platform !== 'win32' && 'intégration de la branche Windows, registre simulé'}, t => {
+  const env = testEnv(t);
+  writeFileSync(join(env.bin, 'ai-kit-path.json'),
+    JSON.stringify({entry: env.bin, type: 'REG_SZ', added: new Date().toISOString()}));
+  const notified = join(env.home, 'notification');
+  const traced = join(env.home, 'trace-path');
+  const personal = 'C:\\outils\\perso1;%AUTRE%';
+  const preload = `
+    import cp from 'node:child_process';
+    import fs from 'node:fs';
+    import {syncBuiltinESMExports} from 'node:module';
+    let value = {type:'String', data: process.env.W_PATH};
+    const trace = () => fs.writeFileSync(process.env.W_TRACE, value === null ? 'null' : value.data);
+    cp.spawnSync = (exe, args) => {
+      if (exe.endsWith('reg.exe')) {
+        if (args[0] === 'add') { value.data = args[args.indexOf('/d') + 1]; trace(); return {status: 0}; }
+        if (args[0] === 'delete') { value = null; trace(); return {status: 0}; }
+      }
+      if (exe.endsWith('powershell.exe') && args.at(-1).includes('OpenSubKey')) return {status: 0, stdout: JSON.stringify(value)};
+      if (exe.endsWith('powershell.exe') && args.at(-1).includes('SendMessageTimeout')) {
+        fs.writeFileSync(process.env.W_NOTIFICATION, 'WM_SETTINGCHANGE');
+        return {status: 0};
+      }
+      throw Error('Appel inattendu');
+    };
+    syncBuiltinESMExports();`;
+  const run = input => spawnSync(process.execPath,
+    ['--import', 'data:text/javascript,' + encodeURIComponent(preload), installer, '--uninstall'],
+    {env: {...env.value, W_PATH: personal + ';' + env.bin, W_NOTIFICATION: notified, W_TRACE: traced},
+      input, encoding: 'utf8'});
+  // Sans accord, la reprise ne touche à rien.
+  const refus = run('non\n');
+  assert.equal(refus.status, 0, refus.stdout + refus.stderr);
+  assert.match(refus.stdout, /Marqueur et PATH conservés\. Aucun retrait effectué\./);
+  assert.ok(existsSync(join(env.bin, 'ai-kit-path.json')));
+  assert.ok(!existsSync(traced));
+  assert.ok(!existsSync(notified));
+  // Avec accord, le marqueur seul suffit à retirer l'entrée PATH historique.
+  const reprise = run('oui\n');
+  assert.equal(reprise.status, 0, reprise.stdout + reprise.stderr);
+  assert.match(reprise.stdout, /Désinstallation terminée \(0 lanceur\(s\)\)/);
+  assert.ok(!existsSync(join(env.bin, 'ai-kit-path.json')));
+  assert.equal(readFileSync(traced, 'utf8'), personal);
+  assert.equal(readFileSync(notified, 'utf8'), 'WM_SETTINGCHANGE');
+});
+
+test('retrait PATH conservé quand le dossier sert des fichiers personnels',
+  {skip: process.platform !== 'win32' && 'intégration de la branche Windows, registre simulé'}, t => {
+  const env = testEnv(t);
+  writeFileSync(join(env.bin, 'ai-kit-path.json'),
+    JSON.stringify({entry: env.bin, type: 'REG_SZ', added: new Date().toISOString()}));
+  writeFileSync(join(env.bin, 'ai-kit.cmd'),
+    serializeLauncher(launcherCmdLines(process.execPath, installer), '\r\n'));
+  writeFileSync(join(env.bin, 'mes-outils.cmd'), 'outil personnel\n');
+  const notified = join(env.home, 'notification');
+  const traced = join(env.home, 'trace-path');
+  const personal = 'C:\\outils\\perso1;%AUTRE%';
+  const preload = `
+    import cp from 'node:child_process';
+    import fs from 'node:fs';
+    import {syncBuiltinESMExports} from 'node:module';
+    let value = {type:'String', data: process.env.W_PATH};
+    const trace = () => fs.writeFileSync(process.env.W_TRACE, value === null ? 'null' : value.data);
+    cp.spawnSync = (exe, args) => {
+      if (exe.endsWith('reg.exe')) {
+        if (args[0] === 'add') { value.data = args[args.indexOf('/d') + 1]; trace(); return {status: 0}; }
+        if (args[0] === 'delete') { value = null; trace(); return {status: 0}; }
+      }
+      if (exe.endsWith('powershell.exe') && args.at(-1).includes('OpenSubKey')) return {status: 0, stdout: JSON.stringify(value)};
+      if (exe.endsWith('powershell.exe') && args.at(-1).includes('SendMessageTimeout')) {
+        fs.writeFileSync(process.env.W_NOTIFICATION, 'WM_SETTINGCHANGE');
+        return {status: 0};
+      }
+      throw Error('Appel inattendu');
+    };
+    syncBuiltinESMExports();`;
+  const run = input => spawnSync(process.execPath,
+    ['--import', 'data:text/javascript,' + encodeURIComponent(preload), installer, '--uninstall'],
+    {env: {...env.value, W_PATH: personal + ';' + env.bin, W_NOTIFICATION: notified, W_TRACE: traced},
+      input, encoding: 'utf8'});
+  // Même avec les deux accords, l'entrée PATH reste en place.
+  const bloque = run('oui\noui\n');
+  assert.equal(bloque.status, 0, bloque.stdout + bloque.stderr);
+  assert.match(bloque.stdout, /Entrée PATH également utilisée par : mes-outils\.cmd\./);
+  assert.match(bloque.stdout, /Entrée PATH conservée : le dossier .* est également utilisé par mes-outils\.cmd\./);
+  assert.ok(!existsSync(join(env.bin, 'ai-kit.cmd')));
+  assert.ok(existsSync(join(env.bin, 'ai-kit-path.json')));
+  assert.ok(existsSync(join(env.bin, 'mes-outils.cmd')));
+  assert.ok(!existsSync(traced));
+  assert.ok(!existsSync(notified));
+  // Une fois l'obstacle personnel retiré, la reprise achève le nettoyage.
+  rmSync(join(env.bin, 'mes-outils.cmd'));
+  const reprise = run('oui\n');
+  assert.equal(reprise.status, 0, reprise.stdout + reprise.stderr);
+  assert.match(reprise.stdout, /Désinstallation terminée \(0 lanceur\(s\)\)/);
+  assert.ok(!existsSync(join(env.bin, 'ai-kit-path.json')));
+  assert.equal(readFileSync(traced, 'utf8'), personal);
+  assert.equal(readFileSync(notified, 'utf8'), 'WM_SETTINGCHANGE');
+});
+
+test('reprise du nettoyage historique après un accord partiel : oui puis non',
+  {skip: process.platform !== 'win32' && 'intégration de la branche Windows, registre simulé'}, t => {
+  const env = testEnv(t);
+  writeFileSync(join(env.bin, 'ai-kit-path.json'),
+    JSON.stringify({entry: env.bin, type: 'REG_SZ', added: new Date().toISOString()}));
+  writeFileSync(join(env.bin, 'ai-kit.cmd'),
+    serializeLauncher(launcherCmdLines(process.execPath, installer), '\r\n'));
+  writeFileSync(join(env.bin, 'ai-kit'),
+    serializeLauncher(launcherBashLines(process.execPath.replaceAll('\\', '/'), installer.replaceAll('\\', '/'))));
+  const notified = join(env.home, 'notification');
+  const traced = join(env.home, 'trace-path');
+  const personal = 'C:\\outils\\perso1;%AUTRE%';
+  const preload = `
+    import cp from 'node:child_process';
+    import fs from 'node:fs';
+    import {syncBuiltinESMExports} from 'node:module';
+    let value = {type:'String', data: process.env.W_PATH};
+    const trace = () => fs.writeFileSync(process.env.W_TRACE, value === null ? 'null' : value.data);
+    cp.spawnSync = (exe, args) => {
+      if (exe.endsWith('reg.exe')) {
+        if (args[0] === 'add') { value.data = args[args.indexOf('/d') + 1]; trace(); return {status: 0}; }
+        if (args[0] === 'delete') { value = null; trace(); return {status: 0}; }
+      }
+      if (exe.endsWith('powershell.exe') && args.at(-1).includes('OpenSubKey')) return {status: 0, stdout: JSON.stringify(value)};
+      if (exe.endsWith('powershell.exe') && args.at(-1).includes('SendMessageTimeout')) {
+        fs.writeFileSync(process.env.W_NOTIFICATION, 'WM_SETTINGCHANGE');
+        return {status: 0};
+      }
+      throw Error('Appel inattendu');
+    };
+    syncBuiltinESMExports();`;
+  const run = input => spawnSync(process.execPath,
+    ['--import', 'data:text/javascript,' + encodeURIComponent(preload), installer, '--uninstall'],
+    {env: {...env.value, W_PATH: personal + ';' + env.bin, W_NOTIFICATION: notified, W_TRACE: traced},
+      input, encoding: 'utf8'});
+  // Désinstallation avec oui puis non : lanceurs retirés, marqueur et PATH
+  // conservés ; la seconde question recommande la conservation en cas de doute.
+  const partiel = run('oui\nnon\n');
+  assert.equal(partiel.status, 0, partiel.stdout + partiel.stderr);
+  assert.match(partiel.stdout, /Désinstallation terminée \(2 lanceur\(s\)\)/);
+  assert.match(partiel.stdout, /conservez cette entrée en cas de doute/i);
+  assert.match(partiel.stdout, /Marqueur et entrée PATH conservés\./);
+  assert.ok(!existsSync(join(env.bin, 'ai-kit')) && !existsSync(join(env.bin, 'ai-kit.cmd')));
+  assert.ok(existsSync(join(env.bin, 'ai-kit-path.json')));
+  assert.ok(!existsSync(traced));
+  assert.ok(!existsSync(notified));
+  // Reprise : une réponse vide vaut refus, la conservation reste la valeur par
+  // défaut et rien n'est écrit.
+  const vide = run('\n');
+  assert.equal(vide.status, 0, vide.stdout + vide.stderr);
+  assert.match(vide.stdout, /Marqueur et PATH conservés\. Aucun retrait effectué\./);
+  assert.ok(existsSync(join(env.bin, 'ai-kit-path.json')));
+  assert.ok(!existsSync(traced));
+  assert.ok(!existsSync(notified));
+  // La reprise avec accord achève le nettoyage historique.
+  const reprise = run('oui\n');
+  assert.equal(reprise.status, 0, reprise.stdout + reprise.stderr);
+  assert.match(reprise.stdout, /Désinstallation terminée \(0 lanceur\(s\)\)/);
+  assert.ok(!existsSync(join(env.bin, 'ai-kit-path.json')));
+  assert.equal(readFileSync(traced, 'utf8'), personal);
   assert.equal(readFileSync(notified, 'utf8'), 'WM_SETTINGCHANGE');
 });
 
