@@ -15,3 +15,11 @@ export function step(index: number, title: string) {
   const badge = style('identity', ` ${index}/6 `);
   console.log('\n' + badge + '  ' + style('title', title));
 }
+
+export const terminalControls = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+
+export function showPath(value: string) {
+  const safe = Array.from(value, c => terminalControls.test(c) || c === '"'
+    ? '\\u' + c.codePointAt(0)!.toString(16).padStart(4, '0') : c).join('');
+  return '"' + safe + '"';
+}

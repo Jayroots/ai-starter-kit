@@ -1,17 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { accessSync, closeSync, constants, fchmodSync, fstatSync, linkSync, lstatSync, mkdirSync,
   openSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { BigIntStats } from 'node:fs';
-import { targetPath } from './paths.ts';
+import { targetPath, distributionRoot, underHome } from './paths.ts';
 import { byteDiff, digest, hasMarker, locate, textIssue } from './resource.ts';
 import { descriptorIdentity, describeMethod, distributedMethods, qualifiedHost, type ApprovedMethod } from './catalog.ts';
 import { manualRemovalOpenCode, observeOpenCode, renderOpenCode } from './adapters/opencode/adapter.ts';
 import { buildInstallation, recognizeInstallation } from './manifest.ts';
 import type { Installation } from './manifest.ts';
-import { id, inspectFile, stamp, stat } from './inspect-file.ts';
+import { id, inspectFile, stamp, stat, unsafePosix, win32 } from './inspect-file.ts';
 import type { Entry } from './inspect-file.ts';
+import { showPath } from './ui.ts';
 
 const agents = 'AGENTS.md';
 const directory = '.ai-starter-kit';
@@ -23,11 +24,11 @@ type Slots = { next: string, previous: string };
 function inspect(target: string, slots?: Slots, linked = false) {
   const parents: string[] = [];
   const root = targetPath(target, parents);
-  if (lstatSync(root).mode & 0o7002) throw new Error('Permissions dangereuses sur la cible.');
+  if (unsafePosix(lstatSync(root).mode, 0o7002)) throw new Error('Permissions dangereuses sur la cible.');
   const folder = join(root, directory);
   const dir = stat(folder);
   if (dir && !dir.isDirectory()) throw new Error('Destination réservée liée ou non répertoire.');
-  if (dir && dir.mode & 0o7002n) throw new Error('Permissions dangereuses sur le dossier réservé.');
+  if (dir && unsafePosix(dir.mode, 0o7002n)) throw new Error('Permissions dangereuses sur le dossier réservé.');
   const names = dir ? readdirSync(folder).sort() : [];
   const reserved = ['manifest.json', 'retrait.lock'];
   if (slots) reserved.push(slots.next, slots.previous);
@@ -49,13 +50,13 @@ function diagnosis(s: State, installed?: Installation) {
   if (s.lock) return { status: 'incomplet : retrait en cours ou interrompu' };
   if (s.dir && !s.manifest) return { status: 'incomplet ou dossier réservé personnel : manifeste absent' };
   if (s.manifest && !installed) return { status: 'invalide : manifeste inconnu ou altéré' };
-  if (s.manifest && s.manifest.mode & 0o7113) return { status: 'permissions dangereuses sur le manifeste' };
+  if (s.manifest && unsafePosix(s.manifest.mode, 0o7113)) return { status: 'permissions dangereuses sur le manifeste' };
   if (s.extras.length) return { status: 'conflit : contenu inconnu dans le dossier géré' };
   if (!s.agents) return { status: installed ? 'manquant : AGENTS.md' : 'non installé' };
   if (s.agents.links !== 1n) return { status: 'AGENTS.md à liens physiques multiples' };
   const bytes = s.agents.bytes;
   if (!bytes) return { status: 'AGENTS.md : taille excessive' };
-  if (s.agents.mode & 0o7002) return { status: 'permissions dangereuses sur AGENTS.md' };
+  if (unsafePosix(s.agents.mode, 0o7002)) return { status: 'permissions dangereuses sur AGENTS.md' };
   const resource = installed?.resource;
   if (resource?.mode === 'file') {
     return { status: digest(bytes) === resource.hash ? 'intact (fichier)' : 'divergent : AGENTS.md' };
@@ -130,7 +131,7 @@ export function plan(op: Command, target: string, selection?: string, verbose = 
   const remove = op === 'uninstall' && intact;
   const action = install ? 'install' : remove ? 'remove' : null;
   let blocked = !(intact || vacant || (personal && op !== 'uninstall'));
-  const lines = [`Cible ${JSON.stringify(target)} — ${intact ? 'AGENTS.md ' : ''}${status}`];
+  const lines = [`Cible ${showPath(target)} — ${intact ? 'AGENTS.md ' : ''}${status}`];
   if (installed && selection && selection !== (installed.method?.id ?? 'none')) {
     blocked = true;
     lines.push('Changement de méthode refusé. Retirer d’abord l’installation intacte.');
@@ -153,6 +154,9 @@ export function plan(op: Command, target: string, selection?: string, verbose = 
     lines.push((install ? 'Ajouter' : 'Retirer') + ' uniquement le bloc dans AGENTS.md. Conserver le texte personnel.',
       byteDiff(offset, resource.bytes, install, state.agents!.bytes!),
       'Remplacement avec temporaires privés dans ' + directory + '/.');
+    if (process.platform === 'win32') {
+      lines.push('Sous Windows, le nouveau fichier est créé dans .ai-starter-kit. Vérifier ses ACL avant et après remplacement si AGENTS.md porte des autorisations spécifiques.');
+    }
   }
   if (install && !blocked) {
     lines.push('Fichiers à créer', `  ${manifest}`);
@@ -173,6 +177,13 @@ export function plan(op: Command, target: string, selection?: string, verbose = 
   if (!action || blocked) lines.push('Aucune modification.');
   if (state.dir && blocked) lines.push(`Conserver les ressources présentes et le dossier ${directory}/ pour diagnostic.`);
   for (const name of state.extras) lines.push('Conserver ' + JSON.stringify(directory + '/' + name));
+  if (op === 'doctor' && process.platform === 'win32') {
+    // Aucune lecture d'ACL NTFS : l'avis rappelle l'hypothèse de confiance, sans bloquer.
+    lines.push('Avis Windows : les ACL NTFS ne sont pas vérifiées. Utiliser uniquement des emplacements de confiance, non modifiables par des utilisateurs non autorisés.');
+    if (!underHome(resolve(target)) || !underHome(distributionRoot)) {
+      lines.push('Cible ou distribution hors du profil utilisateur : vérifier les droits d’accès avec le propriétaire.');
+    }
+  }
   return { target, state, status, action, blocked, resource, offset, installation, rendered, observed,
     nativeFile, manualConsent, text: lines.join('\n') } as const;
 }
@@ -184,12 +195,27 @@ function createFile(path: string, bytes: Buffer, personal?: Entry) {
     if (personal) {
       const st = fstatSync(fd, {bigint: true});
       if (st.uid !== personal.uid || st.gid !== personal.gid) throw new Error('Propriétaire ou groupe non préservable.');
-      fchmodSync(fd, personal.mode);
+      if (Number(st.mode & 0o7777n) !== personal.mode) fchmodSync(fd, personal.mode);
     }
     return stamp(fstatSync(fd, {bigint: true}), bytes);
   } finally {
     closeSync(fd);
   }
+}
+
+// Sous Windows, NTFS met à jour l'heure de changement d'état (ctimeNs) de façon
+// différée : deux lectures d'un même fichier non modifié peuvent diverger. Les
+// comparaisons d'état entre l'aperçu et l'application neutralisent donc ce champ
+// sur les seules entrées d'identité (agents, manifest, lock, next, previous) ;
+// l'identité (dev/ino), le mode, les liens et le contenu suffisent à détecter un
+// changement réel. Limitation acceptée : une modification purement horodatée
+// (utimes, sans autre changement) n'invalide plus le plan sous Windows.
+const sansHorodatage = (entry: Entry | null) => win32 && entry ? {...entry, changed: 0n} : entry;
+
+function comparable(state: State) {
+  if (!win32) return state;
+  return {...state, agents: sansHorodatage(state.agents), manifest: sansHorodatage(state.manifest),
+    lock: sansHorodatage(state.lock), next: sansHorodatage(state.next), previous: sansHorodatage(state.previous)};
 }
 
 export function apply(preview: ReturnType<typeof plan>) {
@@ -210,10 +236,12 @@ export function apply(preview: ReturnType<typeof plan>) {
     const before = preview.observed.snapshot;
     if (native === 'manual') return kind === preview.observed.kind && isDeepStrictEqual(snapshot, before);
     return snapshot.context === before.context && kind === (nativeFile ? 'exact' : 'absent') &&
-      isDeepStrictEqual(inspectFile(nativePath, 65536, false), nativeFile);
+      // Même neutralisation que l'état : le ChangeTime NTFS du fichier natif peut
+      // être actualisé de façon différée entre l'aperçu et l'application.
+      isDeepStrictEqual(sansHorodatage(inspectFile(nativePath, 65536, false)), sansHorodatage(nativeFile));
   }
   function verify() {
-    if (!isDeepStrictEqual(inspect(target, slots, expected.next?.links === 2n), expected) || !nativeUnchanged()) {
+    if (!isDeepStrictEqual(comparable(inspect(target, slots, expected.next?.links === 2n)), comparable(expected)) || !nativeUnchanged()) {
       throw new Error('Plan périmé : la cible a changé. Relancer doctor.');
     }
   }

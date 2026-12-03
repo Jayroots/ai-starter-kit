@@ -4,8 +4,13 @@ import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:p
 import { fileURLToPath } from 'node:url';
 
 const kit = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
+// Racine de la distribution du kit, utilisée par l'avis Windows du doctor.
+export const distributionRoot = kit;
+export function underHome(path: string) {
+  return contains(homedir(), path);
+}
 
-function contains(parent: string, child: string) {
+export function contains(parent: string, child: string) {
   const rest = relative(parent, child);
   return rest === '' || (rest !== '..' && !rest.startsWith('..' + sep) && !isAbsolute(rest));
 }

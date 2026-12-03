@@ -2,11 +2,12 @@
 const usage = `Usage : ai-kit depuis le projet
   ai-kit catalog
   ai-kit toolbox [--target CHEMIN]
-  ai-kit bootstrap [--target CHEMIN]
+  ai-kit bootstrap [--target CHEMIN] [--launch]
   ai-kit init [--target CHEMIN] [--method ID|none] [--dry-run] [--verbose]
   ai-kit doctor [--target CHEMIN] [--verbose]
   ai-kit uninstall [--target CHEMIN] [--dry-run] [--verbose]
 
+bootstrap prépare la session en lecture seule. --launch ouvre OpenCode dans la cible.
 Sans --target, la cible est le répertoire courant.
 Sans --method, init conserve la sélection installée. Sur une cible neuve, init installe le Core seul (méthode none).
 Consulter catalog pour les méthodes approuvées. Un changement demande un retrait confirmé.`;
@@ -15,6 +16,7 @@ function parseArgs(args: string[]) {
   const [op, ...options] = args;
   if (op !== 'init' && op !== 'uninstall' && op !== 'doctor' && op !== 'bootstrap' && op !== 'toolbox') return;
   let target: string | undefined;
+  let launch = false;
   let dry = false;
   let verbose = false;
   let method: string | undefined;
@@ -25,11 +27,12 @@ function parseArgs(args: string[]) {
     } else if (op === 'init' && options[i] === '--method' && method === undefined) {
       method = options[++i];
       if (!method || method.startsWith('--')) return;
-    } else if (options[i] === '--dry-run' && !dry && (op === 'init' || op === 'uninstall')) dry = true;
+    } else if (op === 'bootstrap' && options[i] === '--launch' && !launch) launch = true;
+    else if (options[i] === '--dry-run' && !dry && (op === 'init' || op === 'uninstall')) dry = true;
     else if (options[i] === '--verbose' && !verbose && op !== 'bootstrap' && op !== 'toolbox') verbose = true;
     else throw new SyntaxError(`Option inconnue, répétée ou incompatible : ${JSON.stringify(options[i])}`);
   }
-  return { op, target: target ?? '.', dry, method, verbose } as const;
+  return { op, target: target ?? '.', dry, method, verbose, launch } as const;
 }
 
 async function* answers() {
@@ -80,7 +83,7 @@ async function main(args: string[]) {
   const target = targetPath(options.target);
   if (options.op === 'bootstrap') {
     const { runBootstrap } = await import('./bootstrap.ts');
-    return runBootstrap(target);
+    return runBootstrap(target, options.launch);
   }
   const { plan } = await import('./installer.ts');
   const { runPlan } = await import('./installer-dialog.ts');

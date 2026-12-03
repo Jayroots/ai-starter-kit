@@ -10,8 +10,8 @@ test('Lanceur Linux : relance, fichier modifié, retrait et collision', {skip:pr
   const bin = join(home, '.local/bin');
   mkdirSync(bin, {recursive:true});
   const launcher = join(bin, 'ai-kit');
-  const env = {...process.env, HOME:home, PATH:[bin,dirname(process.execPath),process.env.PATH].join(':')};
-  const install = (...args) => spawnSync('./install.sh',args,{env,encoding:'utf8'});
+  const env = {...process.env, HOME:home, AI_KIT_HOME:home, AI_KIT_BIN_DIR:bin, AI_KIT_NODE:process.execPath, PATH:[bin,dirname(process.execPath)].join(':')};
+  const install = (...args) => spawnSync('./install.sh',args,{env,input:'oui\n',encoding:'utf8'});
   assert.equal(install().status,0);
   const original = readFileSync(launcher);
   const inode = statSync(launcher).ino;

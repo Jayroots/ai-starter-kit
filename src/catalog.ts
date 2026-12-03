@@ -1,8 +1,9 @@
 import { isUtf8 } from 'node:buffer';
 import { createHash } from 'node:crypto';
-import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpathSync } from 'node:fs';
+import { closeSync, fstatSync, lstatSync, openSync, readSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { safeOpenFlags, sameFileState, unsafePosix, win32 } from './inspect-file.ts';
 
 type Approval = Readonly<{id: string, repository: string, sha256: string, qualifiedHost?: string}>;
 // Seule une décision humaine peut ajouter une entrée à cette liste distribuée.
@@ -79,23 +80,30 @@ export function qualifiedHost(method: ApprovedMethod) {
 function descriptorBytes(root: string, id: string) {
   try {
     requireValid(realpathSync(root) === resolve(root), 'Distribution indirecte.');
-    let parent = root;
-    const parents: string[] = [];
-    for (const component of ['', 'catalog', 'methods', id]) {
-      parent = join(parent, component);
-      const dir = lstatSync(parent, {bigint: true});
-      requireValid(dir.isDirectory() && !(dir.mode & 0o7022n), 'Répertoire du catalogue dangereux.');
-      parents.push(`${dir.dev}/${dir.ino}/${dir.mode}`);
-    }
-    const path = join(parent, 'descriptor.json');
+    const inspectParents = () => {
+      let parent = root;
+      const parents: string[] = [];
+      for (const component of ['', 'catalog', 'methods', id]) {
+        parent = join(parent, component);
+        const dir = lstatSync(parent, {bigint: true});
+        requireValid(dir.isDirectory() && !unsafePosix(dir.mode, 0o7022n), 'Répertoire du catalogue dangereux.');
+        // Sous Windows, une jonction de répertoire se crée sans privilège : refuser
+        // tout composant du catalogue qui ne résoudrait pas sur lui-même.
+        if (win32) requireValid(realpathSync(parent) === resolve(parent), 'Répertoire du catalogue dangereux.');
+        parents.push(`${dir.dev}/${dir.ino}/${dir.mode}`);
+      }
+      return parents.join(':');
+    };
+    const parents = inspectParents();
+    const path = join(root, 'catalog', 'methods', id, 'descriptor.json');
     const before = lstatSync(path, {bigint: true});
-    requireValid(before.isFile() && before.nlink === 1n && !(before.mode & 0o7133n) &&
+    requireValid(before.isFile() && before.nlink === 1n && !unsafePosix(before.mode, 0o7133n) &&
       before.size <= maxDescriptorBytes, 'Fichier de catalogue refusé.');
-    const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    const fd = openSync(path, safeOpenFlags);
     try {
       const checkIdentity = () => {
         const opened = fstatSync(fd, {bigint: true});
-        requireValid(opened.dev === before.dev && opened.ino === before.ino && opened.ctimeNs === before.ctimeNs,
+        requireValid(sameFileState(before, opened) && sameFileState(before, lstatSync(path, {bigint: true})),
           'Fichier de catalogue changé.');
       };
       checkIdentity();
@@ -107,7 +115,8 @@ function descriptorBytes(root: string, id: string) {
         offset += count;
       }
       checkIdentity();
-      return {bytes, identity: [...parents, before.dev, before.ino, before.ctimeNs].join(':')};
+      requireValid(inspectParents() === parents, 'Répertoire du catalogue changé.');
+      return {bytes, identity: [parents, before.dev, before.ino, before.ctimeNs].join(':')};
     } finally {
       closeSync(fd);
     }

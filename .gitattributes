@@ -1,0 +1,10 @@
+# Octets figés : ancrage approuvé et fixtures de recette. Aucune conversion, dans un sens comme dans l'autre, quel que soit core.autocrlf.
+catalog/methods/superpowers/descriptor.json -text
+tests/fixtures/** -text
+
+# Contenu canonique LF : scripts shell et templates déployés dans les projets hôtes.
+*.sh text eol=lf
+templates/** text eol=lf
+
+# Contenu canonique CRLF : cmd.exe interprète mal les fins LF dans les fichiers batch.
+*.cmd text eol=crlf

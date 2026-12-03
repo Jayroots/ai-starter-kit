@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { linkDirectory, win32 } from './project-fixture.mjs';
 import { formatCatalog, readApprovedCatalog } from '../src/catalog.ts';
 import { renderOpenCode } from '../src/adapters/opencode/adapter.ts';
 
@@ -97,19 +98,24 @@ test('C13 — parents et fichiers dangereux refusés à la lecture', t => {
     renameSync(path, path + '.original');
     link(path + '.original', path);
   }
+  // Sous Windows : un lien symbolique de fichier exige un privilège, mkfifo
+  // n'existe pas et les bits de mode POSIX ne sont pas applicables. Le lien physique, le répertoire et la jonction
+  // ont chacun un cas distinct.
   const cases = {
-    'lien symbolique': path => replaceWithLink(path, symlinkSync),
+    ...win32 ? {} : {'lien symbolique': path => replaceWithLink(path, symlinkSync)},
     'lien physique': path => replaceWithLink(path, linkSync),
     'répertoire': path => { rmSync(path); mkdirSync(path); },
-    'FIFO': path => { rmSync(path); assert.equal(spawnSync('mkfifo', [path]).status, 0); },
-    'parent lié': path => replaceWithLink(dirname(path), symlinkSync),
-    'catalogue lié': (path, root) => replaceWithLink(join(root, 'catalog'), symlinkSync),
-    'exécutable': path => chmodSync(path, 0o700),
-    'setuid': path => chmodSync(path, 0o4600),
-    'fichier inscriptible par tous': path => chmodSync(path, 0o666),
-    'parent inscriptible par tous': path => chmodSync(dirname(path), 0o777),
-    'ancêtre inscriptible par le groupe': (path, root) => chmodSync(join(root, 'catalog/methods'), 0o775),
-    'racine inscriptible par tous': (path, root) => chmodSync(root, 0o777)
+    ...win32 ? {} : {'FIFO': path => { rmSync(path); assert.equal(spawnSync('mkfifo', [path]).status, 0); }},
+    'parent lié': path => replaceWithLink(dirname(path), (target, link) => linkDirectory(target, link)),
+    'catalogue lié': (path, root) => replaceWithLink(join(root, 'catalog'), (target, link) => linkDirectory(target, link)),
+    ...win32 ? {} : {
+      'exécutable': path => chmodSync(path, 0o700),
+      'setuid': path => chmodSync(path, 0o4600),
+      'fichier inscriptible par tous': path => chmodSync(path, 0o666),
+      'parent inscriptible par tous': path => chmodSync(dirname(path), 0o777),
+      'ancêtre inscriptible par le groupe': (path, root) => chmodSync(join(root, 'catalog/methods'), 0o775),
+      'racine inscriptible par tous': (path, root) => chmodSync(root, 0o777)
+    }
   };
   for (const [kind, prepare] of Object.entries(cases)) {
     const {root, path} = distribution(t);

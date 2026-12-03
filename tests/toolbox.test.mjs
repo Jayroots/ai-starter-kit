@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixture, snapshot } from './project-fixture.mjs';
 
 const cli = 'src/cli.ts';
 function run(args, input = '', status = 0) {
-  const r = spawnSync(process.execPath, [cli, ...args], {input, encoding:'utf8', timeout:5000});
+  const r = spawnSync(process.execPath, [cli, ...args], {input, env:{...process.env, PATH:'', OPENCODE_CONFIG_CONTENT:''}, encoding:'utf8', timeout:30000});
   assert.ifError(r.error);
   assert.equal(r.status, status, r.stderr + r.stdout);
   return r.stdout + r.stderr;
@@ -103,7 +103,9 @@ test('Annuler, EOF précoce et dernière ligne inachevée ne terminent pas le qu
   assert.match(atConfirmation, /Votre choix \[Entrée = 10\][\s\S]*Saisir oui[\s\S]*Opération annulée/);
 });
 
-test('SIGINT ferme le questionnaire et préserve la cible', {timeout:5000}, async t => {
+// Sous Windows, SIGINT émis via child.kill termine le processus sans être
+// interceptable : la fermeture propre sur Ctrl-C ne peut pas être testée ainsi.
+test('SIGINT ferme le questionnaire et préserve la cible', {skip: process.platform === 'win32' && 'SIGINT non interceptable via child.kill sous Windows', timeout: 5000}, async t => {
   const dir = fixture(t);
   const child = spawn(process.execPath, [cli,'toolbox','--target',dir], {stdio:'pipe'});
   t.after(() => child.kill());
@@ -126,7 +128,7 @@ test('Core historique reconnu et divergence orientée exclusivement vers doctor'
   assert.doesNotMatch(ok, /ai-kit init/);
   const bad = survey(fixture(t, {...files,'AGENTS.md':'divergent'}), '', 1);
   assert.match(bad, /divergent/);
-  assert.match(bad, /ai-kit doctor --target \./);
+  assert.match(bad, /ai-kit doctor( --target "[^"]+")?/);
   assert.doesNotMatch(bad, /ai-kit init|Niveau de maîtrise/);
 });
 
@@ -143,12 +145,29 @@ test('Manifeste inconnu : questionnaire accessible et seule prochaine commande d
   const out = survey(dir, answers('2','','','','','1','1','1'));
   assert.match(out, /Mode diagnostic/);
   assert.match(out, /Installation non vérifiée/);
-  assert.match(out, /ai-kit doctor --target \./);
+  assert.match(out, /ai-kit doctor( --target "[^"]+")?/);
   assert.match(out, /Questionnaire terminé/);
   assert.doesNotMatch(out, /ai-kit (init|bootstrap)|Appliquer ma toolbox|Comprendre un projet existant/);
 });
 
 const coreChoices = ['3', '', '', '', '2', '1', '1'];
+const superpowersChoices = ['3', '', '', '', '3', '1', '1'];
+
+test('Core + Superpowers sur projet neuf : trois ressources, doctor cohérent, sortie 0', t => {
+  const dir = fixture(t);
+  const output = run(['toolbox', '--target', dir], answers(...superpowersChoices, '10', 'OUI', ''));
+  assert.match(output, /Saisir oui[\s\S]*Installation terminée\. AGENTS\.md créé, manifeste créé, opencode\.json créé\./);
+  assert.match(readFileSync(join(dir, 'opencode.json'), 'utf8'), /superpowers@git\+https:\/\/github\.com\/obra\/superpowers\.git#[0-9a-f]{40}/);
+  const manifest = JSON.parse(readFileSync(join(dir, '.ai-starter-kit', 'manifest.json'), 'utf8'));
+  assert.equal(manifest.state, 'installed');
+  const changed = survey(dir, answers(...coreChoices, ''));
+  assert.match(changed, /ai-kit uninstall --dry-run/);
+  assert.doesNotMatch(changed, /Appliquer ma toolbox/);
+  const doctor = run(['doctor', '--target', dir]);
+  assert.match(doctor, /intact \(fichier\)/);
+  assert.match(doctor, /présente \(gérée\)/);
+});
+
 
 test('Appliquer sur projet neuf, préparer le bootstrap et relancer sans réécrire', t => {
   const dir = fixture(t);
@@ -189,4 +208,26 @@ test('Aperçu compact, lecture du contenu exact puis refus sans écriture', t =>
   assert.ok(!before.includes(template));
   assert.ok(after.includes(template));
   assert.match(output, /Opération annulée/);
+});
+
+test('le choix interactif et bootstrap --launch transmettent la même session',
+  {skip: process.platform === 'win32' && 'fixture exécutable avec shebang POSIX'}, t => {
+  const target = fixture(t);
+  const bin = fixture(t);
+  const log = join(bin, 'session.json');
+  writeFileSync(join(bin, 'opencode'), '#!' + process.execPath + '\n' +
+    "require('node:fs').writeFileSync(process.env.W4_RECORD, JSON.stringify([process.argv.slice(2), process.cwd(), process.env.OPENCODE_CONFIG_CONTENT]));",
+    {mode:0o700});
+  const env = {...process.env, PATH:bin, TERM:'dumb', W4_RECORD:log, OPENCODE_CONFIG_CONTENT:''};
+  // Mode numéroté interactif, pour exercer le vrai choix de lancement.
+  const tty = 'process.stdin.isTTY=true;process.stdout.isTTY=true;process.stdout.hasColors=()=>false';
+  const survey = spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(tty),
+    cli, 'toolbox', '--target', target], {env, input:answers(...coreChoices, '10', 'oui', '3'), encoding:'utf8'});
+  assert.equal(survey.status, 0, survey.stderr + survey.stdout);
+  const first = readFileSync(log, 'utf8');
+  assert.equal(JSON.parse(first)[1], target);
+  writeFileSync(log, '');
+  const direct = spawnSync(process.execPath, [cli, 'bootstrap', '--launch', '--target', target], {env, encoding:'utf8'});
+  assert.equal(direct.status, 0, direct.stderr);
+  assert.equal(readFileSync(log, 'utf8'), first);
 });

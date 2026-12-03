@@ -4,6 +4,25 @@ import type { BigIntStats } from 'node:fs';
 export const id = (st: BigIntStats) => st.dev + '/' + st.ino;
 export const stat = (path: string) => lstatSync(path, { bigint: true, throwIfNoEntry: false });
 
+export const win32 = process.platform === 'win32';
+// Sous Windows, O_NOFOLLOW et O_NONBLOCK n'existent pas ; construire les flags
+// explicitement plutôt que d'additionner des constantes undefined (silencieusement 0).
+export const safeOpenFlags = win32 ? constants.O_RDONLY
+  : constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+// Les masques de politique POSIX ne décrivent pas les ACL Windows. On conserve
+// toutefois le mode observé (dont la lecture seule) dans les comparaisons d’état.
+export function unsafePosix(mode: bigint | number, mask: bigint | number) {
+  if (win32) return false;
+  const bits = typeof mode === 'bigint' ? mode : BigInt(mode);
+  const refused = typeof mask === 'bigint' ? mask : BigInt(mask);
+  return (bits & refused) !== 0n;
+}
+
+export function sameFileState(a: BigIntStats, b: BigIntStats | undefined) {
+  return b?.isFile() && a.dev === b.dev && a.ino === b.ino && a.ctimeNs === b.ctimeNs &&
+    a.mode === b.mode && a.size === b.size && a.nlink === b.nlink && a.mtimeNs === b.mtimeNs;
+}
+
 export function stamp(st: BigIntStats, bytes: Buffer | null) {
   return { id: id(st), changed: st.ctimeNs, links: st.nlink, mode: Number(st.mode & 0o7777n),
     uid: st.uid, gid: st.gid, bytes };
@@ -15,11 +34,11 @@ export function inspectFile(path: string, limit: number, linked: boolean, largeM
   if (!st) return null;
   if (!st.isFile()) throw new Error('Destination liée ou non régulière : ' + JSON.stringify(path));
   if (st.size > limit || (st.nlink !== 1n && !linked)) return stamp(st, null);
-  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  const fd = openSync(path, safeOpenFlags);
   try {
     const same = () => {
       const opened = fstatSync(fd, { bigint: true });
-      if (id(opened) !== id(st) || opened.ctimeNs !== st.ctimeNs) throw new Error('Fichier changé pendant la lecture.');
+      if (!sameFileState(st, opened) || !sameFileState(st, stat(path))) throw new Error('Fichier changé pendant la lecture.');
     };
     same();
     if (largeManifest && st.size > 4096n) {

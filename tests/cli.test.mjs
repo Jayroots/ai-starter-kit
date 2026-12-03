@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync, spawn } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync, readdirSync, lstatSync,
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, lstatSync,
   unlinkSync, symlinkSync, renameSync, chmodSync, linkSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { apply, plan } from '../src/installer.ts';
 import test from 'node:test';
-import { fixture, snapshot } from './project-fixture.mjs';
+import { fixture, snapshot, assertModePreserved, linkDirectory, trackDescriptors, win32 } from './project-fixture.mjs';
 
 const kit = fileURLToPath(new URL('../', import.meta.url));
 const cli = join(kit, 'src/cli.ts');
@@ -132,17 +133,19 @@ test('A07/A09/A10 — divergence, absence et ajout personnel conservés', t => {
 test('A11 — racines protégées, parents et destinations liés', t => {
   const dir = fixture(t);
   const outside = fixture(t, { 'AGENTS.md': 'privé' });
-  symlinkSync(outside, join(dir, 'alias'), 'dir');
+  linkDirectory(outside, join(dir, 'alias'));
   for (const target of [kit, join(kit, 'docs'), resolve(kit, '..'), homedir(), resolve('/'), tmpdir(),
     join(dir, 'alias'), join(dir, 'alias') + '/..']) {
     assert.match(run(command('init', target, '--dry-run'), 1), /protégée|liée|lié/);
   }
   const before = snapshot(outside);
-  for (const dest of ['AGENTS.md', meta, manifest]) {
+  // Sous Windows, un lien symbolique de fichier exige un privilège : seul le lien
+  // du dossier réservé est testé ; il emprunte le même contrôle de type via lstat.
+  for (const dest of win32 ? [meta] : ['AGENTS.md', meta, manifest]) {
     const project = fixture(t);
     if (dest === manifest) mkdirSync(join(project, meta));
-    const folder = dest === meta;
-    symlinkSync(folder ? outside : join(outside, 'AGENTS.md'), join(project, dest), folder ? 'dir' : 'file');
+    if (dest === meta) linkDirectory(outside, join(project, dest));
+    else symlinkSync(join(outside, 'AGENTS.md'), join(project, dest), 'file');
     const initial = snapshot(project);
     for (const op of ['init', 'uninstall', 'doctor']) {
       assert.match(run(command(op, project), 1, 'oui\n'), /liée/);
@@ -340,12 +343,12 @@ test('B08/B09/B18/B20 — variantes UTF-8, fins de ligne, permissions et concisi
     const block = zone(eol, separator);
     assert.ok(block.includes(concise));
     assert.deepEqual(readFileSync(file), Buffer.from(initial + block));
-    assert.equal(lstatSync(file).mode & 0o777, 0o640);
+    assertModePreserved(file, 0o640);
     assert.equal(JSON.parse(readFileSync(join(dir, manifest))).mode, 'block');
     assert.match(run(command('doctor', dir)), /intact.*bloc/);
     run(command('uninstall', dir), 0, 'oui\n');
     assert.deepEqual(readFileSync(file), Buffer.from(initial));
-    assert.equal(lstatSync(file).mode & 0o777, 0o640);
+    assertModePreserved(file, 0o640);
   }
 });
 
@@ -429,9 +432,12 @@ test('B10 — entrées hors limites, lien physique, FIFO et liens symboliques', 
     [Buffer.from([65, 0, 66]), /binaire/], [Buffer.alloc(2 ** 20 + 1, 65), /taille/], [Buffer.alloc(2 ** 20, 65), /taille/]]) {
     blocked(fixture(t, {'AGENTS.md': bytes}), issue);
   }
-  for (const kind of ['hard', 'fifo', 'sym']) {
+  // Sous Windows : mkfifo n'existe pas et un lien symbolique de fichier exige un
+  // privilège. Un répertoire exerce le refus de type sur les deux plateformes.
+  for (const kind of win32 ? ['hard', 'directory'] : ['hard', 'directory', 'fifo', 'sym']) {
     const dir = fixture(t);
     const path = join(dir, 'AGENTS.md');
+    if (kind === 'directory') mkdirSync(path);
     if (kind === 'hard') linkSync(join(outside, 'AGENTS.md'), path);
     if (kind === 'sym') symlinkSync(join(outside, 'AGENTS.md'), path);
     if (kind === 'fifo') {
@@ -442,7 +448,7 @@ test('B10 — entrées hors limites, lien physique, FIFO et liens symboliques', 
     assert.deepEqual(snapshot(outside), untouched);
   }
   const parent = fixture(t);
-  symlinkSync(outside, join(parent, 'alias'));
+  linkDirectory(outside, join(parent, 'alias'));
   run(command('init', join(parent, 'alias')), 1, 'oui\n');
   assert.deepEqual(snapshot(outside), untouched);
 });
@@ -514,29 +520,49 @@ test('B13 — concurrence sur un bloc et état final exact', async t => {
 function inject(script) {
   const code = `import fs from 'node:fs';
     import {syncBuiltinESMExports} from 'node:module';
+    ${trackDescriptors}
     ${script}
     syncBuiltinESMExports();`;
   return ['--import', 'data:text/javascript,' + encodeURIComponent(code)];
 }
 
+test('la création conserve l’identité du descripteur jusqu’à la vérification suivante', t => {
+  const dir = fixture(t);
+  const path = join(dir, 'AGENTS.md');
+  const script = `
+    const close = fs.closeSync;
+    fs.closeSync = fd => {
+      const file = pathsByFd.get(fd);
+      close(fd);
+      if (file === ${JSON.stringify(path)} && !fs.existsSync(file + '.initial')) {
+        fs.renameSync(file, file + '.initial');
+        fs.copyFileSync(file + '.initial', file);
+        fs.chmodSync(file, fs.statSync(file + '.initial').mode);
+      }
+    };`;
+  assert.match(run(command('init', dir), 1, 'oui\n', inject(script)), /Plan périmé/);
+  assert.deepEqual(readFileSync(path), readFileSync(path + '.initial'));
+  assert.ok(!existsSync(join(dir, manifest)));
+});
+
 test('B14/B18 — interruptions aux frontières de publication, manifeste, verrou et dossier', t => {
   for (const op of ['init', 'uninstall']) {
     const steps = [
-      ['openSync', "p.endsWith('/nouveau.tmp') && args[0] === 'wx'", 'after', 'old'],
-      ['renameSync', "p.endsWith('/AGENTS.md')", 'before', 'old'],
-      ['renameSync', "p.endsWith('/AGENTS.md')", 'after', 'absent'],
-      ['linkSync', "p.endsWith('/nouveau.tmp')", 'after', 'new'],
-      ['unlinkSync', "p.endsWith('/nouveau.tmp')", 'after', 'new'],
-      ['unlinkSync', "p.includes('/original-')", 'after', 'new'],
+      ['openSync', "norm(p).endsWith('/nouveau.tmp') && args[0] === 'wx'", 'after', 'old'],
+      ['renameSync', "norm(p).endsWith('/AGENTS.md')", 'before', 'old'],
+      ['renameSync', "norm(p).endsWith('/AGENTS.md')", 'after', 'absent'],
+      ['linkSync', "norm(p).endsWith('/nouveau.tmp')", 'after', 'new'],
+      ['unlinkSync', "norm(p).endsWith('/nouveau.tmp')", 'after', 'new'],
+      ['unlinkSync', "norm(p).includes('/original-')", 'after', 'new'],
     ];
     if (op === 'init') steps.push(
-      ['openSync', "p.endsWith('/manifest.json') && args[0] === 'wx'", 'before', 'new'],
-      ['openSync', "p.endsWith('/manifest.json') && args[0] === 'wx'", 'after', 'new'],
-      ['writeFileSync', "typeof p === 'number' && fs.readlinkSync('/proc/self/fd/' + p).endsWith('/manifest.json')", 'after', 'complete']);
+      ['openSync', "norm(p).endsWith('/manifest.json') && args[0] === 'wx'", 'before', 'new'],
+      ['openSync', "norm(p).endsWith('/manifest.json') && args[0] === 'wx'", 'after', 'new'],
+      ['writeFileSync', "typeof p === 'number' && norm(pathsByFd.get(p)).endsWith('/manifest.json')", 'after', 'complete']);
     else steps.push(
-      ['unlinkSync', "p.endsWith('/manifest.json')", 'after', 'new'],
-      ['unlinkSync', "p.endsWith('/retrait.lock')", 'after', 'new'],
-      ['rmdirSync', "p.endsWith('/.ai-starter-kit')", 'after', 'complete']);
+      ['unlinkSync', "norm(p).endsWith('/manifest.json')", 'after', 'new'],
+      ['unlinkSync', "norm(p).endsWith('/retrait.lock')", 'after', 'new'],
+      ['rmdirSync', "norm(p).endsWith('/.ai-starter-kit')", 'after', 'complete']);
     for (const [method, match, when, state] of steps) {
       const dir = fixture(t, {'AGENTS.md': 'notes'});
       if (op === 'uninstall') install(dir);
@@ -545,6 +571,7 @@ test('B14/B18 — interruptions aux frontières de publication, manifeste, verro
       const script = `
         const method = ${JSON.stringify(method)};
         const fn = fs[method];
+        const norm = p => typeof p === 'string' ? p.replace(/\\\\/g, '/') : p;
         fs[method] = function(p, ...args) {
           const hit = (typeof p === 'string' || typeof p === 'number') && (${match});
           if (hit && '${when}' === 'before') process.exit(70);
@@ -579,7 +606,7 @@ test('B14/B18 — écriture courte en échec, échec du déplacement et occupati
       const inode = lstatSync(path).ino;
       const scripts = {
         write: `const write = fs.writeFileSync; fs.writeFileSync = function(fd, bytes) {
-          if (fs.readlinkSync('/proc/self/fd/' + fd).endsWith('/nouveau.tmp')) {
+          if (pathsByFd.get(fd)?.split(/[\\\\/]/).at(-1) === 'nouveau.tmp') {
             write(fd, bytes.subarray(0, 2)); throw Error('écriture interrompue');
           }
           return write(fd, bytes);
@@ -638,7 +665,7 @@ for (const {name, before, installed, manifest: record} of lot02) {
     }
     run(command('uninstall', dir), 0, 'oui\n');
     assert.deepEqual(snapshot(dir), before === null ? [] : [['AGENTS.md', Buffer.from(before).toString('hex')]]);
-    if (before !== null) assert.equal(lstatSync(join(dir, 'AGENTS.md')).mode & 0o777, 0o640);
+    if (before !== null) assertModePreserved(join(dir, 'AGENTS.md'), 0o640);
   });
 }
 
@@ -652,16 +679,78 @@ test('DX-A03 — le manifeste détaillé est facultatif, le diff reste visible',
   assert.match(verbose, /AGENTS.md, octet 9/);
 });
 
+test('DX-A07 — avis ACL Windows limité au remplacement d’un AGENTS.md personnel', t => {
+  const attendu = process.platform === 'win32';
+  // a7f0eee a reformulé l'avis : « Vérifier ses ACL avant et après remplacement ».
+  const avis = 'Vérifier ses ACL';
+  const personal = fixture(t, {'AGENTS.md': 'notes'});
+  assert.equal(run(command('init', personal, '--dry-run')).includes(avis), attendu);
+  const vacant = fixture(t);
+  assert.equal(run(command('init', vacant, '--dry-run')).includes(avis), false);
+  install(personal);
+  assert.equal(run(command('uninstall', personal, '--dry-run')).includes(avis), attendu);
+  assert.equal(run(command('doctor', personal)).includes(avis), false);
+});
+
 test('Les cinq commandes utilisent la cible courante via le binaire npm', t => {
   const dir = fixture(t, {'notes.txt': 'personnel'});
   const before = snapshot(dir);
+  // La cible est affichée telle quelle, sans antislashs doublés sous Windows.
+  const shown = dir;
   for (const args of [['toolbox'], ['init', '--dry-run'], ['doctor'], ['bootstrap'], ['uninstall', '--dry-run']]) {
     const r = spawnSync(process.execPath, [join(kit, 'src/cli.mjs'), ...args], {
       cwd: dir, input: '', encoding: 'utf8', timeout: 10000
     });
     assert.ifError(r.error);
     assert.match(r.stdout + r.stderr, /Cible /);
-    assert.ok((r.stdout + r.stderr).includes(dir));
+    assert.ok((r.stdout + r.stderr).includes(shown));
     assert.deepEqual(snapshot(dir), before);
   }
+});
+
+test('un changement de mode observé après aperçu suspend la publication', t => {
+  const dir = fixture(t, {'AGENTS.md':'personnel'});
+  const file = join(dir, 'AGENTS.md');
+  chmodSync(file, 0o600);
+  const preview = plan('init', dir);
+  try {
+    chmodSync(file, 0o400);
+    assert.throws(() => apply(preview), /Plan périmé/);
+    assert.deepEqual(readdirSync(dir), ['AGENTS.md']);
+    assert.equal(readFileSync(file, 'utf8'), 'personnel');
+  } finally { chmodSync(file, 0o600); }
+});
+
+test('une dérive isolée de l\'horodatage NTFS n\'invalide pas le plan Windows',
+  {skip: !win32 && 'la neutralisation du ChangeTime différé ne concerne que Windows'}, t => {
+  const dir = fixture(t, {'AGENTS.md':'personnel'});
+  const preview = plan('init', dir);
+  // Flush différé du ChangeTime NTFS simulé : seul l'horodatage de l'entrée
+  // diffère entre l'aperçu et l'application, sans autre modification.
+  const derive = {...preview, state: {...preview.state,
+    agents: {...preview.state.agents, changed: preview.state.agents.changed + 987654321n}}};
+  apply(derive);
+  assert.deepEqual(readdirSync(dir).sort(), ['.ai-starter-kit', 'AGENTS.md']);
+  assert.notEqual(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), 'personnel');
+});
+
+test('une modification de contenu entre aperçu et application suspend la publication', t => {
+  const dir = fixture(t, {'AGENTS.md':'personnel'});
+  const file = join(dir, 'AGENTS.md');
+  const preview = plan('init', dir);
+  writeFileSync(file, 'remplacé');
+  assert.throws(() => apply(preview), /Plan périmé/);
+  assert.deepEqual(readdirSync(dir), ['AGENTS.md']);
+  assert.equal(readFileSync(file, 'utf8'), 'remplacé');
+});
+
+test('une substitution de fichier entre aperçu et application suspend la publication', t => {
+  const dir = fixture(t, {'AGENTS.md':'personnel'});
+  const file = join(dir, 'AGENTS.md');
+  const preview = plan('init', dir);
+  unlinkSync(file);
+  writeFileSync(file, 'personnel'); // mêmes octets, identité (dev/ino) nouvelle
+  assert.throws(() => apply(preview), /Plan périmé/);
+  assert.deepEqual(readdirSync(dir), ['AGENTS.md']);
+  assert.equal(readFileSync(file, 'utf8'), 'personnel');
 });

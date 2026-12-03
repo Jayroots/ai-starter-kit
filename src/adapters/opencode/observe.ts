@@ -4,7 +4,7 @@ import { opendirSync, realpathSync } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
 import { join } from 'node:path';
 import type { ApprovedMethod } from '../../catalog.ts';
-import { inspectFile, stat } from '../../inspect-file.ts';
+import { inspectFile, sameFileState, stat, unsafePosix, win32 } from '../../inspect-file.ts';
 
 const configLimit = 1024 * 1024;
 const directoryLimit = 1024;
@@ -75,12 +75,16 @@ function inspectConfig(bytes: Buffer, method: ApprovedMethod, reference: string)
 
 function metadata(st: BigIntStats, root = false) {
   // Les créations du CLI modifient les dates et le nombre de liens de la racine.
-  return [st.dev, st.ino, st.mode, st.uid, st.gid, ...(root ? [] : [st.nlink, st.ctimeNs])].join(':');
+  // Sous Windows, NTFS met à jour l'heure de changement d'état (ctimeNs) de
+  // façon différée : la même entrée relue peut diverger entre l'aperçu et
+  // l'application.
+  return [st.dev, st.ino, st.mode, st.uid, st.gid,
+    ...(root ? [] : [st.nlink, ...(win32 ? [] : [st.ctimeNs])])].join(':');
 }
 const hash = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
 
 function checkDirectory(st: BigIntStats) {
-  if (!st.isDirectory() || (st.mode & 0o7022n)) throw new Error('répertoire non sûr');
+  if (!st.isDirectory() || unsafePosix(st.mode, 0o7022n)) throw new Error('répertoire non sûr');
 }
 
 function inspectDiscovery(target: string, path: string, method: ApprovedMethod, context: string[]) {
@@ -94,7 +98,7 @@ function inspectDiscovery(target: string, path: string, method: ApprovedMethod, 
     for (let entry = directory.readSync(); entry; entry = directory.readSync()) {
       if (entries.length >= directoryLimit) throw new Error('trop d’entrées');
       const st = stat(join(target, path, entry.name));
-      if (!st || (!st.isFile() && !st.isDirectory()) || (st.mode & 0o7022n) || (st.isFile() && st.nlink !== 1n)) {
+      if (!st || (!st.isFile() && !st.isDirectory()) || unsafePosix(st.mode, 0o7022n) || (st.isFile() && st.nlink !== 1n)) {
         throw new Error('entrée de découverte non sûre');
       }
       entries.push(JSON.stringify([entry.name, metadata(st)]));
@@ -131,7 +135,9 @@ export function observeProject(target: string, method: ApprovedMethod, reference
     if (realpathSync(target) !== target) throw new Error('cible indirecte');
     const root = stat(target);
     if (!root) throw new Error('cible disparue');
-    if (root.isDirectory() && (root.mode & 0o020n)) {
+    // Sous Windows, les bits de mode ne reflètent pas les ACL : ne pas déduire
+    // une racine « non sûre » du seul mode ; les autres contrôles restent actifs.
+    if (!win32 && root.isDirectory() && (root.mode & 0o020n)) {
       const mode = (root.mode & 0o7777n).toString(8);
       return {kind: 'unsafe' as const,
         reason: `racine du projet (mode ${mode}) — écriture autorisée au groupe. Vérifier les accès avec le propriétaire avant le raccordement OpenCode.`,
@@ -156,9 +162,10 @@ export function observeProject(target: string, method: ApprovedMethod, reference
       const fullPath = join(target, path);
       const st = stat(fullPath);
       if (!st) continue;
-      if (!st.isFile() || (st.mode & 0o7133n) || st.nlink !== 1n || st.size > configLimit) throw new Error('configuration non sûre');
+      if (!st.isFile() || unsafePosix(st.mode, 0o7133n) || st.nlink !== 1n || st.size > configLimit) throw new Error('configuration non sûre');
       const entry = inspectFile(fullPath, configLimit, false);
-      if (!entry?.bytes || entry.changed !== st.ctimeNs || entry.id !== st.dev + '/' + st.ino) throw new Error('configuration changée');
+      if (!entry?.bytes || entry.changed !== st.ctimeNs || entry.id !== st.dev + '/' + st.ino ||
+          !sameFileState(st, stat(fullPath))) throw new Error('configuration changée');
       const stamp = hash(metadata(st) + ':' + hash(entry.bytes));
       if (path === 'opencode.json') managed = stamp;
       else context.push(JSON.stringify([path, stamp]));
@@ -173,6 +180,8 @@ export function observeProject(target: string, method: ApprovedMethod, reference
       const issue = inspectDiscovery(target, path, method, context);
       if (issue && result.kind !== 'divergent') result = issue;
     }
+    const afterRoot = stat(target);
+    if (!afterRoot || metadata(root) !== metadata(afterRoot)) throw new Error('racine modifiée');
     for (const [path, stamp] of parents) {
       location = path;
       const after = stat(join(target, path));

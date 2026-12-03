@@ -1,7 +1,7 @@
 import { createInterface } from 'node:readline';
 import { Transform } from 'node:stream';
 import { productionCatalog, qualifiedHost, type ApprovedMethod } from './catalog.ts';
-import { bootstrapResume, runBootstrap } from './bootstrap.ts';
+import { resumeCommand, findOpencode, runBootstrap } from './bootstrap.ts';
 import { runPlan } from './installer-dialog.ts';
 import { plan } from './installer.ts';
 import { targetPath } from './paths.ts';
@@ -14,6 +14,11 @@ function menuOptions(labels: readonly string[]) {
   return labels.map((label, value) => ({
     value, label: style('option', label), hint: style('active', '❯'),
   }));
+}
+
+// Recommandation simple quand la cible est le répertoire courant.
+function doctorCommand(target: string) {
+  return resumeCommand('doctor', target);
 }
 
 const types = {new: 'neuf', existing: 'existant', unknown: 'indéterminé'};
@@ -216,7 +221,8 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
       if (result.uncovered.length) group.push('Non couverts par une ressource dédiée — ' + result.uncovered.map(needText).join(' · '));
       for (const warning of [...facts.warnings, ...result.warnings]) group.push('À vérifier — ' + warning);
       group = groups[3]!;
-      if (diagnosticOnly) group.push('Depuis la cible : ai-kit doctor --target .');
+      if (diagnosticOnly) group.push('Depuis la cible : ' + doctorCommand(target));
+      else if (result.changeMethod) group.push('Pour conserver la méthode installée, modifiez votre sélection. Pour en changer, examinez ai-kit uninstall --dry-run depuis la cible, confirmez vous-même le retrait avec ai-kit uninstall, puis relancez ai-kit toolbox.');
       else group.push(style('active', 'Appliquer ma toolbox') + ' ouvre l’aperçu avant confirmation.');
       group.unshift('Aucun fichier modifié par ce questionnaire.');
       const titles = ['Mon projet', 'Ma toolbox recommandée', 'Besoins non couverts et avertissements', 'Prochaines étapes'];
@@ -227,7 +233,7 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
       });
       const sectionsMenu = ['Projet et technologies', 'Besoins', 'Méthode', 'Assistant', 'Environnement', 'Maîtrise de l’IA'];
       const toggle = (choices.bootstrap ? 'Écarter' : 'Inclure') + ' le bootstrap';
-      const applyOption = diagnosticOnly ? [] : [style('active', 'Appliquer ma toolbox')];
+      const applyOption = diagnosticOnly || result.changeMethod ? [] : [style('active', 'Appliquer ma toolbox')];
       let review: number;
       if (ui) {
         const actions = [...applyOption, 'Terminer sans installation', 'Modifier mes réponses', 'Personnaliser les ressources', 'Annuler'];
@@ -236,7 +242,7 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
         if (action === 'Modifier mes réponses') review = 1 + await one(sectionsMenu, 'Rubrique à modifier');
         else if (action === 'Personnaliser les ressources') review = await one(['Choisir la méthode', toggle], 'Ressources') === 0 ? 3 : 7;
         else review = action === applyOption[0] ? 9 : 0;
-      } else review = await one(['Terminer sans installation', ...sectionsMenu, toggle, 'Annuler', ...applyOption], 'Votre choix', diagnosticOnly ? 0 : 9);
+      } else review = await one(['Terminer sans installation', ...sectionsMenu, toggle, 'Annuler', ...applyOption], 'Votre choix', applyOption.length ? 9 : 0);
       if (review === 9) {
         const outcome = await runPlan(plan('init', target, result.method?.id ?? 'none', false, false), readAnswer);
         if (outcome === 'blocked') return 1;
@@ -247,11 +253,17 @@ async function questionnaire(target: string, facts: ProjectFacts, catalog: Appro
           const later = 'Plus tard';
           const launch = 'Lancer OpenCode et analyser mon projet';
           const terminal = process.stdin.isTTY && process.stdout.isTTY;
-          const options = ui ? [launch, manual, later] : [later, manual, ...(terminal ? [launch] : [])];
-          const choice = options[await one(options, 'Votre prochaine action', options.indexOf(terminal ? launch : later))];
+          // Le lancement n'est proposé qu'avec un OpenCode détecté dans le PATH.
+          const opencode = findOpencode(process.env, target);
+          const launchable = opencode !== null;
+          const options = ui ? [...(launchable ? [launch] : []), manual, later]
+            : [later, manual, ...(terminal && launchable ? [launch] : [])];
+          const preferred = terminal && launchable ? launch : later;
+          const initial = Math.max(0, options.indexOf(preferred));
+          const choice = options[await one(options, 'Votre prochaine action', initial)];
           if (choice === launch) return 'launch';
           if (choice === manual) return runBootstrap(target);
-          console.log('Pour reprendre : ' + bootstrapResume(target));
+          console.log('Pour reprendre : ' + resumeCommand('bootstrap --launch', target));
         } catch (error) {
           if (error !== cancelled) throw error;
         }
@@ -295,7 +307,7 @@ export async function runToolbox(input: string) {
     const diagnosticOnly = core.status === 'invalide : manifeste inconnu ou altéré';
     if (diagnosticOnly) console.log(style('warning', 'Mode diagnostic — installation suspendue.'));
     if (core.blocked && !diagnosticOnly) {
-      console.log('Depuis la cible, examiner ai-kit doctor --target . et résoudre le problème avec le propriétaire.');
+      console.log('Depuis la cible, examiner ' + doctorCommand(target) + ' et résoudre le problème avec le propriétaire.');
       return 1;
     }
     const facts = detectProjectFacts(target);
@@ -307,7 +319,7 @@ export async function runToolbox(input: string) {
     const outcome = await questionnaire(target, facts, productionCatalog(), installed, diagnosticOnly);
     return outcome === 'launch' ? runBootstrap(target, true) : outcome;
   } catch (error) {
-    console.error('Vérifiez le diagnostic depuis la cible avec ai-kit doctor --target .');
+    console.error('Vérifiez le diagnostic depuis la cible avec ' + doctorCommand(target) + '.');
     if (error instanceof Error && !('code' in error)) {
       throw new Error(terminalText(error.message));
     }
